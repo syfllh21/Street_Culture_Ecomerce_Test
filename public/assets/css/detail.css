@@ -1,0 +1,366 @@
+/* ==========================================================================
+   STREET CULTURE — PRODUCT DETAIL REDESIGN (CLEAN MONOCHROME MINIMALIST)
+   ========================================================================== */
+
+/* Main Container & Section */
+.product-detail-section {
+    padding-top: 2rem;
+    padding-bottom: 5rem;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #111827;
+}
+
+/* Breadcrumb Styling */
+.sc-breadcrumb {
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    margin-bottom: 1.5rem;
+}
+
+.sc-breadcrumb a {
+    color: #6B7280;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.sc-breadcrumb a:hover {
+    color: #111827;
+}
+
+.sc-breadcrumb .breadcrumb-separator {
+    margin: 0 0.5rem;
+    color: #9CA3AF;
+}
+
+.sc-breadcrumb .breadcrumb-active {
+    color: #111827;
+    font-weight: 500;
+}
+
+/* Product Main Image Frame */
+.product-main-image-frame {
+    background-color: #FAFAFA;
+    border: 1px solid #E5E7EB;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 1.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.product-main-image-frame img {
+    max-height: 480px;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: opacity 0.2s ease;
+}
+
+/* Thumbnail Gallery (3 Items: Utama, Tampak lain, Detail) */
+.thumbnail-slot {
+    border: 1px solid #E5E7EB;
+    background-color: #FFFFFF;
+    cursor: pointer;
+    padding: 0;
+    width: 100%;
+    border-radius: 0;
+    transition: all 0.2s ease;
+    outline: none;
+}
+
+.thumbnail-slot.active-thumb {
+    border-color: #111827 !important;
+    border-width: 1.5px;
+}
+
+.thumbnail-slot:hover:not(.active-thumb) {
+    border-color: #9CA3AF;
+}
+
+.thumbnail-img-box {
+    background-color: #FAFAFA;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem;
+    overflow: hidden;
+}
+
+.thumbnail-img-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.thumbnail-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: #6B7280;
+    padding: 0.35rem 0.25rem;
+    text-align: center;
+    border-top: 1px solid #F3F4F6;
+    background-color: #FFFFFF;
+}
+
+.thumbnail-slot.active-thumb .thumbnail-label {
+    color: #111827;
+    font-weight: 600;
+}
+
+/* Right Column: Product Info */
+.product-title-heading {
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #111827;
+    line-height: 1.25;
+    margin-bottom: 0.75rem;
+}
+
+.product-price-wrapper {
+    display: flex;
+    align-items: baseline;
+    gap: 0.65rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.product-price-current {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #111827;
+}
+
+.product-price-discounted {
+    color: #DC2626; /* Prominent red */
+}
+
+.product-price-original {
+    font-size: 1rem;
+    font-weight: 500;
+    text-decoration: line-through;
+    color: #9CA3AF;
+}
+
+.product-discount-badge {
+    background-color: #DC2626;
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 2px 7px;
+    text-transform: uppercase;
+    border-radius: 0;
+}
+
+/* Form Controls: Size & Quantity */
+.form-section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #111827;
+    margin-bottom: 0.4rem;
+    display: block;
+}
+
+.sc-select-size {
+    border: 1px solid #D1D5DB;
+    border-radius: 0;
+    font-size: 13px;
+    height: 44px;
+    color: #111827;
+    background-color: #FFFFFF;
+    box-shadow: none !important;
+}
+
+.sc-select-size:focus {
+    border-color: #111827;
+}
+
+.sc-field-helper {
+    font-size: 11px;
+    color: #6B7280;
+    margin-top: 0.35rem;
+    display: block;
+}
+
+/* Quantity Counter Component */
+.sc-qty-counter {
+    display: flex;
+    align-items: center;
+    border: 1px solid #D1D5DB;
+    height: 44px;
+    background-color: #FFFFFF;
+}
+
+.sc-qty-btn {
+    border: none;
+    background: transparent;
+    width: 38px;
+    height: 100%;
+    font-size: 16px;
+    font-weight: 700;
+    color: #111827;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.sc-qty-btn:hover {
+    background-color: #F3F4F6;
+}
+
+.sc-qty-input {
+    border: none;
+    width: 100%;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: #111827;
+    background: transparent;
+    outline: none;
+    -moz-appearance: textfield;
+}
+
+.sc-qty-input::-webkit-outer-spin-button,
+.sc-qty-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* Action CTA Buttons (2 Columns Horizontal) */
+.btn-sc-cart {
+    background-color: #111827;
+    color: #FFFFFF;
+    border: 1px solid #111827;
+    border-radius: 0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 13px 20px;
+    width: 100%;
+    transition: all 0.2s ease;
+}
+
+.btn-sc-cart:hover {
+    background-color: #000000;
+    color: #FFFFFF;
+}
+
+.btn-sc-buy {
+    background-color: #FFFFFF;
+    color: #111827;
+    border: 1px solid #111827;
+    border-radius: 0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 13px 20px;
+    width: 100%;
+    transition: all 0.2s ease;
+}
+
+.btn-sc-buy:hover {
+    background-color: #111827;
+    color: #FFFFFF;
+}
+
+/* Details & Description Sections */
+.product-detail-divider {
+    border: 0;
+    border-top: 1px solid #E5E7EB;
+    margin: 1.5rem 0;
+    opacity: 1;
+}
+
+.detail-section-title {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #111827;
+    margin-bottom: 0.6rem;
+}
+
+.detail-section-body {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #4B5563;
+}
+
+/* ==========================================================================
+   STATIC REKOMENDASI BUNDLE CARD (3 COLUMNS)
+   ========================================================================== */
+.bundle-recommendation-card {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 0;
+    padding: 1.5rem;
+    margin-top: 1rem;
+}
+
+.bundle-preview-box {
+    background-color: #FAFAFA;
+    border: 1px solid #E5E7EB;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 0.75rem;
+}
+
+.bundle-preview-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.bundle-items-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.bundle-item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid #F3F4F6;
+    font-size: 13px;
+}
+
+.bundle-item-row:last-child {
+    border-bottom: none;
+}
+
+.bundle-summary-column {
+    border-left: 1px solid #E5E7EB;
+    padding-left: 2rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100%;
+}
+
+@media (max-width: 767.98px) {
+    .bundle-summary-column {
+        border-left: none;
+        border-top: 1px solid #E5E7EB;
+        padding-left: 0;
+        padding-top: 1.25rem;
+        margin-top: 0.5rem;
+    }
+}

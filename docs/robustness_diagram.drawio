@@ -1,0 +1,989 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-11-26T07:40:52+01:00" agent="Antigravity System Analyst" version="24.0.0">
+  <diagram id="full_system" name="1. Full System (MVC Overview)">
+    <mxGraphModel dx="1600" dy="1200" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="4200" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title_header" value="&lt;b style=&quot;font-size:24px;&quot;&gt;ROBUSTNESS DIAGRAM MVC — STREET CULTURE E-COMMERCE&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:13px; color:#555;&quot;&gt;3-Tier Architectural Robustness Model: Presentation (Boundary) — Application Logic (Control) — Data Persistence (Entity)&lt;/span&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="100" y="30" width="2200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="col_b" value="KOLOM 1: BOUNDARY (V_) — PRESENTATION LAYER" style="swimlane;whiteSpace=wrap;html=1;startSize=40;fillColor=#FAFAFA;strokeColor=#333333;strokeWidth=2;fontStyle=1;fontSize=14;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="100" y="110" width="600" height="4000" as="geometry" />
+        </mxCell>
+        <mxCell id="col_c" value="KOLOM 2: CONTROL (C_) — APPLICATION LOGIC LAYER" style="swimlane;whiteSpace=wrap;html=1;startSize=40;fillColor=#F4F6F8;strokeColor=#333333;strokeWidth=2;fontStyle=1;fontSize=14;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="850" y="110" width="600" height="4000" as="geometry" />
+        </mxCell>
+        <mxCell id="col_e" value="KOLOM 3: ENTITY (M_) — DATA PERSISTENCE LAYER" style="swimlane;whiteSpace=wrap;html=1;startSize=40;fillColor=#FAFAFA;strokeColor=#333333;strokeWidth=2;fontStyle=1;fontSize=14;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="1600" y="110" width="600" height="4000" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Login" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Login&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/login.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="180" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Register" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Register&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/register.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="305" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Beranda" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Beranda&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="430" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Katalog" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Katalog&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/catalog.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="555" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Detail_Produk" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Detail_Produk&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/product_detail.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="680" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Detail_Bundle" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Detail_Bundle&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;bundle/detail.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="805" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_About" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_About&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/about.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="930" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Contact" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Contact&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/contact.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1055" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Design" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Design&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/design.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1180" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Keranjang" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Keranjang&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/cart.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1305" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Checkout" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Checkout&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/checkout.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1430" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Bayar_Pesanan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Bayar_Pesanan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/order_pay.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1555" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Pesanan_Sukses" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Pesanan_Sukses&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/order_success.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1680" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Riwayat_Pesanan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Riwayat_Pesanan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/riwayat_pesanan.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1805" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Lacak_Pesanan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Lacak_Pesanan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/lacak_pesanan.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1930" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Lihat_Resi" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Lihat_Resi&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/lihat_resi.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="2055" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Akun_Pelanggan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Akun_Pelanggan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/account.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="2180" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Dashboard_Admin" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Dashboard_Admin&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/dashboard.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="2305" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Kelola_Produk" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Kelola_Produk&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/produk/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="2430" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Kelola_Kategori" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Kelola_Kategori&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/kategori/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="2555" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Kelola_Diskon" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Kelola_Diskon&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/diskon/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="2680" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Kelola_Pesanan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Kelola_Pesanan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/pesanan/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="2805" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Kelola_Upselling" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Kelola_Upselling&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/upselling/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="2930" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Kelola_Ulasan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Kelola_Ulasan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/ulasan/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="3055" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Kelola_User" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Kelola_User&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/user/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="3180" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Laporan_Admin" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Laporan_Admin&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/laporan/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="3305" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Pengaturan_Website" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Pengaturan_Website&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/settings/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="3430" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Dashboard_Owner" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Dashboard_Owner&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;owner/dashboard.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="3555" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Laporan_Owner" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Laporan_Owner&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;owner/laporan.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="3680" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="V_Cetak_Laporan_Owner" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Cetak_Laporan_Owner&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;owner/laporan_print.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="360" y="3805" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="C_Auth" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Auth&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;AuthController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="220" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="C_Home" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Home&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;Home.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="460" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="C_Dashboard_Pelanggan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Dashboard_Pelanggan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;Website\DashboardController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="700" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="C_Payment_Callback" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Payment_Callback&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;PaymentCallbackController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="940" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="C_Admin_Dashboard" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Dashboard&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\DashboardController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="1180" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="C_Admin_Produk" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Produk&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\ProdukController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="1420" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="C_Admin_Kategori" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Kategori&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\KategoriController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="1660" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="C_Admin_Diskon" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Diskon&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\DiskonController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="1900" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="C_Admin_Pesanan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Pesanan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\PesananController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="2140" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="C_Admin_Upselling" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Upselling&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\UpsellingController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="2380" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="C_Admin_Ulasan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Ulasan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\UlasanController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="2620" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="C_Admin_User" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_User&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\UserController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="2860" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="C_Admin_Laporan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Laporan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\LaporanController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="3100" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="C_Admin_Setting" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Setting&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\SettingController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="3340" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="C_Owner_Dashboard" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Owner_Dashboard&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;owner\DashboardController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="3580" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="C_Owner_Laporan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Owner_Laporan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;owner\LaporanController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="3820" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="M_User" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_User&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;UserModel (users)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1860" y="240" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="M_Produk" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Produk&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;ProdukModel (produk)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1860" y="530" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="M_Kategori" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Kategori&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;KategoriModel (kategori)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1860" y="820" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="M_Bundle" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Bundle&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;BundleModel (produk_bundle)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1860" y="1110" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="M_Diskon" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Diskon&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;DiskonModel (diskon)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1860" y="1400" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="M_Pesanan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Pesanan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;PesananModel (pesanan)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1860" y="1690" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="M_Pesanan_Detail" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Pesanan_Detail&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;PesananDetailModel (pesanan_detail)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1860" y="1980" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="M_Pengaturan_Upselling" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Pengaturan_Upselling&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;PengaturanUpsellingModel (pengaturan_upselling)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1860" y="2270" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="M_Produk_Upsell" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Produk_Upsell&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;ProdukUpsellModel (produk_upsell)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1860" y="2560" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="M_Upsell_Log" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Upsell_Log&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;UpsellLogModel (upsell_log)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1860" y="2850" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="M_Transaksi_Pembayaran" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Transaksi_Pembayaran&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;TransaksiPembayaranModel (transaksi_pembayaran)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1860" y="3140" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="M_Ulasan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Ulasan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;UlasanModel (ulasan)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1860" y="3430" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="M_Setting" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Setting&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;SettingModel (settings)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1860" y="3720" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="e_1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Login" target="C_Auth">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Register" target="C_Auth">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Beranda" target="C_Home">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Katalog" target="C_Home">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Detail_Produk" target="C_Home">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Detail_Bundle" target="C_Home">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_About" target="C_Home">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Contact" target="C_Home">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Design" target="C_Home">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Keranjang" target="C_Dashboard_Pelanggan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Checkout" target="C_Dashboard_Pelanggan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Bayar_Pesanan" target="C_Dashboard_Pelanggan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Pesanan_Sukses" target="C_Dashboard_Pelanggan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Riwayat_Pesanan" target="C_Dashboard_Pelanggan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Lacak_Pesanan" target="C_Dashboard_Pelanggan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Lihat_Resi" target="C_Dashboard_Pelanggan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Akun_Pelanggan" target="C_Dashboard_Pelanggan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Dashboard_Admin" target="C_Admin_Dashboard">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Kelola_Produk" target="C_Admin_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Kelola_Kategori" target="C_Admin_Kategori">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Kelola_Diskon" target="C_Admin_Diskon">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Kelola_Pesanan" target="C_Admin_Pesanan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Kelola_Upselling" target="C_Admin_Upselling">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_24" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Kelola_Ulasan" target="C_Admin_Ulasan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Kelola_User" target="C_Admin_User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_26" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Laporan_Admin" target="C_Admin_Laporan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Pengaturan_Website" target="C_Admin_Setting">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_28" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Dashboard_Owner" target="C_Owner_Dashboard">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Laporan_Owner" target="C_Owner_Laporan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_30" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="V_Cetak_Laporan_Owner" target="C_Owner_Laporan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Auth" target="M_User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_32" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Home" target="M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_33" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Home" target="M_Kategori">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_34" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Home" target="M_Bundle">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_35" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Home" target="M_Ulasan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_36" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Dashboard_Pelanggan" target="M_User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_37" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Dashboard_Pelanggan" target="M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_38" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Dashboard_Pelanggan" target="M_Bundle">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_39" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Dashboard_Pelanggan" target="M_Pesanan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_40" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Dashboard_Pelanggan" target="M_Pesanan_Detail">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_41" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Dashboard_Pelanggan" target="M_Pengaturan_Upselling">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_42" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Dashboard_Pelanggan" target="M_Produk_Upsell">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_43" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Dashboard_Pelanggan" target="M_Upsell_Log">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_44" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Dashboard_Pelanggan" target="M_Ulasan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_45" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Payment_Callback" target="M_Pesanan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_46" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Payment_Callback" target="M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_47" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Payment_Callback" target="M_Transaksi_Pembayaran">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_48" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Dashboard" target="M_User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_49" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Dashboard" target="M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_50" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Dashboard" target="M_Pesanan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_51" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Produk" target="M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_52" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Produk" target="M_Kategori">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_53" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Produk" target="M_Bundle">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_54" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Kategori" target="M_Kategori">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_55" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Kategori" target="M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_56" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Diskon" target="M_Diskon">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_57" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Diskon" target="M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_58" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Pesanan" target="M_Pesanan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_59" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Pesanan" target="M_Pesanan_Detail">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_60" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Pesanan" target="M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_61" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Pesanan" target="M_Transaksi_Pembayaran">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_62" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Upselling" target="M_Pengaturan_Upselling">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_63" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Ulasan" target="M_Ulasan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_64" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Ulasan" target="M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_65" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Ulasan" target="M_User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_66" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_User" target="M_User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_67" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Laporan" target="M_Pesanan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_68" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Admin_Setting" target="M_Setting">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_69" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Owner_Dashboard" target="M_Pesanan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_70" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Owner_Dashboard" target="M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_71" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Owner_Dashboard" target="M_User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_72" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="C_Owner_Laporan" target="M_Pesanan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="mod_auth" name="2. Modul Autentikasi">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="700" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="mod_auth_title" value="&lt;b style=&quot;font-size:18px;&quot;&gt;ROBUSTNESS DIAGRAM — MODUL AUTENTIKASI PENGGUNA&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px; color:#555;&quot;&gt;Arsitektur 3 Kolom MVC: Boundary (V_) — Control (C_) — Entity (M_)&lt;/span&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="20" width="1640" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_auth_col_b" value="KOLOM 1: BOUNDARY (V_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#FAFAFA;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="90" width="480" height="580" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_auth_col_c" value="KOLOM 2: CONTROL (C_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#F4F6F8;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="660" y="90" width="480" height="580" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_auth_col_e" value="KOLOM 3: ENTITY (M_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#FAFAFA;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="90" width="480" height="580" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_auth_V_Login" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Login&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/login.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="150" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_auth_V_Register" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Register&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/register.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="400" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_auth_C_Auth" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Auth&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;AuthController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="870" y="343" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_auth_M_User" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_User&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;UserModel (users)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="150" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_auth_e_1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_auth_V_Login" target="mod_auth_C_Auth">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_auth_e_2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_auth_V_Register" target="mod_auth_C_Auth">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_auth_e_3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_auth_C_Auth" target="mod_auth_M_User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="mod_home" name="3. Modul Katalog & Publik">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="mod_home_title" value="&lt;b style=&quot;font-size:18px;&quot;&gt;ROBUSTNESS DIAGRAM — MODUL KATALOG, DETAIL & BERANDA PUBLIK&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px; color:#555;&quot;&gt;Arsitektur 3 Kolom MVC: Boundary (V_) — Control (C_) — Entity (M_)&lt;/span&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="20" width="1640" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_col_b" value="KOLOM 1: BOUNDARY (V_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#FAFAFA;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="90" width="480" height="980" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_col_c" value="KOLOM 2: CONTROL (C_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#F4F6F8;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="660" y="90" width="480" height="980" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_col_e" value="KOLOM 3: ENTITY (M_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#FAFAFA;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="90" width="480" height="980" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_V_Beranda" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Beranda&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="150" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_V_Katalog" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Katalog&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/catalog.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="278" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_V_Detail_Produk" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Detail_Produk&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/product_detail.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="407" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_V_Detail_Bundle" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Detail_Bundle&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;bundle/detail.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="535" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_V_About" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_About&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/about.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="664" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_V_Contact" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Contact&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/contact.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="792" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_V_Design" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Design&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/design.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="921" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_C_Home" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Home&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;Home.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="870" y="476" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_M_Produk" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Produk&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;ProdukModel (produk)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="150" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_M_Kategori" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Kategori&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;KategoriModel (kategori)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="375" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_M_Bundle" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Bundle&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;BundleModel (produk_bundle)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="600" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_M_Ulasan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Ulasan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;UlasanModel (ulasan)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="825" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_e_1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_home_V_Beranda" target="mod_home_C_Home">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_e_2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_home_V_Katalog" target="mod_home_C_Home">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_e_3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_home_V_Detail_Produk" target="mod_home_C_Home">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_e_4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_home_V_Detail_Bundle" target="mod_home_C_Home">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_e_5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_home_V_About" target="mod_home_C_Home">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_e_6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_home_V_Contact" target="mod_home_C_Home">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_e_7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_home_V_Design" target="mod_home_C_Home">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_e_8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_home_C_Home" target="mod_home_M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_e_9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_home_C_Home" target="mod_home_M_Kategori">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_e_10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_home_C_Home" target="mod_home_M_Bundle">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_home_e_11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_home_C_Home" target="mod_home_M_Ulasan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="mod_cust" name="4. Modul Keranjang & Transaksi">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="1300" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="mod_cust_title" value="&lt;b style=&quot;font-size:18px;&quot;&gt;ROBUSTNESS DIAGRAM — MODUL KERANJANG, CHECKOUT & PESANAN PELANGGAN&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px; color:#555;&quot;&gt;Arsitektur 3 Kolom MVC: Boundary (V_) — Control (C_) — Entity (M_)&lt;/span&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="20" width="1640" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_col_b" value="KOLOM 1: BOUNDARY (V_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#FAFAFA;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="90" width="480" height="1180" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_col_c" value="KOLOM 2: CONTROL (C_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#F4F6F8;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="660" y="90" width="480" height="1180" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_col_e" value="KOLOM 3: ENTITY (M_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#FAFAFA;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="90" width="480" height="1180" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_V_Keranjang" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Keranjang&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/cart.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="150" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_V_Checkout" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Checkout&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/checkout.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="287" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_V_Bayar_Pesanan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Bayar_Pesanan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/order_pay.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="425" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_V_Pesanan_Sukses" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Pesanan_Sukses&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/order_success.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="562" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_V_Riwayat_Pesanan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Riwayat_Pesanan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/riwayat_pesanan.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="700" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_V_Lacak_Pesanan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Lacak_Pesanan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/lacak_pesanan.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="837" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_V_Lihat_Resi" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Lihat_Resi&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/lihat_resi.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="975" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_V_Akun_Pelanggan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Akun_Pelanggan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/account.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="1112" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_C_Dashboard_Pelanggan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Dashboard_Pelanggan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;Website\DashboardController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="870" y="543" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_M_User" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_User&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;UserModel (users)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="150" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_M_Produk" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Produk&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;ProdukModel (produk)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="272" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_M_Bundle" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Bundle&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;BundleModel (produk_bundle)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="394" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_M_Pesanan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Pesanan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;PesananModel (pesanan)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="516" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_M_Pesanan_Detail" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Pesanan_Detail&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;PesananDetailModel (pesanan_detail)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="638" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_M_Pengaturan_Upselling" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Pengaturan_Upselling&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;PengaturanUpsellingModel (pengaturan_upselling)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="761" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_M_Produk_Upsell" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Produk_Upsell&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;ProdukUpsellModel (produk_upsell)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="883" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_M_Upsell_Log" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Upsell_Log&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;UpsellLogModel (upsell_log)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="1005" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_M_Ulasan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Ulasan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;UlasanModel (ulasan)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="1127" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_e_1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_cust_V_Keranjang" target="mod_cust_C_Dashboard_Pelanggan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_e_2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_cust_V_Checkout" target="mod_cust_C_Dashboard_Pelanggan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_e_3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_cust_V_Bayar_Pesanan" target="mod_cust_C_Dashboard_Pelanggan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_e_4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_cust_V_Pesanan_Sukses" target="mod_cust_C_Dashboard_Pelanggan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_e_5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_cust_V_Riwayat_Pesanan" target="mod_cust_C_Dashboard_Pelanggan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_e_6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_cust_V_Lacak_Pesanan" target="mod_cust_C_Dashboard_Pelanggan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_e_7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_cust_V_Lihat_Resi" target="mod_cust_C_Dashboard_Pelanggan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_e_8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_cust_V_Akun_Pelanggan" target="mod_cust_C_Dashboard_Pelanggan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_e_9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_cust_C_Dashboard_Pelanggan" target="mod_cust_M_User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_e_10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_cust_C_Dashboard_Pelanggan" target="mod_cust_M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_e_11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_cust_C_Dashboard_Pelanggan" target="mod_cust_M_Bundle">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_e_12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_cust_C_Dashboard_Pelanggan" target="mod_cust_M_Pesanan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_e_13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_cust_C_Dashboard_Pelanggan" target="mod_cust_M_Pesanan_Detail">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_e_14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_cust_C_Dashboard_Pelanggan" target="mod_cust_M_Pengaturan_Upselling">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_e_15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_cust_C_Dashboard_Pelanggan" target="mod_cust_M_Produk_Upsell">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_e_16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_cust_C_Dashboard_Pelanggan" target="mod_cust_M_Upsell_Log">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_cust_e_17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_cust_C_Dashboard_Pelanggan" target="mod_cust_M_Ulasan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="mod_pay" name="5. Modul Payment Midtrans">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="700" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="mod_pay_title" value="&lt;b style=&quot;font-size:18px;&quot;&gt;ROBUSTNESS DIAGRAM — MODUL CALLBACK & FINISH PAYMENT GATEWAY (MIDTRANS)&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px; color:#555;&quot;&gt;Arsitektur 3 Kolom MVC: Boundary (V_) — Control (C_) — Entity (M_)&lt;/span&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="20" width="1640" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_pay_col_b" value="KOLOM 1: BOUNDARY (V_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#FAFAFA;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="90" width="480" height="580" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_pay_col_c" value="KOLOM 2: CONTROL (C_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#F4F6F8;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="660" y="90" width="480" height="580" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_pay_col_e" value="KOLOM 3: ENTITY (M_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#FAFAFA;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="90" width="480" height="580" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_pay_V_Bayar_Pesanan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Bayar_Pesanan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/order_pay.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="150" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_pay_V_Pesanan_Sukses" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Pesanan_Sukses&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;website/order_success.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="400" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_pay_C_Payment_Callback" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Payment_Callback&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;PaymentCallbackController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="870" y="343" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_pay_M_Pesanan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Pesanan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;PesananModel (pesanan)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="150" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_pay_M_Produk" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Produk&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;ProdukModel (produk)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="316" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_pay_M_Transaksi_Pembayaran" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Transaksi_Pembayaran&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;TransaksiPembayaranModel (transaksi_pembayaran)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="483" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_pay_e_1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_pay_C_Payment_Callback" target="mod_pay_M_Pesanan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_pay_e_2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_pay_C_Payment_Callback" target="mod_pay_M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_pay_e_3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_pay_C_Payment_Callback" target="mod_pay_M_Transaksi_Pembayaran">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="mod_admin" name="6. Modul Operasional Admin">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="1600" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="mod_admin_title" value="&lt;b style=&quot;font-size:18px;&quot;&gt;ROBUSTNESS DIAGRAM — MODUL MANAJEMEN OPERASIONAL ADMIN&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px; color:#555;&quot;&gt;Arsitektur 3 Kolom MVC: Boundary (V_) — Control (C_) — Entity (M_)&lt;/span&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="20" width="1640" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_col_b" value="KOLOM 1: BOUNDARY (V_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#FAFAFA;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="90" width="480" height="1480" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_col_c" value="KOLOM 2: CONTROL (C_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#F4F6F8;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="660" y="90" width="480" height="1480" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_col_e" value="KOLOM 3: ENTITY (M_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#FAFAFA;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="90" width="480" height="1480" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_V_Dashboard_Admin" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Dashboard_Admin&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/dashboard.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="150" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_V_Kelola_Produk" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Kelola_Produk&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/produk/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="290" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_V_Kelola_Kategori" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Kelola_Kategori&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/kategori/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="430" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_V_Kelola_Diskon" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Kelola_Diskon&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/diskon/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="570" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_V_Kelola_Pesanan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Kelola_Pesanan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/pesanan/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="710" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_V_Kelola_Upselling" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Kelola_Upselling&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/upselling/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="850" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_V_Kelola_Ulasan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Kelola_Ulasan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/ulasan/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="990" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_V_Kelola_User" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Kelola_User&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/user/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="1130" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_V_Laporan_Admin" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Laporan_Admin&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/laporan/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="1270" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_V_Pengaturan_Website" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Pengaturan_Website&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin/settings/index.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="1410" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_C_Admin_Dashboard" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Dashboard&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\DashboardController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="870" y="150" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_C_Admin_Produk" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Produk&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\ProdukController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="870" y="290" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_C_Admin_Kategori" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Kategori&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\KategoriController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="870" y="430" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_C_Admin_Diskon" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Diskon&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\DiskonController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="870" y="570" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_C_Admin_Pesanan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Pesanan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\PesananController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="870" y="710" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_C_Admin_Upselling" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Upselling&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\UpsellingController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="870" y="850" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_C_Admin_Ulasan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Ulasan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\UlasanController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="870" y="990" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_C_Admin_User" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_User&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\UserController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="870" y="1130" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_C_Admin_Laporan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Laporan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\LaporanController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="870" y="1270" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_C_Admin_Setting" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Admin_Setting&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;admin\SettingController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="870" y="1410" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_M_User" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_User&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;UserModel (users)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="150" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_M_Produk" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Produk&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;ProdukModel (produk)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="277" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_M_Kategori" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Kategori&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;KategoriModel (kategori)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="404" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_M_Bundle" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Bundle&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;BundleModel (produk_bundle)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="531" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_M_Diskon" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Diskon&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;DiskonModel (diskon)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="659" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_M_Pesanan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Pesanan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;PesananModel (pesanan)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="786" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_M_Pesanan_Detail" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Pesanan_Detail&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;PesananDetailModel (pesanan_detail)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="913" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_M_Pengaturan_Upselling" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Pengaturan_Upselling&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;PengaturanUpsellingModel (pengaturan_upselling)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="1040" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_M_Ulasan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Ulasan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;UlasanModel (ulasan)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="1168" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_M_Setting" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Setting&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;SettingModel (settings)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="1295" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_M_Transaksi_Pembayaran" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Transaksi_Pembayaran&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;TransaksiPembayaranModel (transaksi_pembayaran)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="1422" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_V_Dashboard_Admin" target="mod_admin_C_Admin_Dashboard">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_V_Kelola_Produk" target="mod_admin_C_Admin_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_V_Kelola_Kategori" target="mod_admin_C_Admin_Kategori">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_V_Kelola_Diskon" target="mod_admin_C_Admin_Diskon">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_V_Kelola_Pesanan" target="mod_admin_C_Admin_Pesanan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_V_Kelola_Upselling" target="mod_admin_C_Admin_Upselling">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_V_Kelola_Ulasan" target="mod_admin_C_Admin_Ulasan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_V_Kelola_User" target="mod_admin_C_Admin_User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_V_Laporan_Admin" target="mod_admin_C_Admin_Laporan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_V_Pengaturan_Website" target="mod_admin_C_Admin_Setting">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Dashboard" target="mod_admin_M_User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Dashboard" target="mod_admin_M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Dashboard" target="mod_admin_M_Pesanan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Produk" target="mod_admin_M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Produk" target="mod_admin_M_Kategori">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Produk" target="mod_admin_M_Bundle">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Kategori" target="mod_admin_M_Kategori">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Kategori" target="mod_admin_M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Diskon" target="mod_admin_M_Diskon">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Diskon" target="mod_admin_M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Pesanan" target="mod_admin_M_Pesanan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Pesanan" target="mod_admin_M_Pesanan_Detail">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Pesanan" target="mod_admin_M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_24" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Pesanan" target="mod_admin_M_Transaksi_Pembayaran">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Upselling" target="mod_admin_M_Pengaturan_Upselling">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_26" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Ulasan" target="mod_admin_M_Ulasan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Ulasan" target="mod_admin_M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_28" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Ulasan" target="mod_admin_M_User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_User" target="mod_admin_M_User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_30" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Laporan" target="mod_admin_M_Pesanan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_admin_e_31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_admin_C_Admin_Setting" target="mod_admin_M_Setting">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="mod_owner" name="7. Modul Eksekutif Owner">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="800" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="mod_owner_title" value="&lt;b style=&quot;font-size:18px;&quot;&gt;ROBUSTNESS DIAGRAM — MODUL EKSEKUTIF OWNER & LAPORAN SAH&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px; color:#555;&quot;&gt;Arsitektur 3 Kolom MVC: Boundary (V_) — Control (C_) — Entity (M_)&lt;/span&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="20" width="1640" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_col_b" value="KOLOM 1: BOUNDARY (V_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#FAFAFA;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="90" width="480" height="680" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_col_c" value="KOLOM 2: CONTROL (C_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#F4F6F8;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="660" y="90" width="480" height="680" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_col_e" value="KOLOM 3: ENTITY (M_)" style="swimlane;whiteSpace=wrap;html=1;startSize=36;fillColor=#FAFAFA;strokeColor=#444444;strokeWidth=1.5;fontStyle=1;fontSize=13;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="90" width="480" height="680" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_V_Dashboard_Owner" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Dashboard_Owner&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;owner/dashboard.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="150" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_V_Laporan_Owner" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Laporan_Owner&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;owner/laporan.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="350" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_V_Cetak_Laporan_Owner" value="&lt;b style=&quot;font-size:12px;&quot;&gt;V_Cetak_Laporan_Owner&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;owner/laporan_print.php&lt;/span&gt;" style="shape=umlBoundary;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="285" y="550" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_C_Owner_Dashboard" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Owner_Dashboard&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;owner\DashboardController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="870" y="150" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_C_Owner_Laporan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;C_Owner_Laporan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;owner\LaporanController.php&lt;/span&gt;" style="shape=umlControl;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#F8F9FA;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="870" y="450" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_M_Pesanan" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Pesanan&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;PesananModel (pesanan)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="150" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_M_Produk" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_Produk&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;ProdukModel (produk)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="350" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_M_User" value="&lt;b style=&quot;font-size:12px;&quot;&gt;M_User&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#555;&quot;&gt;UserModel (users)&lt;/span&gt;" style="shape=umlEntity;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;strokeColor=#111111;strokeWidth=2;fillColor=#FFFFFF;fontFamily=Segoe UI, Arial, sans-serif;fontColor=#111111;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="550" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_e_1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_owner_V_Dashboard_Owner" target="mod_owner_C_Owner_Dashboard">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_e_2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_owner_V_Laporan_Owner" target="mod_owner_C_Owner_Laporan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_e_3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_owner_V_Cetak_Laporan_Owner" target="mod_owner_C_Owner_Laporan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_e_4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_owner_C_Owner_Dashboard" target="mod_owner_M_Pesanan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_e_5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_owner_C_Owner_Dashboard" target="mod_owner_M_Produk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_e_6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_owner_C_Owner_Dashboard" target="mod_owner_M_User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mod_owner_e_7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#222222;strokeWidth=1.5;" edge="1" parent="1" source="mod_owner_C_Owner_Laporan" target="mod_owner_M_Pesanan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

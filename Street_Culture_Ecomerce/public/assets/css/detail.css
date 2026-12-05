@@ -1,0 +1,295 @@
+/* ================= SLIDER AREA (PRODUCT DETAIL UTAMA) ================= */
+.slider-area {
+    position: relative;
+    max-width: 420px;
+    margin: 0 auto;
+    z-index: 1;
+}
+
+.image-outer {
+    width: 100%;
+    overflow: hidden;
+    border-radius: 18px;
+    background: #ffffff; 
+}
+
+.image-wrapper {
+    display: flex;
+    transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+    will-change: transform;
+}
+
+.product-detail-img {
+    width: 100%;
+    flex: 0 0 100%;
+    cursor: grab;
+    object-fit: contain;
+    transition: transform 0.3s ease;
+}
+
+.product-detail-img:active {
+    cursor: grabbing;
+}
+
+/* Arrow styling Produk Utama */
+.arrow-left,
+.arrow-right {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255, 255, 255, 0.9);
+    color: #000;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    z-index: 10;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.arrow-left { left: 10px; }
+.arrow-right { right: 10px; }
+
+.arrow-left:hover,
+.arrow-right:hover {
+    background: #000;
+    color: #fff;
+    transform: translateY(-50%) scale(1.1);
+}
+
+/* ================= MODAL OVERLAY ================= */
+.cross-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.25); 
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 9999;
+}
+
+.cross-modal.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* ================= MODAL CONTAINER ================= */
+.cross-modal-content {
+    position: relative;
+    width: 90%;
+    max-width: 450px; 
+    max-height: 85vh; 
+    background: rgba(30, 30, 30, 0.6); 
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 35px;
+    padding: 0;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.50);
+    transform: translateY(20px) scale(0.95);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+}
+
+.cross-modal-content::-webkit-scrollbar { display: none; }
+
+.cross-modal.active .cross-modal-content {
+    transform: translateY(0) scale(1);
+}
+
+.close-cross {
+    position: absolute;
+    top: 20px;
+    right: 25px;
+    font-size: 28px;
+    color: #fff;
+    cursor: pointer;
+    z-index: 110;
+    opacity: 0.6;
+    transition: 0.3s;
+}
+
+.close-cross:hover { opacity: 1; transform: rotate(90deg); }
+
+/* ================= SLIDER DI DALAM MODAL ================= */
+.modal-slider-viewport {
+    width: 100%;
+    overflow: hidden; 
+    position: relative;
+    background: transparent; /* Transparan agar mengikuti background konten */
+    padding-top: 40px;
+}
+
+.modal-image-wrapper {
+    display: flex;
+    transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.bundle-image-container {
+    min-width: 100%;
+    height: 320px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.modal-slide-img {
+    max-width: 80%; 
+    max-height: 90%;
+    object-fit: contain;
+    filter: drop-shadow(0 15px 35px rgba(0,0,0,0.5));
+    transition: transform 0.5s ease;
+}
+
+/* Styling Link Gambar Modal */
+.bundle-link {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    text-decoration: none;
+    position: relative;
+    cursor: pointer;
+}
+
+.bundle-link:hover .modal-slide-img {
+    transform: scale(1.05);
+}
+
+/* Label melayang "View Detail" */
+.view-hint {
+    position: absolute;
+    bottom: 20px;
+    background: rgba(255, 255, 255, 0.9);
+    color: #000;
+    padding: 6px 18px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: 0.3s;
+    pointer-events: none;
+    letter-spacing: 0.5px;
+}
+
+.bundle-link:hover .view-hint {
+    opacity: 1;
+    bottom: 35px;
+}
+
+/* Navigasi Panah Modal */
+.modal-arrow {
+    position: absolute;
+    top: 45%;
+    transform: translateY(-50%);
+    font-size: 40px;
+    color: rgba(255, 255, 255, 0.3);
+    cursor: pointer;
+    z-index: 100;
+    transition: 0.3s;
+    user-select: none;
+    padding: 10px;
+}
+
+.modal-arrow:hover { color: #fff; transform: translateY(-50%) scale(1.2); }
+.modal-arrow-left { left: 5px; }
+.modal-arrow-right { right: 5px; }
+
+/* ================= INFO BOX (STATIS/BOTTOM) ================= */
+#bundleInfoStatic {
+    padding: 20px 25px 35px;
+    background: rgba(15, 15, 15, 0.85); /* Dasar info sedikit lebih gelap */
+    border-bottom-left-radius: 35px;
+    border-bottom-right-radius: 35px;
+}
+
+.mini-summary {
+    background: #ffffff;
+    border-radius: 20px;
+    width: 100%;
+    margin-top: -45px; /* Overlap effect */
+    padding: 20px;
+    position: relative;
+    z-index: 105;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+.sum-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: #444;
+    font-weight: 500;
+}
+
+.sum-row.total {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #ccc;
+    font-weight: 800;
+    font-size: 15px;
+    color: #000;
+}
+
+/* ================= ACTION BUTTONS ================= */
+.btn-bundle-buy {
+    background: #ffffff;
+    color: #000;
+    border: none;
+    width: 100%;
+    padding: 16px;
+    border-radius: 50px;
+    font-size: 14px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    cursor: pointer;
+    margin-top: 20px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.18);
+    transition: all 0.3s ease;
+}
+
+.btn-bundle-buy:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+    background: #fdfdfd;
+}
+
+/* ================= MOBILE OPTIMIZATION ================= */
+@media (max-width: 576px) {
+    .cross-modal-content {
+        width: 92%;
+        max-height: 80vh;
+    }
+    
+    .bundle-image-container {
+        height: 260px; 
+    }
+
+    .modal-arrow {
+        font-size: 32px;
+    }
+
+    .mini-summary {
+        padding: 18px;
+        margin-top: -35px;
+    }
+
+    .arrow-left, .arrow-right {
+        width: 32px;
+        height: 32px;
+    }
+}

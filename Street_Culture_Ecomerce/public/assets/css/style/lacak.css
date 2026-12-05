@@ -1,0 +1,107 @@
+.lacak-wrapper {
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 0 20px;
+    font-family: 'Inter', sans-serif;
+}
+
+.lacak-header {
+    text-align: center;
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 50px;
+}
+
+.order-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 35px;
+    gap: 25px;
+}
+
+.order-img {
+    width: 140px;
+    flex-shrink: 0;
+}
+
+.order-img img {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.order-detail {
+    flex-grow: 1;
+}
+
+.order-title {
+    font-size: 18px;
+    font-weight: bold;
+    margin: 0 0 10px 0;
+}
+
+.order-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.price-group {
+    display: flex;
+    gap: 80px;
+    align-items: center;
+}
+
+.current-price {
+    font-size: 16px;
+    color: #000;
+}
+
+.old-price {
+    font-size: 16px;
+    color: #888;
+}
+
+.order-variant {
+    font-size: 14px;
+    color: #555;
+    margin-top: 4px;
+}
+
+.btn-resi {
+    background-color: #000;
+    color: #fff;
+    border: none;
+    padding: 8px 24px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.btn-resi:hover {
+    background-color: #333;
+}
+
+@media (max-width: 600px) {
+    .order-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .order-meta {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+        width: 100%;
+    }
+
+    .price-group {
+        gap: 30px;
+    }
+
+    .btn-resi {
+        width: 100%;
+    }
+}

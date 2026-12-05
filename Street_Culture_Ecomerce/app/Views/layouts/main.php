@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title><?= $title ?? 'Dashboard' ?></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body style="background:#f4f4f4;">
+
+    <!-- SIDEBAR DINAMIS BERDASARKAN ROLE -->
+    <?= $this->include('components/sidebar_' . session()->get('role')) ?>
+
+    <div class="content" style="margin-left:260px;padding:30px;">
+
+        <!-- TOPBAR -->
+        <?= $this->include('components/topbar') ?>
+
+        <!-- CONTENT -->
+        <?= $this->renderSection('content') ?>
+
+    </div>
+
+</body>
+
+</html>

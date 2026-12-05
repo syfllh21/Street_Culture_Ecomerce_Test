@@ -1,0 +1,863 @@
+/* ================= DESIGN TOKENS & SYSTEM VARIABLES ================= */
+:root {
+    --sc-font-main: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --sc-color-bg: #FFFFFF;
+    --sc-color-hero: #E3E4E6;
+    --sc-color-placeholder: #E3E3E3;
+    --sc-color-editorial-1: #E5E5E5;
+    --sc-color-editorial-2: #DEDEDE;
+    --sc-color-text: #111111;
+    --sc-color-secondary: #666666;
+    --sc-color-muted: #777777;
+    --sc-color-border: #E5E5E5;
+    --sc-color-border-dark: #111111;
+    --sc-btn-radius: 0px;
+}
+
+/* ================= GLOBAL RESET & BASE ================= */
+html {
+    scroll-behavior: smooth;
+    box-sizing: border-box;
+}
+
+*,
+*:before,
+*:after {
+    box-sizing: inherit;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    background: var(--sc-color-bg);
+    color: var(--sc-color-text);
+    font-family: var(--sc-font-main);
+    margin: 0;
+    overflow-x: hidden;
+    padding-top: 80px;
+    width: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* ================= REUSABLE MONOCHROME BUTTONS & COMPONENTS ================= */
+.btn-sc-outline {
+    display: inline-block;
+    background: #FFFFFF;
+    color: #111111;
+    font-family: var(--sc-font-main);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 12px 28px;
+    border: 1px solid #111111;
+    border-radius: 0px !important;
+    text-decoration: none;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+    line-height: 1.4;
+}
+
+.btn-sc-outline:hover {
+    background: #111111;
+    color: #FFFFFF;
+}
+
+.btn-sc-outline:focus-visible {
+    outline: 2px solid #111111;
+    outline-offset: 2px;
+}
+
+.btn-sc-outline:disabled,
+.btn-sc-outline.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.btn-sc-solid {
+    display: inline-block;
+    background: #111111;
+    color: #FFFFFF;
+    font-family: var(--sc-font-main);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 12px 28px;
+    border: 1px solid #111111;
+    border-radius: 0px !important;
+    text-decoration: none;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+    line-height: 1.4;
+}
+
+.btn-sc-solid:hover {
+    background: #2a2a2a;
+    border-color: #2a2a2a;
+    color: #FFFFFF;
+}
+
+.btn-sc-solid:focus-visible {
+    outline: 2px solid #111111;
+    outline-offset: 2px;
+}
+
+.btn-sc-solid:disabled,
+.btn-sc-solid.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+/* STATUS BADGE */
+.sc-badge-status {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 4px 10px;
+    border: 1px solid #111111;
+    border-radius: 0px !important;
+    line-height: 1.2;
+}
+
+.sc-badge-status.selesai {
+    background: #111111;
+    color: #FFFFFF;
+    border-color: #111111;
+}
+
+.sc-badge-status.belum-bayar {
+    background: transparent;
+    color: #777777;
+    border-color: #CCCCCC;
+}
+
+.sc-badge-status.diproses,
+.sc-badge-status.dikirim {
+    background: transparent;
+    color: #111111;
+    border-color: #111111;
+}
+
+/* MONOCHROME ALERTS */
+.sc-alert {
+    border: 1px solid #111111;
+    border-radius: 0px !important;
+    padding: 14px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #111111;
+    background: #FFFFFF;
+    margin-bottom: 20px;
+}
+
+.sc-alert-danger {
+    border: 1px solid #111111;
+    background: #FAFAFA;
+}
+
+/* FORM CONTROLS MONOCHROME */
+.sc-input {
+    border: 1px solid #D1D5DB;
+    border-radius: 0px !important;
+    padding: 10px 14px;
+    font-size: 14px;
+    color: #111111;
+    width: 100%;
+    transition: border-color 0.2s ease;
+}
+
+.sc-input:focus {
+    border-color: #111111;
+    outline: none;
+    box-shadow: none;
+}
+
+/* MONOCHROME STREETWEAR SEARCH BAR */
+.sc-search-group {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    width: 100%;
+    border-radius: 0 !important;
+}
+
+.sc-search-input {
+    flex: 1 1 auto;
+    width: 1%;
+    min-width: 0;
+    border: 1.5px solid #111111 !important;
+    border-right: none !important;
+    border-radius: 0 !important;
+    padding: 11px 18px !important;
+    font-family: var(--sc-font-main, 'Inter', sans-serif);
+    font-size: 13px !important;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    color: #111111;
+    background-color: #FFFFFF;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.sc-search-input::placeholder {
+    color: #888888;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.sc-search-input:focus {
+    outline: none !important;
+    box-shadow: none !important;
+    border-color: #000000 !important;
+    background-color: #FFFFFF;
+}
+
+.sc-search-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #111111 !important;
+    color: #FFFFFF !important;
+    border: 1.5px solid #111111 !important;
+    border-radius: 0 !important;
+    padding: 0 24px !important;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+    font-size: 15px;
+    flex-shrink: 0 !important;
+}
+
+.sc-search-btn:hover {
+    background: #2a2a2a !important;
+    border-color: #2a2a2a !important;
+    color: #FFFFFF !important;
+}
+
+.sc-search-btn:focus-visible {
+    outline: 2px solid #111111 !important;
+    outline-offset: 2px !important;
+}
+
+/* ================= NAVBAR (WIREFRAME 3-COLUMN) ================= */
+.sc-navbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 80px;
+    z-index: 9999;
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--sc-color-border);
+    display: flex;
+    align-items: center;
+}
+
+.sc-navbar-container {
+    max-width: 1440px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 100%;
+}
+
+@media (min-width: 992px) {
+    .sc-navbar-container {
+        padding: 0 2.5rem;
+    }
+}
+
+/* Desktop Columns */
+.sc-nav-col-left,
+.sc-nav-col-right {
+    flex: 1;
+    display: flex;
+    align-items: center;
+}
+
+.sc-nav-col-left {
+    justify-content: flex-start;
+    gap: 28px;
+}
+
+.sc-nav-col-center {
+    flex-shrink: 0;
+    text-align: center;
+}
+
+.sc-nav-col-right {
+    justify-content: flex-end;
+    gap: 24px;
+}
+
+/* Nav Links */
+.sc-nav-link {
+    font-family: var(--sc-font-main);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sc-color-text) !important;
+    text-decoration: none;
+    padding: 6px 0;
+    position: relative;
+    transition: opacity 0.2s ease;
+    white-space: nowrap;
+}
+
+.sc-nav-link:hover {
+    opacity: 0.7;
+}
+
+.sc-nav-link.active {
+    font-weight: 700;
+    border-bottom: 2px solid var(--sc-color-text);
+}
+
+/* Logo - Clean & Static (No continuous spinning animation) */
+.sc-nav-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    line-height: 1;
+}
+
+.sc-nav-logo-text {
+    font-family: var(--sc-font-main);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    color: var(--sc-color-text);
+    margin: 0;
+}
+
+@media (min-width: 768px) {
+    .sc-nav-logo-text {
+        font-size: 24px;
+    }
+}
+
+.sc-nav-logo img {
+    height: 40px;
+    width: auto;
+    object-fit: contain;
+}
+
+/* Cart Icon & Badge */
+.sc-cart-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--sc-color-text);
+    text-decoration: none;
+    padding: 6px;
+    transition: opacity 0.2s ease;
+}
+
+.sc-cart-btn:hover {
+    opacity: 0.7;
+    color: var(--sc-color-text);
+}
+
+.sc-cart-badge {
+    position: absolute;
+    top: -2px;
+    right: -6px;
+    background: #111111;
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    min-width: 18px;
+    height: 18px;
+    line-height: 18px;
+    border-radius: 9px;
+    text-align: center;
+    padding: 0 4px;
+}
+
+/* Mobile Nav Toggle Button */
+.sc-mobile-toggle {
+    background: transparent;
+    border: none;
+    padding: 8px;
+    cursor: pointer;
+    color: var(--sc-color-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sc-mobile-toggle:focus {
+    outline: none;
+}
+
+/* Offcanvas / Mobile Menu */
+.sc-offcanvas {
+    background: #FFFFFF;
+    border-right: 1px solid var(--sc-color-border);
+    max-width: 320px;
+    width: 80%;
+}
+
+.sc-offcanvas-header {
+    border-bottom: 1px solid var(--sc-color-border);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.sc-offcanvas-body {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.sc-mobile-nav-link {
+    font-family: var(--sc-font-main);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sc-color-text);
+    text-decoration: none;
+    padding: 10px 0;
+    border-bottom: 1px solid #F3F4F6;
+    display: block;
+    transition: opacity 0.2s ease;
+}
+
+.sc-mobile-nav-link:hover {
+    opacity: 0.7;
+}
+
+/* Dropdown Menu Monochrome */
+.sc-dropdown-menu {
+    border: 1px solid var(--sc-color-border-dark) !important;
+    border-radius: 0px !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    padding: 8px 0;
+}
+
+.sc-dropdown-menu .dropdown-item {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 8px 16px;
+    color: var(--sc-color-text);
+}
+
+.sc-dropdown-menu .dropdown-item:hover {
+    background: #111111;
+    color: #FFFFFF;
+}
+
+.sc-dropdown-menu .dropdown-divider {
+    border-top: 1px solid var(--sc-color-border);
+    margin: 4px 0;
+}
+
+/* ================= HERO ================= */
+.hero-bg {
+    width: 100%;
+    min-height: 55vh;
+    background: url("../img/Untitled-1.png") center center / cover no-repeat;
+    background-color: #111111;
+    margin-top: 0;
+    padding-top: 0;
+}
+
+@media (min-width: 768px) {
+    .hero-bg {
+        min-height: calc(100vh - 80px);
+    }
+}
+
+/* ================= TYPOGRAPHY HELPERS ================= */
+.sc-title-section {
+    font-family: var(--sc-font-main);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--sc-color-text);
+}
+
+.sc-eyebrow {
+    font-family: var(--sc-font-main);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--sc-color-secondary);
+}
+
+.showcase-desc {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--sc-color-secondary);
+    max-width: 760px;
+    margin: 0 auto;
+}
+
+/* ================= SECTION ================= */
+section {
+    scroll-margin-top: 100px;
+}
+
+.section-padding {
+    padding: 100px 0;
+}
+
+/* ================= PRODUCT CARD (WIREFRAME MONOCHROME) ================= */
+.product-card {
+    background: #FFFFFF;
+    border: 1px solid var(--sc-color-border);
+    border-radius: 0px !important;
+    padding: 24px;
+    text-align: center;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+    box-shadow: none;
+}
+
+.product-card:hover {
+    background: #FFFFFF;
+    color: var(--sc-color-text);
+    border-color: #111111;
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+}
+
+/* ================= CATEGORY SHOWCASE CARDS (HOMEPAGE) ================= */
+.category-image-wrapper {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: #111111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.category-image-wrapper img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s ease;
+}
+
+.product-card:hover .category-image-wrapper img {
+    transform: scale(1.05);
+}
+
+/* ================= OUR BG SLIDER BERGERAK (FIXED) ================= */
+.our-bg-slider {
+    width: 100%;
+    /* Gunakan min-height agar jika layar sangat pendek, gambar tetap punya ruang */
+    height: calc(100vh - 90px);
+    position: relative;
+    overflow: hidden;
+    background: #000;
+}
+
+.bg-slider-track {
+    display: flex;
+    width: 400%;
+    height: 100%;
+    animation: slideMove 20s cubic-bezier(0.7, 0, 0.3, 1) infinite;
+}
+
+.bg-slide {
+    width: 100%;
+    height: 100%;
+    /* SOLUSI: Gunakan 'top' agar bagian atas selalu terlihat, 
+       dan 'contain' jika ingin gambar benar-benar utuh tanpa potong sama sekali.
+       Atau tetap 'cover' tapi paksa posisi ke top center. */
+    background-position: top center;
+    background-size: cover;
+    /* Jika masih terpotong, ganti ke '100% auto' atau 'contain' */
+    background-repeat: no-repeat;
+}
+
+/* Logika Animasi Geser Tetap Sama */
+@keyframes slideMove {
+
+    0%,
+    20% {
+        transform: translateX(0);
+    }
+
+    25%,
+    45% {
+        transform: translateX(-25%);
+    }
+
+    50%,
+    70% {
+        transform: translateX(-50%);
+    }
+
+    75%,
+    95% {
+        transform: translateX(-75%);
+    }
+
+    100% {
+        transform: translateX(-75%);
+    }
+}
+
+.full-bleed {
+    width: 100vw;
+    margin-left: calc(-50vw + 50%);
+}
+
+/* ================= FOOTER (WIREFRAME MONOCHROME) ================= */
+.street-footer {
+    background: #FFFFFF;
+    border-top: 1px solid var(--sc-color-border);
+    padding: 48px 0;
+    font-family: var(--sc-font-main);
+}
+
+.footer-container {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+}
+
+@media (min-width: 768px) {
+    .footer-container {
+        flex-direction: row;
+        padding: 0 2.5rem;
+    }
+}
+
+.footer-brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.footer-brand {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sc-color-text);
+}
+
+.footer-copyright {
+    font-size: 12px;
+    color: var(--sc-color-muted);
+}
+
+.footer-links {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.footer-links a {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--sc-color-text);
+    text-decoration: none;
+    transition: opacity 0.2s ease;
+}
+
+.footer-links a:hover {
+    opacity: 0.7;
+}
+
+/* ================= ABOUT ================= */
+/* ================= ABOUT SECTION ================= */
+.about-section {
+    background: #ffffff;
+    padding: 60px 0;
+}
+
+.about-title {
+    font-family: 'Crimson Text', serif;
+    font-size: 48px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #000;
+}
+
+.about-text {
+    font-family: 'Crimson Text', serif;
+    /* Gunakan font yang sama dengan gambar */
+    max-width: 950px;
+    /* Ukuran lebar teks di gambar terlihat cukup dominan */
+    font-size: 19px;
+    line-height: 1.4;
+    /* Jarak baris yang lebih rapat khas desain editorial */
+    text-align: justify;
+    /* KUNCI: Membuat teks rata kanan-kiri sesuai gambar */
+    color: #000;
+    font-weight: 600;
+    /* Teks di gambar terlihat bold/tebal */
+    margin-bottom: 40px;
+}
+
+/* ================= MAP IMAGE ================= */
+.about-map {
+    max-width: 600px;
+    margin: 40px auto;
+}
+
+.about-map-img {
+    width: 100%;
+    border-radius: 0;
+    /* Gambar map di contoh tidak memiliki rounded corner yang besar */
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* ================= POSTER WRAPPER (GRID BAWAH) ================= */
+.poster-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 12px;
+    /* Jarak antar poster yang rapat sesuai gambar */
+    margin-top: 50px;
+    flex-wrap: nowrap;
+    /* Memaksa tetap satu baris di desktop */
+}
+
+.poster-item {
+    flex: 1;
+    max-width: 200px;
+    /* Ukuran poster yang proporsional */
+    transition: transform 0.3s ease;
+}
+
+.poster-item img {
+    width: 100%;
+    height: auto;
+    display: block;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Efek interaktif saat kursor diarahkan ke poster */
+.poster-item:hover {
+    transform: scale(1.05);
+    z-index: 2;
+}
+
+/* Responsif untuk tampilan HP */
+@media (max-width: 768px) {
+    .poster-wrapper {
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .poster-item {
+        flex: 0 0 45%;
+        /* Di HP jadi 2 kolom */
+    }
+
+    .about-text {
+        text-align: center;
+        /* Di HP lebih baik rata tengah agar mudah dibaca */
+    }
+}
+
+/* ================= DESIGN GRID (GALLERY) ================= */
+.design-section {
+    background: #ffffff;
+    padding: 40px 20px 80px;
+}
+
+.design-grid {
+    display: flex;
+    /* Menggunakan flex untuk baris tunggal seperti di gambar */
+    justify-content: center;
+    align-items: flex-end;
+    /* Memberikan kesan dinamis pada tinggi gambar */
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.design-item {
+    flex: 1;
+    min-width: 180px;
+    max-width: 220px;
+    transition: transform 0.3s ease;
+}
+
+.design-item img {
+    width: 100%;
+    display: block;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.design-item:hover {
+    transform: translateY(-10px);
+    /* Efek angkat saat hover */
+}
+
+/* Mengatur ukuran khusus untuk item yang lebih lebar jika diperlukan */
+.design-large {
+    max-width: 280px;
+}
+
+/* ================= DETAIL PRODUCT ================= */
+.detail-wrapper {
+    display: flex;
+    width: 200%;
+    transition: transform .5s ease;
+}
+
+.detail-wrapper.show-size {
+    transform: translateX(-50%);
+}
+
+.detail-panel {
+    width: 50%;
+    flex-shrink: 0;
+}
+
+.product-detail-img {
+    max-width: 420px;
+    width: 100%;
+}

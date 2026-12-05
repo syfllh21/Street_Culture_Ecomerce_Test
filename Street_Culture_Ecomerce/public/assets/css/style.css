@@ -1,0 +1,355 @@
+/* ================= GLOBAL ================= */
+html{
+    scroll-behavior:smooth;
+}
+
+html,body{
+    height:100%;
+}
+
+body{
+    background:#fff;
+    color:#000;
+    font-family:'Poppins',sans-serif;
+    margin:0;
+    overflow-x:auto;
+    padding-top:90px;
+    min-width:1200px;
+}
+
+/* ================= NAVBAR ================= */
+.navbar{
+    position:fixed;
+    top:0;
+    width:100%;
+    height:90px;
+    z-index:9999;
+    background:rgba(255,255,255,.85);
+    backdrop-filter:blur(12px);
+    box-shadow:0 2px 10px rgba(0,0,0,.05);
+    display:flex;
+    align-items:center;
+}
+
+.navbar .container{
+    max-width:1200px;
+    position:relative;
+}
+
+/* NAV LINK */
+.navbar a{
+    color:#000!important;
+    font-weight:600;
+    letter-spacing:1px;
+    text-transform:uppercase;
+}
+
+.navbar .nav-link{
+    position:relative;
+    padding:8px 12px;
+}
+
+.navbar .nav-link::after{
+    content:'';
+    position:absolute;
+    width:0;
+    height:2px;
+    background:#000;
+    left:50%;
+    bottom:-6px;
+    transform:translateX(-50%);
+    transition:.3s;
+}
+
+.navbar .nav-link:hover::after{
+    width:100%;
+}
+
+/* LOGO */
+.nav-logo{
+    width:90px;
+    height:80px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    perspective:900px;
+}
+
+.nav-logo img{
+    width:100%;
+    object-fit:contain;
+    animation:spin3D 5s linear infinite, logoGlow 3s ease-in-out infinite;
+    transform-style:preserve-3d;
+    filter:drop-shadow(0 0 5px rgba(255,255,255,0.2));
+}
+
+@keyframes spin3D{
+    0%{transform:rotateY(0)}
+    50%{transform:rotateY(180deg)}
+    100%{transform:rotateY(360deg)}
+}
+
+@keyframes logoGlow {
+    0%, 100% {
+        /* Cahaya putih tipis di sekitar logo */
+        filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.6)) 
+                brightness(100%);
+    }
+    50% {
+        /* Cahaya lebih kuat dan logo lebih terang di tengah durasi */
+        filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.9)) 
+                brightness(130%);
+    }
+}
+
+/* CART WRAPPER */
+.cart-wrapper{
+    position:absolute;
+    right:0; 
+    top:50%;
+    transform:translateY(-50%);
+    width:48px;
+    height:48px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:.3s ease;
+}
+
+.cart-wrapper a{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    height:100%;
+    background:#000;
+    border-radius:50%;
+    position:relative;
+    text-decoration:none;
+}
+
+.cart-wrapper:hover a{
+    transform:scale(1.08);
+    transition:.3s ease;
+}
+
+.cart-icon{
+    height:26px;
+    filter:brightness(0) invert(1);
+}
+
+/* BADGE */
+.cart-badge{
+    position:absolute;
+    top:-6px;
+    right:-6px;
+    background:#ff3b3b;
+    color:#fff;
+    font-size:11px;
+    font-weight:600;
+    min-width:18px;
+    height:18px;
+    padding:0 5px;
+    border-radius:20px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    box-shadow:0 0 0 2px #fff;
+    transition:.25s ease;
+}
+
+.cart-badge:empty{
+    display:none;
+}
+
+/* animasi bump saat update */
+.cart-badge.bump{
+    animation:bump .3s ease;
+}
+
+@keyframes bump{
+    0%{transform:scale(1);}
+    50%{transform:scale(1.3);}
+    100%{transform:scale(1);}
+}
+
+/* ================= HERO ================= */
+.hero-bg{
+    width:100%;
+    min-height:calc(120vh - 90px);
+    background:url("../img/home-bg.jpeg") center top / cover no-repeat;
+}
+
+/* ================= SECTION ================= */
+section{
+    scroll-margin-top:110px;
+}
+
+.section-padding{
+    padding:100px 0;
+}
+
+/* ================= PRODUCT CARD ================= */
+.product-card{
+    background:#fff;
+    border-radius:18px;
+    padding:30px;
+    text-align:center;
+    font-weight:600;
+    letter-spacing:2px;
+    cursor:pointer;
+    transition:.3s;
+    box-shadow:0 8px 20px rgba(0,0,0,.06);
+}
+
+.product-card:hover{
+    background:#111;
+    color:#fff;
+    transform:translateY(-8px);
+    box-shadow:0 15px 35px rgba(0,0,0,.15);
+}
+
+/* ================= OUR BG SLIDER BERGERAK (FIXED) ================= */
+.our-bg-slider {
+    width: 100%;
+    /* Gunakan min-height agar jika layar sangat pendek, gambar tetap punya ruang */
+    height: calc(100vh - 90px); 
+    position: relative;
+    overflow: hidden;
+    background: #000;
+}
+
+.bg-slider-track {
+    display: flex;
+    width: 400%; 
+    height: 100%;
+    animation: slideMove 20s cubic-bezier(0.7, 0, 0.3, 1) infinite;
+}
+
+.bg-slide {
+    width: 100%;
+    height: 100%;
+    /* SOLUSI: Gunakan 'top' agar bagian atas selalu terlihat, 
+       dan 'contain' jika ingin gambar benar-benar utuh tanpa potong sama sekali.
+       Atau tetap 'cover' tapi paksa posisi ke top center. */
+    background-position: top center; 
+    background-size: cover; /* Jika masih terpotong, ganti ke '100% auto' atau 'contain' */
+    background-repeat: no-repeat;
+}
+
+/* Logika Animasi Geser Tetap Sama */
+@keyframes slideMove {
+    0%, 20% { transform: translateX(0); }
+    25%, 45% { transform: translateX(-25%); }
+    50%, 70% { transform: translateX(-50%); }
+    75%, 95% { transform: translateX(-75%); }
+    100% { transform: translateX(-75%); }
+}
+
+.full-bleed {
+    width: 100vw;
+    margin-left: calc(-50vw + 50%);
+}
+
+/* ================= FOOTER ================= */
+.street-footer{
+    background:#000;
+    padding:30px 0;
+}
+
+.footer-container{
+    max-width:1200px;
+    margin:auto;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.footer-logo img{
+    max-width:220px;
+    filter:
+        drop-shadow(0 0 10px rgba(255,255,255,.35))
+        drop-shadow(0 0 22px rgba(255,255,255,.25));
+}
+
+/* ================= ABOUT ================= */
+.about-section{
+    background:#f8f8f8;
+    padding:80px 20px;
+    text-align:center;
+}
+
+.about-title{
+    font-family:'Crimson Text',serif;
+    font-size:52px;
+    font-weight:700;
+    text-transform:uppercase;
+    margin-bottom:30px;
+}
+
+.about-text{
+    font-family:'Crimson Text',serif;
+    max-width:750px;
+    margin:auto;
+    font-size:18px;
+    line-height:1.8;
+}
+
+/* ================= DESIGN ================= */
+.design-section{
+    background:#eaeaea;
+    min-height:100vh;
+    padding:120px 20px 80px;
+}
+
+.design-title{
+    font-family:'Crimson Text',serif;
+    font-size:52px;
+    font-weight:700;
+    letter-spacing:3px;
+    text-transform:uppercase;
+    margin-bottom:70px;
+    text-align:center;
+}
+
+.design-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:60px 40px;
+    justify-items:center;
+}
+
+.design-item{
+    max-width:260px;
+    transition:.35s;
+}
+
+.design-item:hover{
+    transform:scale(1.08);
+    filter:drop-shadow(0 10px 15px rgba(0,0,0,.15));
+}
+
+.design-large{grid-column:span 3; max-width:520px;}
+.design-wide{grid-column:span 3; max-width:420px;}
+
+/* ================= DETAIL PRODUCT ================= */
+.detail-wrapper{
+    display:flex;
+    width:200%;
+    transition:transform .5s ease;
+}
+
+.detail-wrapper.show-size{
+    transform:translateX(-50%);
+}
+
+.detail-panel{
+    width:50%;
+    flex-shrink:0;
+}
+
+.product-detail-img{
+    max-width:420px;
+    width:100%;
+}
+

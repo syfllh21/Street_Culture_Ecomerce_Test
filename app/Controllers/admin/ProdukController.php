@@ -1,0 +1,543 @@
+<?php
+
+namespace App\Controllers\Admin;
+
+use App\Controllers\BaseController;
+use App\Models\ProdukModel;
+use App\Models\KategoriModel;
+
+class ProdukController extends BaseController
+{
+    protected $produk;
+    protected $kategori;
+    protected $db;
+
+    public function __construct()
+    {
+        $this->produk = new ProdukModel();
+        $this->kategori = new KategoriModel();
+        $this->db = \Config\Database::connect();
+    }
+
+    public function index()
+    {
+        return view('admin/produk/index', [
+            'title' => 'Data Produk dan Crosselling',
+            'kategori'    => $this->kategori->findAll(),
+            'semuaProduk' => $this->produk->select('id, nama_produk, tingkatan, harga')->orderBy('nama_produk', 'ASC')->findAll()
+        ]);
+    }
+
+    public function getData()
+    {
+        try {
+            $dataProduk = $this->produk
+                ->select('produk.id as prod_id, produk.nama_produk, produk.harga, produk.stok, produk.tingkatan, produk.kategori_bahan, produk.bahan, produk.sizes, produk.gambar, kategori.nama_kategori')
+                ->join('kategori', 'kategori.id = produk.id_kategori', 'left')
+                ->orderBy('produk.id', 'DESC')
+                ->findAll();
+
+            $data = [];
+            foreach ($dataProduk as $no => $p) {
+                // Formatting tingkatan badge monokrom brutalist
+                $tingkatan = strtolower($p['tingkatan'] ?? 'reguler');
+                if ($tingkatan === 'eksklusif') {
+                    $badgeTingkatan = '<span class="badge bg-black text-white border border-dark rounded-0 px-2 py-1 text-uppercase" style="letter-spacing:1px;font-size:10px;">Eksklusif</span>';
+                } elseif ($tingkatan === 'premium') {
+                    $badgeTingkatan = '<span class="badge bg-dark text-white rounded-0 px-2 py-1 text-uppercase" style="letter-spacing:1px;font-size:10px;">Premium</span>';
+                } else {
+                    $badgeTingkatan = '<span class="badge bg-light text-dark border border-secondary rounded-0 px-2 py-1 text-uppercase" style="letter-spacing:1px;font-size:10px;">Reguler</span>';
+                }
+
+                $imgFile = !empty($p['gambar']) ? $p['gambar'] : '';
+                $imgUrl = !empty($imgFile) && file_exists(FCPATH . 'uploads/produk/' . $imgFile)
+                    ? base_url('uploads/produk/' . $imgFile)
+                    : base_url('assets/img/hero-image.webp');
+
+                $foto = '<div style="width:48px;height:48px;background:#f0f0f0;overflow:hidden;border:1px solid #111;" class="d-flex align-items-center justify-content-center">
+                    <img src="' . $imgUrl . '" alt="' . esc($p['nama_produk']) . '" style="width:100%;height:100%;object-fit:cover;">
+                </div>';
+
+                $kualitas = $p['kategori_bahan'] ?? 'Sedang';
+                $badgeKualitas = '<span class="badge bg-secondary text-white rounded-0 px-1 py-0 me-1" style="font-size:9px;">' . strtoupper(esc($kualitas)) . '</span>';
+
+                $data[] = [
+                    'no' => $no + 1,
+                    'foto' => $foto,
+                    'nama' => '<span class="fw-bold text-dark">' . esc($p['nama_produk']) . '</span>',
+                    'kategori' => !empty($p['nama_kategori']) ? '<span class="badge bg-light text-dark border border-secondary rounded-0">' . esc($p['nama_kategori']) . '</span>' : '<span class="text-muted small">Tanpa Kategori</span>',
+                    'tingkatan' => $badgeTingkatan,
+                    'bahan' => $badgeKualitas . (!empty($p['bahan']) ? '<span class="small font-monospace">' . esc($p['bahan']) . '</span>' : '<span class="text-muted small">-</span>'),
+                    'harga' => '<span class="fw-bold">Rp ' . number_format($p['harga'], 0, ',', '.') . '</span>',
+                    'stok' => $p['stok'] > 0 
+                        ? '<span class="badge bg-light text-dark border rounded-0">' . $p['stok'] . '</span>' 
+                        : '<span class="badge bg-danger rounded-0">Habis</span>',
+                    'aksi' => '
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-dark btnBundle" data-id="' . $p['prod_id'] . '" title="Atur Bundle">
+                                <i class="bi bi-box-seam"></i>
+                            </button>
+                            <button class="btn btn-dark btnEdit" data-id="' . $p['prod_id'] . '" title="Edit Produk">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+                            <button class="btn btn-outline-danger btnDelete" data-id="' . $p['prod_id'] . '" title="Hapus Produk">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    ',
+                    'raw_tingkatan' => strtolower($p['tingkatan'] ?? 'reguler')
+                ];
+            }
+
+            return $this->response->setJSON(['data' => $data]);
+        } catch (\Exception $e) {
+            return $this->response->setJSON(['status' => 500, 'msg' => $e->getMessage()])->setStatusCode(500);
+        }
+    }
+
+    public function getAllList()
+    {
+        $data = $this->produk->select('id, nama_produk, harga, gambar')->findAll();
+        return $this->response->setJSON($data);
+    }
+
+    public function saveBundle()
+    {
+        $mainProductId = $this->request->getPost('main_product_id');
+        $bundleIds = $this->request->getPost('bundle_ids'); // Array ID produk pasangan
+
+        if (!$mainProductId) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Pilih produk utama terlebih dahulu.']);
+        }
+
+        $this->db->transStart();
+
+        // 1. Mapping gambar lama agar tidak hilang jika tidak diganti
+        $oldBundles = $this->db->table('produk_bundle')
+            ->where('main_product_id', $mainProductId)
+            ->get()->getResultArray();
+
+        $oldImagesMap = [];
+        foreach ($oldBundles as $ob) {
+            $oldImagesMap[$ob['bundle_product_id']] = $ob['bundle_image'];
+        }
+
+        // 2. Hapus relasi lama untuk produk utama ini
+        $this->db->table('produk_bundle')->where('main_product_id', $mainProductId)->delete();
+
+        // 3. Insert Relasi Baru dengan Harga Dinamis
+        if (!empty($bundleIds)) {
+            foreach ($bundleIds as $bId) {
+                if ($bId == $mainProductId)
+                    continue;
+
+                // Tangkap input harga dan keterangan khusus per item bundle
+                $keterangan = $this->request->getPost("keterangan_bundle_$bId");
+                $hargaAcc = $this->request->getPost("harga_bundle_acc_$bId");
+                $hargaFull = $this->request->getPost("harga_bundle_full_$bId");
+
+                $dataInsert = [
+                    'main_product_id' => $mainProductId,
+                    'bundle_product_id' => $bId,
+                    'keterangan_bundle' => $keterangan,
+                    'harga_bundle_acc' => str_replace(['.', ','], '', $hargaAcc), // Bersihkan format ribuan jika ada
+                    'harga_bundle_full' => str_replace(['.', ','], '', $hargaFull),
+                    'bundle_image' => $oldImagesMap[$bId] ?? null
+                ];
+
+                // Proses Upload Gambar Bundle Khusus
+                $file = $this->request->getFile("bundle_image_$bId");
+                if ($file && $file->isValid() && !$file->hasMoved()) {
+                    $path = FCPATH . 'uploads/bundle/';
+                    if (!is_dir($path))
+                        mkdir($path, 0777, true);
+
+                    if (!empty($oldImagesMap[$bId]) && file_exists($path . $oldImagesMap[$bId])) {
+                        unlink($path . $oldImagesMap[$bId]);
+                    }
+
+                    $newName = $file->getRandomName();
+                    $file->move($path, $newName);
+                    $dataInsert['bundle_image'] = $newName;
+                }
+
+                $this->db->table('produk_bundle')->insert($dataInsert);
+            }
+        }
+
+        $this->db->transComplete();
+
+        if ($this->db->transStatus() === false) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Gagal memperbarui bundle.']);
+        }
+
+        return $this->response->setJSON(['status' => 'success', 'message' => 'Konfigurasi Bundle & Harga berhasil disimpan!']);
+    }
+
+    public function getExistingBundles($id)
+    {
+        $data = $this->db->table('produk_bundle')
+            ->select('produk_bundle.*, produk.nama_produk, produk.harga as harga_asli')
+            ->join('produk', 'produk.id = produk_bundle.bundle_product_id')
+            ->where('main_product_id', $id)
+            ->get()->getResultArray();
+
+        return $this->response->setJSON($data);
+    }
+
+    // ================= CRUD PRODUK UTAMA =================
+
+    public function store()
+    {
+        if (!$this->validate($this->produkRules(false))) {
+            return $this->response->setJSON(['status' => 'error', 'msg' => $this->validator->getErrors()]);
+        }
+
+        $path = FCPATH . 'uploads/produk/';
+        if (!is_dir($path)) {
+            mkdir($path, 0777, true);
+        }
+
+        // 1. Gambar Utama
+        $file = $this->request->getFile('gambar');
+        $namaGambar = null;
+        if ($file && $file->isValid() && !$file->hasMoved()) {
+            $namaGambar = $file->getRandomName();
+            $file->move($path, $namaGambar);
+        }
+
+        // 2. Foto Tampak Belakang
+        $fileBelakang = $this->request->getFile('foto_belakang');
+        $namaBelakang = null;
+        if ($fileBelakang && $fileBelakang->isValid() && !$fileBelakang->hasMoved()) {
+            $namaBelakang = $fileBelakang->getRandomName();
+            $fileBelakang->move($path, $namaBelakang);
+        }
+
+        // 3. Foto Detail/Bahan
+        $fileDetail = $this->request->getFile('foto_detail');
+        $namaDetail = null;
+        if ($fileDetail && $fileDetail->isValid() && !$fileDetail->hasMoved()) {
+            $namaDetail = $fileDetail->getRandomName();
+            $fileDetail->move($path, $namaDetail);
+        }
+
+        // Otomatisasi ukuran: jika kategori Accessories, set mutlak ke 'ALL SIZE'
+        $idKategori = (int) $this->request->getPost('id_kategori');
+        $kategoriRow = $this->db->table('kategori')->where('id', $idKategori)->get()->getRowArray();
+        $isAccessories = ($kategoriRow && stripos($kategoriRow['nama_kategori'], 'accessories') !== false);
+        $finalSizes = $isAccessories ? 'ALL SIZE' : trim($this->request->getPost('sizes') ?: 'S,M,L,XL');
+
+        $this->produk->insert([
+            'nama_produk'   => trim($this->request->getPost('nama_produk')),
+            'harga'         => (int) $this->request->getPost('harga'),
+            'stok'          => (int) $this->request->getPost('stok'),
+            'id_kategori'   => $idKategori,
+            'kategori_bahan' => $this->request->getPost('kategori_bahan') ?: 'Sedang',
+            'tingkatan'      => $this->request->getPost('tingkatan') ?: 'reguler',
+            'bahan'          => trim($this->request->getPost('bahan') ?? ''),
+            'sizes'          => $finalSizes,
+            'gambar'         => $namaGambar,
+            'foto_belakang'  => $namaBelakang,
+            'foto_detail'    => $namaDetail,
+            'deskripsi'      => trim($this->request->getPost('deskripsi') ?? '')
+        ]);
+
+        return $this->response->setJSON(['status' => 'success', 'message' => 'Produk baru berhasil ditambahkan']);
+    }
+
+    public function edit($id)
+    {
+        $data = $this->produk->find($id);
+        if (!$data) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Produk tidak ditemukan'], 404);
+        }
+        return $this->response->setJSON($data);
+    }
+
+    public function update()
+    {
+        if (!$this->validate($this->produkRules(true))) {
+            return $this->response->setJSON(['status' => 'error', 'msg' => $this->validator->getErrors()]);
+        }
+
+        $id = $this->request->getPost('id');
+        $produkLama = $this->produk->find($id);
+        if (!$produkLama) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Produk tidak ditemukan'], 404);
+        }
+
+        $idKategori = (int) $this->request->getPost('id_kategori');
+        $kategoriRow = $this->db->table('kategori')->where('id', $idKategori)->get()->getRowArray();
+        $isAccessories = ($kategoriRow && stripos($kategoriRow['nama_kategori'], 'accessories') !== false);
+        $finalSizes = $isAccessories ? 'ALL SIZE' : trim($this->request->getPost('sizes') ?: 'S,M,L,XL');
+
+        $data = [
+            'nama_produk' => trim($this->request->getPost('nama_produk')),
+            'harga'       => (int) $this->request->getPost('harga'),
+            'stok'        => (int) $this->request->getPost('stok'),
+            'id_kategori' => $idKategori,
+            'kategori_bahan' => $this->request->getPost('kategori_bahan') ?: 'Sedang',
+            'tingkatan'      => $this->request->getPost('tingkatan') ?: 'reguler',
+            'bahan'          => trim($this->request->getPost('bahan') ?? ''),
+            'sizes'          => $finalSizes,
+            'deskripsi'      => trim($this->request->getPost('deskripsi') ?? '')
+        ];
+
+        $path = FCPATH . 'uploads/produk/';
+        if (!is_dir($path)) {
+            mkdir($path, 0777, true);
+        }
+
+        // 1. Gambar Utama
+        $file = $this->request->getFile('gambar');
+        if ($file && $file->isValid() && !$file->hasMoved()) {
+            if (!empty($produkLama['gambar']) && file_exists($path . $produkLama['gambar'])) {
+                unlink($path . $produkLama['gambar']);
+            }
+
+            $namaGambar = $file->getRandomName();
+            $file->move($path, $namaGambar);
+            $data['gambar'] = $namaGambar;
+        }
+
+        // 2. Foto Tampak Belakang
+        $fileBelakang = $this->request->getFile('foto_belakang');
+        if ($fileBelakang && $fileBelakang->isValid() && !$fileBelakang->hasMoved()) {
+            if (!empty($produkLama['foto_belakang']) && file_exists($path . $produkLama['foto_belakang'])) {
+                unlink($path . $produkLama['foto_belakang']);
+            }
+
+            $namaBelakang = $fileBelakang->getRandomName();
+            $fileBelakang->move($path, $namaBelakang);
+            $data['foto_belakang'] = $namaBelakang;
+        }
+
+        // 3. Foto Detail/Bahan
+        $fileDetail = $this->request->getFile('foto_detail');
+        if ($fileDetail && $fileDetail->isValid() && !$fileDetail->hasMoved()) {
+            if (!empty($produkLama['foto_detail']) && file_exists($path . $produkLama['foto_detail'])) {
+                unlink($path . $produkLama['foto_detail']);
+            }
+
+            $namaDetail = $fileDetail->getRandomName();
+            $fileDetail->move($path, $namaDetail);
+            $data['foto_detail'] = $namaDetail;
+        }
+
+        $this->produk->update($id, $data);
+        return $this->response->setJSON(['status' => 'success', 'message' => 'Data produk berhasil diperbarui']);
+    }
+
+    public function delete($idParam = null)
+    {
+        $id = $this->request->getPost('id') ?? $idParam;
+        if (empty($id)) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'ID produk tidak disertakan'], 400);
+        }
+
+        $produk = $this->produk->find($id);
+        if (!$produk) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Produk tidak ditemukan atau telah dihapus'], 404);
+        }
+
+        try {
+            $this->db->transStart();
+
+            // 1. Hapus gambar-gambar produk dari storage
+            $imageFields = ['gambar', 'foto_belakang', 'foto_detail', 'gambar2', 'gambar3', 'gambar4', 'gambar5'];
+            foreach ($imageFields as $imgCol) {
+                if (!empty($produk[$imgCol]) && file_exists(FCPATH . 'uploads/produk/' . $produk[$imgCol])) {
+                    @unlink(FCPATH . 'uploads/produk/' . $produk[$imgCol]);
+                }
+            }
+
+            // 2. Bersihkan file gambar bundle terkait
+            $relatedBundles = $this->db->table('produk_bundle')
+                ->groupStart()
+                    ->where('main_product_id', $id)
+                    ->orWhere('bundle_product_id', $id)
+                ->groupEnd()
+                ->get()->getResultArray();
+
+            foreach ($relatedBundles as $rb) {
+                if (!empty($rb['bundle_image']) && file_exists(FCPATH . 'uploads/bundle/' . $rb['bundle_image'])) {
+                    @unlink(FCPATH . 'uploads/bundle/' . $rb['bundle_image']);
+                }
+            }
+
+            // 3. Bersihkan record relasi foreign key dari tabel-tabel anak
+            // a. Relasi Bundle
+            $this->db->table('produk_bundle')
+                ->groupStart()
+                    ->where('main_product_id', $id)
+                    ->orWhere('bundle_product_id', $id)
+                ->groupEnd()
+                ->delete();
+
+            // b. Relasi Diskon Promo (foreign key: fk_dp_produk)
+            if ($this->db->tableExists('diskon_produk')) {
+                $this->db->table('diskon_produk')->where('produk_id', $id)->delete();
+            }
+
+            // c. Relasi Ulasan Produk (foreign key: ulasan_ibfk_2)
+            if ($this->db->tableExists('ulasan')) {
+                $this->db->table('ulasan')->where('produk_id', $id)->delete();
+            }
+
+            // d. Relasi Upselling Produk
+            if ($this->db->tableExists('produk_upsell')) {
+                $this->db->table('produk_upsell')
+                    ->groupStart()
+                        ->where('produk_id_asal', $id)
+                        ->orWhere('produk_id_tujuan', $id)
+                    ->groupEnd()
+                    ->delete();
+            }
+
+            // e. Relasi Keranjang / Keranjang Item (jika ada)
+            if ($this->db->tableExists('item_keranjang')) {
+                $this->db->table('item_keranjang')->where('produk_id', $id)->delete();
+            }
+
+            // f. Relasi Produk Terkait
+            if ($this->db->tableExists('produk_terkait')) {
+                $this->db->table('produk_terkait')
+                    ->groupStart()
+                        ->where('produk_id', $id)
+                        ->orWhere('produk_terkait_id', $id)
+                    ->groupEnd()
+                    ->delete();
+            }
+
+            // g. Relasi Stok Produk
+            if ($this->db->tableExists('stok_produk')) {
+                $this->db->table('stok_produk')->where('produk_id', $id)->delete();
+            }
+
+            // 4. Hapus Record Utama Produk
+            $this->produk->delete($id);
+
+            $this->db->transComplete();
+
+            if ($this->db->transStatus() === false) {
+                return $this->response->setJSON([
+                    'status' => 'error',
+                    'message' => 'Gagal menghapus produk karena kendala integritas database.'
+                ], 500);
+            }
+
+            return $this->response->setJSON([
+                'status' => 'success',
+                'message' => 'Produk dan seluruh data terkait berhasil dihapus.'
+            ]);
+        } catch (\Throwable $e) {
+            $this->db->transRollback();
+            return $this->response->setJSON([
+                'status' => 'error',
+                'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    private function produkRules($isUpdate = false)
+    {
+        $rules = [
+            'nama_produk' => [
+                'rules' => 'required|min_length[3]|max_length[150]',
+                'errors' => [
+                    'required' => 'Nama produk wajib diisi.',
+                    'min_length' => 'Nama produk minimal 3 karakter.',
+                    'max_length' => 'Nama produk maksimal 150 karakter.'
+                ]
+            ],
+            'harga' => [
+                'rules' => 'required|numeric|greater_than[0]',
+                'errors' => [
+                    'required' => 'Harga produk wajib diisi.',
+                    'numeric' => 'Harga harus berupa angka.',
+                    'greater_than' => 'Harga harus lebih besar dari 0.'
+                ]
+            ],
+            'stok' => [
+                'rules' => 'required|numeric|greater_than_equal_to[0]',
+                'errors' => [
+                    'required' => 'Stok produk wajib diisi.',
+                    'numeric' => 'Stok harus berupa angka.',
+                    'greater_than_equal_to' => 'Stok minimal 0.'
+                ]
+            ],
+            'id_kategori' => [
+                'rules' => 'required|numeric',
+                'errors' => [
+                    'required' => 'Kategori produk wajib dipilih.',
+                    'numeric' => 'Pilihan kategori tidak valid.'
+                ]
+            ],
+            'tingkatan' => [
+                'rules' => 'required|in_list[reguler,premium,eksklusif]',
+                'errors' => [
+                    'required' => 'Tingkatan produk wajib dipilih.',
+                    'in_list' => 'Tingkatan produk harus Reguler, Premium, atau Eksklusif.'
+                ]
+            ],
+            'kategori_bahan' => [
+                'rules' => 'required|in_list[Tipis,Sedang,Tebal,Eksklusif]',
+                'errors' => [
+                    'required' => 'Kualitas bahan wajib dipilih.',
+                    'in_list' => 'Kualitas bahan harus Tipis, Sedang, Tebal, atau Eksklusif.'
+                ]
+            ],
+            'bahan' => [
+                'rules' => 'permit_empty|string|max_length[150]',
+                'errors' => [
+                    'max_length' => 'Keterangan bahan maksimal 150 karakter.'
+                ]
+            ],
+            'sizes' => [
+                'rules' => 'permit_empty|string|max_length[50]',
+            ],
+        ];
+
+        if (!$isUpdate) {
+            $rules['gambar'] = [
+                'rules' => 'uploaded[gambar]|is_image[gambar]|mime_in[gambar,image/jpg,image/jpeg,image/png,image/webp]|max_size[gambar,2048]',
+                'errors' => [
+                    'uploaded' => 'Gambar utama produk wajib diunggah.',
+                    'is_image' => 'File yang diunggah harus berupa gambar.',
+                    'mime_in' => 'Format gambar harus JPG, JPEG, PNG, atau WEBP.',
+                    'max_size' => 'Ukuran gambar maksimal 2MB.'
+                ]
+            ];
+        } else {
+            $rules['gambar'] = [
+                'rules' => 'permit_empty|is_image[gambar]|mime_in[gambar,image/jpg,image/jpeg,image/png,image/webp]|max_size[gambar,2048]',
+                'errors' => [
+                    'is_image' => 'File yang diunggah harus berupa gambar.',
+                    'mime_in' => 'Format gambar harus JPG, JPEG, PNG, atau WEBP.',
+                    'max_size' => 'Ukuran gambar maksimal 2MB.'
+                ]
+            ];
+        }
+
+        $rules['foto_belakang'] = [
+            'rules' => 'permit_empty|is_image[foto_belakang]|mime_in[foto_belakang,image/jpg,image/jpeg,image/png,image/webp]|max_size[foto_belakang,2048]',
+            'errors' => [
+                'is_image' => 'File foto tampak belakang harus berupa gambar.',
+                'mime_in' => 'Format foto tampak belakang harus JPG, JPEG, PNG, atau WEBP.',
+                'max_size' => 'Ukuran foto tampak belakang maksimal 2MB.'
+            ]
+        ];
+
+        $rules['foto_detail'] = [
+            'rules' => 'permit_empty|is_image[foto_detail]|mime_in[foto_detail,image/jpg,image/jpeg,image/png,image/webp]|max_size[foto_detail,2048]',
+            'errors' => [
+                'is_image' => 'File foto detail harus berupa gambar.',
+                'mime_in' => 'Format foto detail harus JPG, JPEG, PNG, atau WEBP.',
+                'max_size' => 'Ukuran foto detail maksimal 2MB.'
+            ]
+        ];
+
+        return $rules;
+    }
+}
