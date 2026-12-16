@@ -28,9 +28,9 @@ $routes->get('website/bundle/detail/(:num)', 'Home::bundle_detail/$1');
 
 // --- PAYMENT WEBHOOK & ORDER SUCCESS (MIDTRANS) ---
 $routes->post('api/payment/notification', 'PaymentCallbackController::notification');
-$routes->match(['GET', 'POST'], 'payment/finish', 'PaymentCallbackController::finish');
-$routes->get('order/success/(:num)', 'Website\DashboardController::orderSuccess/$1');
-$routes->post('upsell/respond', 'Website\DashboardController::respondUpsell');
+$routes->match(['GET', 'POST'], 'payment/finish', 'PaymentCallbackController::finish', ['filter' => 'auth:user']);
+$routes->get('order/success/(:num)', 'Website\DashboardController::orderSuccess/$1', ['filter' => 'auth:user']);
+$routes->post('upsell/respond', 'Website\DashboardController::respondUpsell', ['filter' => 'auth:user']);
 
 
 /*
@@ -62,8 +62,6 @@ $routes->group('dashboard', [
     // Sinkronkan nama route dengan DashboardController::addToCart
     $routes->post('addToCart', 'DashboardController::addToCart');
     $routes->post('cart/updateQty', 'DashboardController::updateQty');
-    $routes->get('cart/remove/(:num)', 'DashboardController::removeFromCart/$1');
-    $routes->get('cart/delete/(:num)', 'DashboardController::deleteItem/$1');
     $routes->post('cart/deleteItem', 'DashboardController::deleteItem');
     $routes->post('cart/updateSize', 'DashboardController::updateSize');
 
@@ -77,7 +75,7 @@ $routes->group('dashboard', [
     $routes->get('riwayat_pesanan', 'DashboardController::riwayat');
     $routes->get('lacak', 'DashboardController::lacak');
     $routes->get('lihat_resi/(:num)', 'DashboardController::lihat_resi/$1');
-    $routes->match(['get', 'post'], 'pesanan/selesai/(:num)', 'DashboardController::konfirmasiSelesai/$1');
+    $routes->post('pesanan/selesai/(:num)', 'DashboardController::konfirmasiSelesai/$1');
     $routes->post('upload_bukti/(:num)', 'DashboardController::upload_bukti/$1');
     $routes->get('ulasan', 'DashboardController::ulasan');
     $routes->post('simpan_ulasan', 'DashboardController::simpan_ulasan');
@@ -108,7 +106,6 @@ $routes->group('admin', [
     $routes->post('user/update', 'UserController::update');
     $routes->post('user/delete', 'UserController::delete');
     $routes->post('user/delete/(:num)', 'UserController::delete/$1');
-    $routes->get('user/delete/(:num)', 'UserController::delete/$1');
     $routes->get('user/edit/(:num)', 'UserController::edit/$1');
 
     // PRODUK
@@ -119,7 +116,6 @@ $routes->group('admin', [
     $routes->post('produk/update', 'ProdukController::update');
     $routes->post('produk/delete', 'ProdukController::delete');
     $routes->post('produk/delete/(:num)', 'ProdukController::delete/$1');
-    $routes->get('produk/delete/(:num)', 'ProdukController::delete/$1');
     $routes->get('produk/getAllList', 'ProdukController::getAllList');
     $routes->get('produk/getExistingBundles/(:num)', 'ProdukController::getExistingBundles/$1');
     $routes->post('produk/saveBundle', 'ProdukController::saveBundle');
@@ -136,7 +132,6 @@ $routes->group('admin', [
     $routes->post('kategori/update', 'KategoriController::update');
     $routes->post('kategori/update/(:num)', 'KategoriController::update/$1');
     $routes->post('kategori/delete', 'KategoriController::delete');
-    $routes->get('kategori/delete/(:num)', 'KategoriController::delete/$1');
 
     // DISKON
     $routes->get('diskon', 'DiskonController::index');
@@ -145,7 +140,6 @@ $routes->group('admin', [
     $routes->post('diskon/toggle', 'DiskonController::toggle');
     $routes->post('diskon/toggle/(:num)', 'DiskonController::toggle/$1');
     $routes->post('diskon/delete', 'DiskonController::delete');
-    $routes->get('diskon/delete/(:num)', 'DiskonController::delete/$1');
 
     // PESANAN
     $routes->get('pesanan', 'PesananController::index');
@@ -154,7 +148,6 @@ $routes->group('admin', [
     $routes->post('pesanan/store', 'PesananController::store');
     $routes->post('pesanan/delete', 'PesananController::delete');
     $routes->post('pesanan/delete/(:num)', 'PesananController::delete/$1');
-    $routes->get('pesanan/delete/(:num)', 'PesananController::delete/$1');
     $routes->post('pesanan/updateStatus', 'PesananController::updateStatus');
     $routes->post('pesanan/syncPayment/(:num)', 'PesananController::syncPayment/$1');
 
@@ -163,7 +156,6 @@ $routes->group('admin', [
     $routes->get('ulasan/getData', 'UlasanController::getData');
     $routes->post('ulasan/delete', 'UlasanController::delete');
     $routes->post('ulasan/delete/(:num)', 'UlasanController::delete/$1');
-    $routes->get('ulasan/delete/(:num)', 'UlasanController::delete/$1');
 
     // LAPORAN
     $routes->get('laporan', 'LaporanController::index');

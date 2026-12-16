@@ -37,6 +37,7 @@
                 <?= csrf_field() ?>
                 <div class="modal-body">
 
+                    <div id="userErrorBox" class="alert alert-danger d-none py-2 px-3 small"></div>
                     <input type="hidden" name="id" id="idUser">
                     <div class="mb-2">
                         <label>Nama Lengkap</label>
@@ -50,8 +51,8 @@
 
                     <div class="mb-2">
                         <label>Password</label>
-                        <input type="password" name="password" id="password" class="form-control">
-                        <small class="text-muted">Kosongkan jika tidak diubah</small>
+                        <input type="password" name="password" id="password" class="form-control" minlength="6">
+                        <small id="passwordHelp" class="text-muted">Minimal 6 karakter</small>
                     </div>
 
                     <div class="mb-2">
@@ -102,6 +103,9 @@
 
         $('#formUser')[0].reset();
         $('#idUser').val('');
+        $('#userErrorBox').addClass('d-none').text('');
+        $('#password').prop('required', true);
+        $('#passwordHelp').text('Wajib diisi (minimal 6 karakter)');
         $('#modalUser').modal('show');
 
     });
@@ -109,6 +113,7 @@
     // ================= SIMPAN =================
     $('#formUser').submit(function (e) {
         e.preventDefault();
+        $('#userErrorBox').addClass('d-none').text('');
 
         let id = $('#idUser').val();
         let url = id == '' ?
@@ -118,12 +123,21 @@
         $.ajax({
             url: url,
             type: "POST",
+            dataType: "json",
             data: $(this).serialize(),
-            success: function () {
-
+            success: function (res) {
+                if (res && res.status === 'error') {
+                    $('#userErrorBox').removeClass('d-none').text(res.message || 'Gagal menyimpan data pengguna.');
+                    return;
+                }
                 $('#modalUser').modal('hide');
                 table.ajax.reload();
-
+            },
+            error: function (xhr) {
+                let errMsg = xhr.responseJSON && xhr.responseJSON.message
+                    ? xhr.responseJSON.message
+                    : 'Gagal menyimpan data pengguna (' + xhr.status + ')';
+                $('#userErrorBox').removeClass('d-none').text(errMsg);
             }
         });
     });
@@ -132,17 +146,24 @@
     $('#tableUser').on('click', '.btnEdit', function () {
 
         let id = $(this).data('id');
+        $('#userErrorBox').addClass('d-none').text('');
 
         $.get("<?= base_url('admin/user/edit') ?>/" + id, function (data) {
 
             $('#idUser').val(data.id);
-            $('#name').val(data.name || data.username || '');
-            $('#email').val(data.email);
-            $('#role').val(data.role);
-            $('#password').val('');
+            $('#name').val(data.name || '');
+            $('#email').val(data.email || '');
+            $('#role').val(data.role || 'user');
+            $('#password').val('').prop('required', false);
+            $('#passwordHelp').text('Kosongkan jika tidak diubah (minimal 6 karakter)');
 
             $('#modalUser').modal('show');
 
+        }).fail(function (xhr) {
+            let errMsg = xhr.responseJSON && xhr.responseJSON.message
+                ? xhr.responseJSON.message
+                : 'Gagal mengambil data pengguna.';
+            alert(errMsg);
         });
     });
 

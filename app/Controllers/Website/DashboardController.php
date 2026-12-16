@@ -101,79 +101,115 @@ class DashboardController extends BaseController
             if (!$bundle) {
                 $bundle = $this->bundleModel->where('main_product_id', $bundleId)->first();
             }
-            if ($bundle) {
-                $mainProductId = $bundle['main_product_id'];
-
-                // Ambil seluruh produk anggota bundle secara dinamis
-                $bundleItems = $this->db->table('produk_bundle')
-                    ->select('produk_bundle.bundle_product_id, produk.nama_produk, produk.harga, produk.gambar')
-                    ->join('produk', 'produk.id = produk_bundle.bundle_product_id')
-                    ->where('produk_bundle.main_product_id', $mainProductId)
-                    ->where('produk_bundle.bundle_product_id !=', $mainProductId)
-                    ->where('produk.stok >', 0)
-                    ->get()->getResultArray();
-
-                $dynamicPrice = 0;
-                $itemNames = [];
-                foreach ($bundleItems as $bItem) {
-                    $pricing = $this->produkModel->getHargaFinal($bItem['bundle_product_id'], $bItem['harga']);
-                    $finalP = !empty($pricing['has_discount']) ? (int) $pricing['harga_final'] : (int) $bItem['harga'];
-                    $dynamicPrice += $finalP;
-                    $itemNames[] = $bItem['nama_produk'];
-                }
-
-                $postPrice = (int) $this->request->getPost('price');
-                $price = ($dynamicPrice > 0) ? $dynamicPrice : ($postPrice > 0 ? $postPrice : 200000);
-
-                $bundleTitle = !empty($bundle['keterangan_bundle']) ? $bundle['keterangan_bundle'] : 'REKOMENDASI BUNDLE';
-                if (!empty($itemNames)) {
-                    $bundleTitle .= ' (' . implode(' + ', $itemNames) . ')';
-                }
-
-                $img = $this->parseImage($bundle['bundle_image']);
-                if (empty($img) || $img === 'default.png' || $img === 'default.jpg') {
-                    if (!empty($bundleItems[0]['gambar'])) {
-                        $img = $bundleItems[0]['gambar'];
-                    }
-                }
-
-                $ukuranPost = $this->request->getPost('ukuran');
-                $formattedSizes = [];
-                if (is_array($ukuranPost)) {
-                    foreach ($ukuranPost as $pId => $sz) {
-                        $pRow = $this->produkModel->find($pId);
-                        $pName = $pRow ? $pRow['nama_produk'] : "Item #$pId";
-                        $formattedSizes[] = "{$pName} ({$sz})";
-                    }
-                }
-                $sizeDesc = !empty($formattedSizes) ? implode(', ', $formattedSizes) : ($size ?: 'M');
-
-                $cart = session()->get('cart') ?? [];
-                $cart[] = [
-                    'product_id'     => $bundle['id'],
-                    'bundle_id'      => $bundle['id'],
-                    'main_product_id'=> $mainProductId,
-                    'name'           => $bundleTitle,
-                    'price'          => $price,
-                    'original_price' => $price,
-                    'is_diskon'      => false,
-                    'badge_text'     => 'BUNDLE',
-                    'img'            => $img,
-                    'size'           => $sizeDesc,
-                    'sizes_detail'   => $ukuranPost,
-                    'qty'            => 1,
-                    'type'           => 'Bundle Item'
-                ];
-                session()->set('cart', $cart);
+            if (!$bundle) {
                 if ($this->request->isAJAX()) {
                     return $this->response->setJSON([
-                        'status'     => 'success',
-                        'message'    => 'Paket Bundle berhasil ditambahkan ke keranjang!',
-                        'cart_count' => count($cart)
-                    ]);
+                        'status'  => 'error',
+                        'message' => 'Paket bundle tidak ditemukan.'
+                    ])->setStatusCode(404);
                 }
-                return redirect()->to(base_url('dashboard/cart'))->with('success', 'Bundle ditambahkan ke keranjang');
+                return redirect()->back()->with('error', 'Paket bundle tidak ditemukan.');
             }
+
+            $mainProductId = $bundle['main_product_id'];
+
+            // Ambil seluruh produk anggota bundle secara dinamis tanpa menyembunyikan yang habis
+            $bundleItems = $this->db->table('produk_bundle')
+                ->select('produk_bundle.bundle_product_id, produk.nama_produk, produk.harga, produk.gambar, produk.stok')
+                ->join('produk', 'produk.id = produk_bundle.bundle_product_id')
+                ->where('produk_bundle.main_product_id', $mainProductId)
+                ->where('produk_bundle.bundle_product_id !=', $mainProductId)
+                ->get()->getResultArray();
+
+            if (empty($bundleItems)) {
+                if ($this->request->isAJAX()) {
+                    return $this->response->setJSON([
+                        'status'  => 'error',
+                        'message' => 'Komponen paket bundle tidak tersedia.'
+                    ])->setStatusCode(400);
+                }
+                return redirect()->back()->with('error', 'Komponen paket bundle tidak tersedia.');
+            }
+
+            $dynamicPrice = 0;
+            $itemNames = [];
+            foreach ($bundleItems as $bItem) {
+                if ((int) ($bItem['stok'] ?? 0) <= 0) {
+                    $msg = "Maaf, stok komponen bundle {$bItem['nama_produk']} sedang habis.";
+                    if ($this->request->isAJAX()) {
+                        return $this->response->setJSON([
+                            'status'  => 'error',
+                            'message' => $msg
+                        ])->setStatusCode(400);
+                    }
+                    return redirect()->back()->with('error', $msg);
+                }
+                $pricing = $this->produkModel->getHargaFinal($bItem['bundle_product_id'], $bItem['harga']);
+                $finalP = (int) $pricing['harga_final'];
+                $dynamicPrice += $finalP;
+                $itemNames[] = $bItem['nama_produk'];
+            }
+
+            if ($dynamicPrice <= 0) {
+                if ($this->request->isAJAX()) {
+                    return $this->response->setJSON([
+                        'status'  => 'error',
+                        'message' => 'Harga paket bundle tidak valid.'
+                    ])->setStatusCode(400);
+                }
+                return redirect()->back()->with('error', 'Harga paket bundle tidak valid.');
+            }
+
+            $price = $dynamicPrice;
+
+            $bundleTitle = !empty($bundle['keterangan_bundle']) ? $bundle['keterangan_bundle'] : 'REKOMENDASI BUNDLE';
+            if (!empty($itemNames)) {
+                $bundleTitle .= ' (' . implode(' + ', $itemNames) . ')';
+            }
+
+            $img = $this->parseImage($bundle['bundle_image']);
+            if (empty($img) || $img === 'default.png' || $img === 'default.jpg') {
+                if (!empty($bundleItems[0]['gambar'])) {
+                    $img = $bundleItems[0]['gambar'];
+                }
+            }
+
+            $ukuranPost = $this->request->getPost('ukuran');
+            $formattedSizes = [];
+            if (is_array($ukuranPost)) {
+                foreach ($ukuranPost as $pId => $sz) {
+                    $pRow = $this->produkModel->find($pId);
+                    $pName = $pRow ? $pRow['nama_produk'] : "Item #$pId";
+                    $formattedSizes[] = "{$pName} ({$sz})";
+                }
+            }
+            $sizeDesc = !empty($formattedSizes) ? implode(', ', $formattedSizes) : ($size ?: 'M');
+
+            $cart = session()->get('cart') ?? [];
+            $cart[] = [
+                'product_id'     => $bundle['id'],
+                'bundle_id'      => $bundle['id'],
+                'main_product_id'=> $mainProductId,
+                'name'           => $bundleTitle,
+                'price'          => $price,
+                'original_price' => $price,
+                'is_diskon'      => false,
+                'badge_text'     => 'BUNDLE',
+                'img'            => $img,
+                'size'           => $sizeDesc,
+                'sizes_detail'   => $ukuranPost,
+                'qty'            => 1,
+                'type'           => 'Bundle Item'
+            ];
+            session()->set('cart', $cart);
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON([
+                    'status'     => 'success',
+                    'message'    => 'Paket Bundle berhasil ditambahkan ke keranjang!',
+                    'cart_count' => count($cart)
+                ]);
+            }
+            return redirect()->to(base_url('dashboard/cart'))->with('success', 'Bundle ditambahkan ke keranjang');
         }
 
         $productId = $this->request->getPost('product_id');
@@ -206,31 +242,50 @@ class DashboardController extends BaseController
             return redirect()->back()->with('error', 'Pilih ukuran terlebih dahulu.');
         }
 
-        if (!$product) {
+        $availableStok = (int) ($product['stok'] ?? 0);
+        if ($availableStok <= 0) {
             if ($this->request->isAJAX()) {
                 return $this->response->setJSON([
-                    'status' => 'error',
-                    'message' => 'Produk tidak ditemukan.'
-                ])->setStatusCode(404);
+                    'status'  => 'error',
+                    'message' => 'Maaf, stok produk sedang habis.'
+                ])->setStatusCode(400);
             }
-            return redirect()->back()->with('error', 'Produk tidak ditemukan');
+            return redirect()->back()->with('error', 'Maaf, stok produk sedang habis.');
         }
 
         $qty = max(1, (int) ($this->request->getPost('qty') ?? 1));
-        if (!empty($product['stok']) && $qty > (int) $product['stok']) {
-            $qty = (int) $product['stok'];
+        $cart = session()->get('cart') ?? [];
+
+        $existingProductQty = 0;
+        foreach ($cart as $cItem) {
+            if (($cItem['type'] ?? 'Single Item') !== 'Bundle Item' && (int) ($cItem['product_id'] ?? 0) === (int) $product['id']) {
+                $existingProductQty += (int) ($cItem['qty'] ?? 0);
+            }
         }
 
-        $cart = session()->get('cart') ?? [];
+        if ($existingProductQty + $qty > $availableStok) {
+            $msg = $existingProductQty > 0
+                ? "Maaf, stok {$product['nama_produk']} hanya tersedia {$availableStok} pcs (sudah ada {$existingProductQty} di keranjang)."
+                : "Maaf, stok {$product['nama_produk']} hanya tersedia {$availableStok} pcs.";
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON([
+                    'status'  => 'error',
+                    'message' => $msg
+                ])->setStatusCode(400);
+            }
+            return redirect()->back()->with('error', $msg);
+        }
+
         $found = false;
 
         foreach ($cart as &$item) {
-            if ($item['product_id'] == $productId && $item['size'] == $size) {
+            if (($item['type'] ?? 'Single Item') !== 'Bundle Item' && (int) $item['product_id'] === (int) $product['id'] && $item['size'] == $size) {
                 $item['qty'] += $qty;
                 $found = true;
                 break;
             }
         }
+        unset($item);
 
         if (!$found) {
             $diskon = $this->produkModel->getHargaFinal($product['id'], $product['harga']);
@@ -320,14 +375,72 @@ class DashboardController extends BaseController
             ]);
         }
 
-        // Cek ketersediaan stok produk di database jika produk tunggal
-        if (!empty($item['product_id']) && ($item['type'] ?? '') !== 'Bundle Item') {
-            $prod = $this->produkModel->find($item['product_id']);
-            if ($prod && !empty($prod['stok']) && $newQty > (int) $prod['stok']) {
+        // Cek ketersediaan stok produk di database
+        if (($item['type'] ?? 'Single Item') === 'Bundle Item') {
+            $bundleId = (int) ($item['bundle_id'] ?? $item['product_id'] ?? 0);
+            $bundleRow = $this->bundleModel->find($bundleId);
+            if (!$bundleRow && !empty($item['main_product_id'])) {
+                $bundleRow = $this->bundleModel->where('main_product_id', (int) $item['main_product_id'])->first();
+            }
+            if (!$bundleRow) {
                 return $this->response->setJSON([
                     'status'  => 'error',
-                    'message' => "Maaf, stok hanya tersedia {$prod['stok']} pcs."
-                ]);
+                    'message' => 'Paket bundle tidak ditemukan.'
+                ])->setStatusCode(404);
+            }
+            $bItems = $this->db->table('produk_bundle')
+                ->select('produk.nama_produk, produk.stok')
+                ->join('produk', 'produk.id = produk_bundle.bundle_product_id')
+                ->where('produk_bundle.main_product_id', $bundleRow['main_product_id'])
+                ->where('produk_bundle.bundle_product_id !=', $bundleRow['main_product_id'])
+                ->get()->getResultArray();
+            if (empty($bItems)) {
+                return $this->response->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Komponen paket bundle tidak tersedia.'
+                ])->setStatusCode(400);
+            }
+            foreach ($bItems as $bi) {
+                $compStok = (int) ($bi['stok'] ?? 0);
+                if ($compStok <= 0) {
+                    return $this->response->setJSON([
+                        'status'  => 'error',
+                        'message' => "Maaf, stok komponen bundle {$bi['nama_produk']} sedang habis."
+                    ])->setStatusCode(400);
+                }
+                if ($newQty > $compStok) {
+                    return $this->response->setJSON([
+                        'status'  => 'error',
+                        'message' => "Maaf, stok komponen bundle {$bi['nama_produk']} hanya tersedia {$compStok} pcs."
+                    ])->setStatusCode(400);
+                }
+            }
+        } elseif (!empty($item['product_id'])) {
+            $prod = $this->produkModel->find($item['product_id']);
+            if (!$prod) {
+                return $this->response->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Produk tidak ditemukan.'
+                ])->setStatusCode(404);
+            }
+            $availableStok = (int) ($prod['stok'] ?? 0);
+            if ($availableStok <= 0) {
+                return $this->response->setJSON([
+                    'status'  => 'error',
+                    'message' => "Maaf, stok produk {$prod['nama_produk']} sedang habis."
+                ])->setStatusCode(400);
+            }
+            $otherQty = 0;
+            foreach ($cart as $cIdx => $cItem) {
+                if ((string) $cIdx !== (string) $index && ($cItem['type'] ?? 'Single Item') !== 'Bundle Item' && (int) ($cItem['product_id'] ?? 0) === (int) $prod['id']) {
+                    $otherQty += (int) ($cItem['qty'] ?? 0);
+                }
+            }
+            if ($otherQty + $newQty > $availableStok) {
+                return $this->response->setJSON([
+                    'status'  => 'error',
+                    'message' => "Maaf, stok hanya tersedia {$availableStok} pcs."
+                ])->setStatusCode(400);
             }
         }
 
@@ -470,24 +583,33 @@ class DashboardController extends BaseController
 
                 $mainProductId = $bundle['main_product_id'];
                 $bundleItems = $this->db->table('produk_bundle')
-                    ->select('produk_bundle.bundle_product_id, produk.nama_produk, produk.harga, produk.gambar')
+                    ->select('produk_bundle.bundle_product_id, produk.nama_produk, produk.harga, produk.gambar, produk.stok')
                     ->join('produk', 'produk.id = produk_bundle.bundle_product_id')
                     ->where('produk_bundle.main_product_id', $mainProductId)
                     ->where('produk_bundle.bundle_product_id !=', $mainProductId)
-                    ->where('produk.stok >', 0)
                     ->get()->getResultArray();
+
+                if (empty($bundleItems)) {
+                    return redirect()->back()->with('error', 'Komponen paket bundle tidak tersedia.');
+                }
 
                 $dynamicPrice = 0;
                 $itemNames = [];
                 foreach ($bundleItems as $bItem) {
+                    if ((int) ($bItem['stok'] ?? 0) <= 0) {
+                        return redirect()->back()->with('error', "Maaf, stok komponen bundle {$bItem['nama_produk']} sedang habis.");
+                    }
                     $pricing = $this->produkModel->getHargaFinal($bItem['bundle_product_id'], $bItem['harga']);
-                    $finalP = !empty($pricing['has_discount']) ? (int) $pricing['harga_final'] : (int) $bItem['harga'];
+                    $finalP = (int) $pricing['harga_final'];
                     $dynamicPrice += $finalP;
                     $itemNames[] = $bItem['nama_produk'];
                 }
 
-                $varPrice = (int) $this->request->getVar('price');
-                $price = ($dynamicPrice > 0) ? $dynamicPrice : ($varPrice > 0 ? $varPrice : 200000);
+                if ($dynamicPrice <= 0) {
+                    return redirect()->back()->with('error', 'Harga paket bundle tidak valid.');
+                }
+
+                $price = $dynamicPrice;
 
                 $bundleTitle = !empty($bundle['keterangan_bundle']) ? $bundle['keterangan_bundle'] : 'REKOMENDASI BUNDLE';
                 if (!empty($itemNames)) {
@@ -540,9 +662,13 @@ class DashboardController extends BaseController
                 } elseif (empty($size)) {
                     return redirect()->back()->with('error', 'Pilih ukuran terlebih dahulu.');
                 }
+                $availableStok = (int) ($product['stok'] ?? 0);
+                if ($availableStok <= 0) {
+                    return redirect()->back()->with('error', 'Maaf, stok produk sedang habis.');
+                }
                 $qty = max(1, (int) ($this->request->getVar('qty') ?? 1));
-                if (!empty($product['stok']) && $qty > (int) $product['stok']) {
-                    $qty = (int) $product['stok'];
+                if ($qty > $availableStok) {
+                    return redirect()->back()->with('error', "Maaf, stok {$product['nama_produk']} hanya tersedia {$availableStok} pcs.");
                 }
                 $diskon = $this->produkModel->getHargaFinal($product['id'], $product['harga']);
                 $checkoutItems[] = [
@@ -585,6 +711,20 @@ class DashboardController extends BaseController
             return $redirect;
         }
 
+        $isAjax = $this->request->isAJAX()
+            || $this->request->getHeaderLine('X-Requested-With') === 'XMLHttpRequest'
+            || (bool) $this->request->getPost('is_ajax');
+
+        $errorResponse = function (string $message, int $statusCode = 400) use ($isAjax) {
+            if ($isAjax) {
+                return $this->response->setJSON([
+                    'status'  => 'error',
+                    'message' => $message
+                ])->setStatusCode($statusCode);
+            }
+            return redirect()->back()->with('error', $message);
+        };
+
         // 1. Validasi Kelengkapan Alur Pengiriman
         $namaPenerima = trim($this->request->getPost('nama_penerima') ?? '');
         $email = trim($this->request->getPost('email') ?? '');
@@ -593,103 +733,215 @@ class DashboardController extends BaseController
         $address = trim($this->request->getPost('address') ?? '');
 
         if (empty($namaPenerima) || empty($phone) || empty($city) || empty($address)) {
-            return redirect()->back()->with('error', 'Lengkapi seluruh data penerima dan alamat pengiriman.');
+            return $errorResponse('Lengkapi seluruh data penerima dan alamat pengiriman.', 400);
         }
 
         // 2. Decode Item Checkout
         $itemsJson = $this->request->getPost('items_json');
-        $rawItems = json_decode($itemsJson, true);
+        $rawItems = json_decode((string) $itemsJson, true);
 
         if (empty($rawItems) || !is_array($rawItems)) {
-            return redirect()->back()->with('error', 'Data pesanan tidak valid atau keranjang kosong.');
+            return $errorResponse('Data pesanan tidak valid atau keranjang kosong.', 400);
         }
 
-        // 3. Verifikasi Harga Anti-Tampering & Pengecekan Stok Langsung dari DB
-        $finalTotal = 0;
-        $verifiedItems = [];
-        $stockDecrements = [];
+        // 3. Resolusi struktur item & kumpulkan seluruh ID produk untuk penguncian terurut (anti-deadlock)
+        $isGlobalBundle = !empty($this->request->getPost('is_bundle'));
+        $parsedItems = [];
+        $allProductIds = [];
 
         foreach ($rawItems as $item) {
+            if (!is_array($item)) {
+                return $errorResponse('Format item pesanan tidak valid.', 400);
+            }
             $qty = max(1, (int) ($item['qty'] ?? 1));
-            $isBundle = (isset($item['type']) && $item['type'] === 'Bundle Item') || !empty($this->request->getPost('is_bundle'));
+            $isBundle = (isset($item['type']) && $item['type'] === 'Bundle Item') || $isGlobalBundle;
 
             if ($isBundle) {
-                // Verifikasi harga bundle resmi secara dinamis
                 $bId = (int) ($item['bundle_id'] ?? $item['product_id'] ?? 0);
-                $bundleRow = $this->bundleModel->find($bId);
+                $bundleRow = $bId > 0 ? $this->bundleModel->find($bId) : null;
                 if (!$bundleRow && $bId > 0) {
                     $bundleRow = $this->bundleModel->where('main_product_id', $bId)->first();
                 }
+                if (!$bundleRow) {
+                    return $errorResponse('Paket bundle tidak ditemukan atau sudah tidak tersedia.', 404);
+                }
 
-                $dynamicUnitPrice = 0;
-                if ($bundleRow) {
-                    $bItems = $this->db->table('produk_bundle')
-                        ->select('produk_bundle.bundle_product_id, produk.harga')
-                        ->join('produk', 'produk.id = produk_bundle.bundle_product_id')
-                        ->where('produk_bundle.main_product_id', $bundleRow['main_product_id'])
-                        ->where('produk_bundle.bundle_product_id !=', $bundleRow['main_product_id'])
-                        ->where('produk.stok >', 0)
-                        ->get()->getResultArray();
-                    foreach ($bItems as $bi) {
-                        $pricing = $this->produkModel->getHargaFinal($bi['bundle_product_id'], $bi['harga']);
-                        $dynamicUnitPrice += !empty($pricing['has_discount']) ? (int) $pricing['harga_final'] : (int) $bi['harga'];
+                $bRows = $this->db->table('produk_bundle')
+                    ->select('bundle_product_id')
+                    ->where('main_product_id', $bundleRow['main_product_id'])
+                    ->where('bundle_product_id !=', $bundleRow['main_product_id'])
+                    ->get()->getResultArray();
+
+                $compCountMap = [];
+                foreach ($bRows as $br) {
+                    $cid = (int) ($br['bundle_product_id'] ?? 0);
+                    if ($cid > 0) {
+                        $compCountMap[$cid] = ($compCountMap[$cid] ?? 0) + 1;
+                        $allProductIds[] = $cid;
                     }
                 }
 
-                $unitPrice = ($dynamicUnitPrice > 0) ? $dynamicUnitPrice : (int) ($item['price'] ?? 200000);
-                $finalTotal += ($unitPrice * $qty);
+                if (empty($compCountMap)) {
+                    return $errorResponse('Komponen paket bundle tidak ditemukan.', 400);
+                }
 
-                $verifiedItems[] = [
-                    'produk_name' => $item['name'] ?? 'Street Culture Bundle Pack',
-                    'gambar'      => basename((string) ($item['img'] ?? 'default.jpg')),
-                    'harga'       => $unitPrice,
-                    'qty'         => $qty,
-                    'size'        => $item['size'] ?? 'M'
+                $parsedItems[] = [
+                    'is_bundle'  => true,
+                    'qty'        => $qty,
+                    'bundle_row' => $bundleRow,
+                    'comp_map'   => $compCountMap,
+                    'item'       => $item,
                 ];
             } else {
                 $prodId = (int) ($item['product_id'] ?? 0);
-                $prod = $this->produkModel->find($prodId);
-
-                if (!$prod) {
-                    return redirect()->back()->with('error', 'Produk tidak ditemukan dalam sistem.');
+                if ($prodId <= 0) {
+                    return $errorResponse('Produk tidak valid.', 400);
                 }
+                $allProductIds[] = $prodId;
 
-                // Cek stok produk
-                if ((int) $prod['stok'] < $qty) {
-                    return redirect()->back()->with('error', "Maaf, stok produk {$prod['nama_produk']} tidak mencukupi.");
-                }
-
-                // Ambil harga resmi dari DB (termasuk diskon promo aktif dari Modul 05)
-                $pricing = $this->produkModel->getHargaFinal($prod['id'], $prod['harga']);
-                $unitPrice = (int) $pricing['harga_final'];
-                $itemSubtotal = $unitPrice * $qty;
-                $finalTotal += $itemSubtotal;
-
-                $stockDecrements[] = [
-                    'id'           => $prod['id'],
-                    'qty'          => $qty,
-                    'current_stok' => (int) $prod['stok']
-                ];
-
-                $verifiedItems[] = [
-                    'produk_name' => $prod['nama_produk'],
-                    'gambar'      => basename((string) $prod['gambar']),
-                    'harga'       => $unitPrice,
-                    'qty'         => $qty,
-                    'size'        => (!empty($item['size']) ? esc($item['size']) : 'ALL SIZE')
+                $parsedItems[] = [
+                    'is_bundle' => false,
+                    'qty'       => $qty,
+                    'prod_id'   => $prodId,
+                    'item'      => $item,
                 ];
             }
         }
 
-        // 4. Eksekusi Simpan Pesanan & Pengurangan Stok dalam Transaksi DB
-        $this->db->transStart();
+        $allProductIds = array_values(array_unique($allProductIds));
+        sort($allProductIds, SORT_NUMERIC);
+
+        // 4. Transaksi DB dengan penguncian baris (SELECT ... FOR UPDATE) & verifikasi harga server
+        $finalTotal = 0;
+        $verifiedItems = [];
+        $pesananId = null;
+
+        $this->db->transBegin();
 
         try {
+            $placeholders = implode(',', array_fill(0, count($allProductIds), '?'));
+            $lockedRows = $this->db->query(
+                "SELECT id, nama_produk, gambar, harga, stok FROM produk WHERE id IN ({$placeholders}) ORDER BY id ASC FOR UPDATE",
+                $allProductIds
+            )->getResultArray();
+
+            $lockedProducts = [];
+            foreach ($lockedRows as $lr) {
+                $lockedProducts[(int) $lr['id']] = $lr;
+            }
+
+            $requiredStock = [];
+
+            foreach ($parsedItems as $pItem) {
+                $qty = $pItem['qty'];
+                $item = $pItem['item'];
+
+                if ($pItem['is_bundle']) {
+                    $dynamicUnitPrice = 0;
+                    $bundleComponents = [];
+                    $itemNames = [];
+
+                    foreach ($pItem['comp_map'] as $cid => $compCount) {
+                        if (!isset($lockedProducts[$cid])) {
+                            $this->db->transRollback();
+                            return $errorResponse('Salah satu produk dalam paket bundle tidak ditemukan.', 404);
+                        }
+                        $compProd = $lockedProducts[$cid];
+                        $neededForLine = $compCount * $qty;
+                        $requiredStock[$cid] = ($requiredStock[$cid] ?? 0) + $neededForLine;
+
+                        if ($requiredStock[$cid] > (int) $compProd['stok']) {
+                            $this->db->transRollback();
+                            return $errorResponse("Maaf, stok komponen bundle {$compProd['nama_produk']} tidak mencukupi.", 400);
+                        }
+
+                        $pricing = $this->produkModel->getHargaFinal($cid, $compProd['harga']);
+                        $dynamicUnitPrice += ((int) $pricing['harga_final']) * $compCount;
+                        $bundleComponents[] = [
+                            'produk_id' => $cid,
+                            'qty'       => $neededForLine,
+                        ];
+                        $itemNames[] = $compProd['nama_produk'];
+                    }
+
+                    if ($dynamicUnitPrice <= 0) {
+                        $this->db->transRollback();
+                        return $errorResponse('Harga paket bundle tidak valid.', 400);
+                    }
+
+                    $finalTotal += ($dynamicUnitPrice * $qty);
+                    $bundleRow = $pItem['bundle_row'];
+                    $bundleTitle = !empty($bundleRow['keterangan_bundle']) ? $bundleRow['keterangan_bundle'] : 'REKOMENDASI BUNDLE';
+                    if (!empty($itemNames)) {
+                        $bundleTitle .= ' (' . implode(' + ', $itemNames) . ')';
+                    }
+                    $bundleImg = $this->parseImage($bundleRow['bundle_image'] ?? '');
+                    if (empty($bundleImg) || $bundleImg === 'default.png' || $bundleImg === 'default.jpg') {
+                        $firstCid = array_key_first($pItem['comp_map']);
+                        $bundleImg = basename((string) ($lockedProducts[$firstCid]['gambar'] ?? 'default.jpg'));
+                    }
+
+                    $verifiedItems[] = [
+                        'produk_id'         => null,
+                        'produk_name'       => substr($bundleTitle, 0, 255),
+                        'gambar'            => basename((string) $bundleImg),
+                        'harga'             => $dynamicUnitPrice,
+                        'qty'               => $qty,
+                        'size'              => substr(trim((string) ($item['size'] ?? 'M')), 0, 20) ?: 'M',
+                        'bundle_components' => json_encode($bundleComponents),
+                    ];
+                } else {
+                    $prodId = $pItem['prod_id'];
+                    if (!isset($lockedProducts[$prodId])) {
+                        $this->db->transRollback();
+                        return $errorResponse('Produk tidak ditemukan dalam sistem.', 404);
+                    }
+
+                    $prod = $lockedProducts[$prodId];
+                    $requiredStock[$prodId] = ($requiredStock[$prodId] ?? 0) + $qty;
+
+                    if ($requiredStock[$prodId] > (int) $prod['stok']) {
+                        $this->db->transRollback();
+                        return $errorResponse("Maaf, stok produk {$prod['nama_produk']} tidak mencukupi.", 400);
+                    }
+
+                    // Ambil harga resmi dari DB (termasuk diskon promo aktif dari Modul 05)
+                    $pricing = $this->produkModel->getHargaFinal($prod['id'], $prod['harga']);
+                    $unitPrice = (int) $pricing['harga_final'];
+                    $finalTotal += ($unitPrice * $qty);
+
+                    $verifiedItems[] = [
+                        'produk_id'         => (int) $prod['id'],
+                        'produk_name'       => $prod['nama_produk'],
+                        'gambar'            => basename((string) $prod['gambar']),
+                        'harga'             => $unitPrice,
+                        'qty'               => $qty,
+                        'size'              => substr(trim((string) ($item['size'] ?? '')), 0, 20) ?: 'ALL SIZE',
+                        'bundle_components' => null,
+                    ];
+                }
+            }
+
+            // Kurangi stok secara atomik dengan syarat stok >= qty (anti-oversell)
+            ksort($requiredStock, SORT_NUMERIC);
+            foreach ($requiredStock as $pid => $decQty) {
+                $this->db->query(
+                    'UPDATE produk SET stok = stok - ? WHERE id = ? AND stok >= ?',
+                    [$decQty, $pid, $decQty]
+                );
+                if ($this->db->affectedRows() !== 1) {
+                    $prodName = $lockedProducts[$pid]['nama_produk'] ?? ('#' . $pid);
+                    $this->db->transRollback();
+                    return $errorResponse("Maaf, stok produk {$prodName} tidak mencukupi.", 400);
+                }
+            }
+
             $this->pesananModel->insert([
                 'user_id'            => session()->get('user_id'),
-                'tanggal'            => date('Y-m-d H:i:s'),
+                'tanggal'            => date('Y-m-d'),
                 'total'              => $finalTotal,
                 'status'             => 'pending',
+                'stock_restored'     => 0,
                 'nama_pelanggan'     => $namaPenerima,
                 'email_pelanggan'    => $email,
                 'nomor_telepon'      => $phone,
@@ -703,101 +955,98 @@ class DashboardController extends BaseController
 
             foreach ($verifiedItems as $vItem) {
                 $this->detailModel->insert([
-                    'pesanan_id'  => $pesananId,
-                    'produk_name' => $vItem['produk_name'],
-                    'gambar'      => $vItem['gambar'],
-                    'harga'       => $vItem['harga'],
-                    'qty'         => $vItem['qty'],
-                    'size'        => $vItem['size']
-                ]);
-            }
-
-            // Kurangi stok produk secara otomatis
-            foreach ($stockDecrements as $sd) {
-                $newStok = max(0, $sd['current_stok'] - $sd['qty']);
-                $this->produkModel->update($sd['id'], ['stok' => $newStok]);
-            }
-
-            $this->db->transComplete();
-
-            if ($this->db->transStatus() === FALSE) {
-                return redirect()->back()->with('error', 'Terjadi kesalahan saat menyimpan pesanan.');
-            }
-
-            // 5. Bersihkan Sesi Checkout
-            session()->remove('cart');
-            session()->remove('checkout_items');
-            session()->remove('total_harga');
-
-            // 6. Inisialisasi Midtrans Snap Token
-            $midtransService = new MidtransService();
-            $midtransOrderId = 'SC-' . $pesananId . '-' . time();
-
-            $itemDetails = [];
-            foreach ($verifiedItems as $vi) {
-                $itemDetails[] = [
-                    'id'       => substr((string) ($vi['produk_name'] ?? 'Item'), 0, 50),
-                    'price'    => (int) $vi['harga'],
-                    'quantity' => (int) $vi['qty'],
-                    'name'     => substr((string) ($vi['produk_name'] ?? 'Item'), 0, 50),
-                ];
-            }
-
-            $customerDetails = [
-                'first_name'       => $namaPenerima,
-                'email'            => $email ?: (session()->get('email') ?? 'customer@streetculture.test'),
-                'phone'            => $phone,
-                'shipping_address' => [
-                    'first_name' => $namaPenerima,
-                    'address'    => $address,
-                    'city'       => $city,
-                ]
-            ];
-
-            $params = [
-                'transaction_details' => [
-                    'order_id'     => $midtransOrderId,
-                    'gross_amount' => (int) $finalTotal,
-                ],
-                'item_details'     => $itemDetails,
-                'customer_details' => $customerDetails,
-                'callbacks'        => [
-                    'finish'   => base_url('order/success/' . $pesananId),
-                    'unfinish' => base_url('dashboard/riwayat?status=pending'),
-                    'error'    => base_url('dashboard/riwayat?status=error'),
-                ],
-            ];
-
-            $snapToken = null;
-            try {
-                $snapToken = $midtransService->getSnapToken($params);
-            } catch (\Exception $e) {
-                log_message('error', 'Gagal generate Snap Token: ' . $e->getMessage());
-            }
-
-            // Simpan midtrans_order_id dan snap_token ke database pesanan
-            $this->pesananModel->update($pesananId, [
-                'midtrans_order_id'   => $midtransOrderId,
-                'midtrans_snap_token' => $snapToken,
-            ]);
-
-            if ($this->request->isAJAX() || $this->request->getHeaderLine('X-Requested-With') === 'XMLHttpRequest' || $this->request->getPost('is_ajax')) {
-                return $this->response->setJSON([
-                    'status'            => 'success',
-                    'message'           => 'Pesanan berhasil dibuat.',
                     'pesanan_id'        => $pesananId,
-                    'midtrans_order_id' => $midtransOrderId,
-                    'snap_token'        => $snapToken,
-                    'redirect_url'      => base_url('order/success/' . $pesananId)
+                    'produk_id'         => $vItem['produk_id'],
+                    'produk_name'       => $vItem['produk_name'],
+                    'gambar'            => $vItem['gambar'],
+                    'harga'             => $vItem['harga'],
+                    'qty'               => $vItem['qty'],
+                    'size'              => $vItem['size'],
+                    'bundle_components' => $vItem['bundle_components'],
                 ]);
             }
 
-            return redirect()->to(base_url('order/success/' . $pesananId));
+            if ($this->db->transStatus() === false) {
+                $this->db->transRollback();
+                return $errorResponse('Terjadi kesalahan saat menyimpan pesanan.', 500);
+            }
 
-        } catch (\Exception $e) {
+            $this->db->transCommit();
+        } catch (\Throwable $e) {
             $this->db->transRollback();
-            return redirect()->back()->with('error', 'Gagal memproses pesanan: ' . $e->getMessage());
+            log_message('error', 'Checkout gagal: ' . $e->getMessage());
+            return $errorResponse('Gagal memproses pesanan. Silakan coba lagi.', 500);
         }
+
+        // 5. Bersihkan Sesi Checkout
+        session()->remove('cart');
+        session()->remove('checkout_items');
+        session()->remove('total_harga');
+
+        // 6. Inisialisasi Midtrans Snap Token (di luar transaksi DB agar lock tidak tertahan saat HTTP call)
+        $midtransService = new MidtransService();
+        $midtransOrderId = 'SC-' . $pesananId . '-' . time();
+
+        $itemDetails = [];
+        foreach ($verifiedItems as $vi) {
+            $itemDetails[] = [
+                'id'       => substr((string) ($vi['produk_name'] ?? 'Item'), 0, 50),
+                'price'    => (int) $vi['harga'],
+                'quantity' => (int) $vi['qty'],
+                'name'     => substr((string) ($vi['produk_name'] ?? 'Item'), 0, 50),
+            ];
+        }
+
+        $customerDetails = [
+            'first_name'       => $namaPenerima,
+            'email'            => $email ?: (session()->get('email') ?? 'customer@streetculture.test'),
+            'phone'            => $phone,
+            'shipping_address' => [
+                'first_name' => $namaPenerima,
+                'address'    => $address,
+                'city'       => $city,
+            ]
+        ];
+
+        $params = [
+            'transaction_details' => [
+                'order_id'     => $midtransOrderId,
+                'gross_amount' => (int) $finalTotal,
+            ],
+            'item_details'     => $itemDetails,
+            'customer_details' => $customerDetails,
+            'callbacks'        => [
+                'finish'   => base_url('payment/finish'),
+                'unfinish' => base_url('dashboard/riwayat?status=pending'),
+                'error'    => base_url('dashboard/riwayat?status=error'),
+            ],
+        ];
+
+        $snapToken = null;
+        try {
+            $snapToken = $midtransService->getSnapToken($params);
+        } catch (\Exception $e) {
+            log_message('error', 'Gagal generate Snap Token: ' . $e->getMessage());
+        }
+
+        // Simpan midtrans_order_id dan snap_token ke database pesanan
+        $this->pesananModel->update($pesananId, [
+            'midtrans_order_id'   => $midtransOrderId,
+            'midtrans_snap_token' => $snapToken,
+        ]);
+
+        if ($isAjax) {
+            return $this->response->setJSON([
+                'status'            => 'success',
+                'message'           => 'Pesanan berhasil dibuat.',
+                'pesanan_id'        => $pesananId,
+                'midtrans_order_id' => $midtransOrderId,
+                'snap_token'        => $snapToken,
+                'redirect_url'      => base_url('order/success/' . $pesananId)
+            ]);
+        }
+
+        return redirect()->to(base_url('order/success/' . $pesananId));
     }
 
 
@@ -953,27 +1202,63 @@ class DashboardController extends BaseController
 
     public function upload_bukti($id)
     {
-        if ($redirect = $this->checkLogin())
+        if ($redirect = $this->checkLogin()) {
             return $redirect;
+        }
+
+        $oldData = $this->pesananModel->find($id);
+        if (!$oldData || (int) ($oldData['user_id'] ?? 0) !== (int) session()->get('user_id')) {
+            return redirect()->to(base_url('dashboard/riwayat'))->with('error', 'Pesanan tidak ditemukan.');
+        }
+
+        if (strtolower((string) ($oldData['status'] ?? 'pending')) !== 'pending') {
+            return redirect()->to(base_url('dashboard/riwayat'))->with('error', 'Bukti pembayaran hanya dapat diunggah untuk pesanan yang masih pending.');
+        }
+
+        $rules = [
+            'bukti_foto' => [
+                'rules'  => 'uploaded[bukti_foto]|is_image[bukti_foto]|mime_in[bukti_foto,image/jpg,image/jpeg,image/png,image/webp]|ext_in[bukti_foto,jpg,jpeg,png,webp]|max_size[bukti_foto,2048]',
+                'errors' => [
+                    'uploaded' => 'File bukti pembayaran wajib dipilih.',
+                    'is_image' => 'File bukti pembayaran harus berupa gambar.',
+                    'mime_in'  => 'Format bukti pembayaran harus JPG, JPEG, PNG, atau WEBP.',
+                    'ext_in'   => 'Ekstensi file bukti pembayaran harus jpg, jpeg, png, atau webp.',
+                    'max_size' => 'Ukuran bukti pembayaran maksimal 2MB.',
+                ],
+            ],
+        ];
+
+        if (!$this->validate($rules)) {
+            $errors = $this->validator->getErrors();
+            return redirect()->back()->with('error', reset($errors));
+        }
 
         $file = $this->request->getFile('bukti_foto');
         if ($file && $file->isValid() && !$file->hasMoved()) {
+            $uploadDir = FCPATH . 'uploads/bukti/';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
 
-            $oldData = $this->pesananModel->find($id);
-            if (!empty($oldData['bukti_pembayaran']) && file_exists('uploads/bukti/' . $oldData['bukti_pembayaran'])) {
-                unlink('uploads/bukti/' . $oldData['bukti_pembayaran']);
+            if (!empty($oldData['bukti_pembayaran'])) {
+                $oldFile = $uploadDir . basename((string) $oldData['bukti_pembayaran']);
+                if (is_file($oldFile)) {
+                    @unlink($oldFile);
+                }
             }
 
             $newName = $file->getRandomName();
-            $file->move('uploads/bukti/', $newName);
+            $file->move($uploadDir, $newName);
 
             $this->pesananModel->update($id, [
                 'bukti_pembayaran' => $newName,
-                'status' => 'waiting_verification'
+                'status'           => 'pending',
+                'updated_at'       => date('Y-m-d H:i:s'),
             ]);
 
-            return redirect()->back()->with('success', 'Bukti berhasil diunggah!');
+            return redirect()->back()->with('success', 'Bukti pembayaran berhasil diunggah dan menunggu verifikasi admin.');
         }
+
         return redirect()->back()->with('error', 'Gagal mengunggah file.');
     }
 
@@ -990,28 +1275,6 @@ class DashboardController extends BaseController
             return basename((string) ($decoded[0] ?? $default));
         }
         return basename((string) $rawImg);
-    }
-
-    public function prepare_bundle_checkout()
-    {
-        $bundleData = [
-            'name' => $this->request->getPost('bundle_name'),
-            'price' => (int) $this->request->getPost('price'),
-            'qty' => 1,
-            'img' => $this->request->getPost('bundle_img'),
-            'size' => $this->request->getPost('type'),
-            'type' => 'Bundle Item',
-            'product_id' => $this->request->getPost('bundle_id'),
-            'bundle_contents' => [
-                $this->request->getPost('main_item'),
-                $this->request->getPost('sub_item'),
-                $this->request->getPost('extra_item')
-            ]
-        ];
-        session()->set('checkout_items', [$bundleData]);
-        session()->set('total_harga', $bundleData['price']);
-
-        return redirect()->to(base_url('dashboard/checkout'));
     }
 
     public function account()
@@ -1093,22 +1356,13 @@ class DashboardController extends BaseController
 
     public function orderSuccess($id)
     {
-        $pesanan = $this->pesananModel->find($id);
-        if (!$pesanan) {
-            return redirect()->to(base_url('/'))->with('error', 'Pesanan tidak ditemukan');
+        if ($redirect = $this->checkLogin()) {
+            return $redirect;
         }
 
-        // Auto-sync status jika baru dialihkan dari Midtrans dengan parameter status settlement/success
-        $transactionStatus = strtolower((string) ($this->request->getGet('transaction_status') ?? ''));
-        $statusCode        = (string) ($this->request->getGet('status_code') ?? '');
-        if (
-            (in_array($transactionStatus, ['settlement', 'capture']) || $statusCode === '200')
-            && !in_array(strtolower($pesanan['status'] ?? ''), ['lunas', 'selesai'])
-        ) {
-            $this->pesananModel->update($id, [
-                'status' => 'lunas'
-            ]);
-            $pesanan['status'] = 'lunas';
+        $pesanan = $this->pesananModel->find($id);
+        if (!$pesanan || (int) ($pesanan['user_id'] ?? 0) !== (int) session()->get('user_id')) {
+            return redirect()->to(base_url('dashboard/riwayat'))->with('error', 'Pesanan tidak ditemukan');
         }
 
         $items = $this->detailModel->where('pesanan_id', $id)->findAll();
@@ -1185,11 +1439,19 @@ class DashboardController extends BaseController
 
     public function respondUpsell()
     {
-        $pesananId = (int) $this->request->getPost('pesanan_id');
-        $action    = trim($this->request->getPost('action') ?? '');
-        $size      = trim($this->request->getPost('size') ?? 'L');
+        $userId = (int) session()->get('user_id');
+        if (!session()->get('isLoggedIn') || $userId <= 0) {
+            return $this->response->setJSON([
+                'status'  => 'error',
+                'message' => 'Silakan login terlebih dahulu.'
+            ])->setStatusCode(401);
+        }
 
-        if (!$pesananId || !in_array($action, ['accept', 'reject'])) {
+        $pesananId = (int) $this->request->getPost('pesanan_id');
+        $action    = trim((string) ($this->request->getPost('action') ?? ''));
+        $size      = substr(trim((string) ($this->request->getPost('size') ?? 'L')) ?: 'L', 0, 20);
+
+        if (!$pesananId || !in_array($action, ['accept', 'reject'], true)) {
             return $this->response->setJSON([
                 'status'  => 'error',
                 'message' => 'Parameter permintaan tidak valid.'
@@ -1204,25 +1466,13 @@ class DashboardController extends BaseController
             ])->setStatusCode(404);
         }
 
-        $userId = session()->get('user_id');
-        if ($userId && $pesanan['user_id'] != $userId) {
+        if ((int) ($pesanan['user_id'] ?? 0) !== $userId) {
             return $this->response->setJSON([
                 'status'  => 'error',
                 'message' => 'Akses tidak sah ke pesanan ini.'
             ])->setStatusCode(403);
         }
 
-        // AKSI 1: TOLAK PENAWARAN (AC-03 & TC-UPS-04)
-        if ($action === 'reject') {
-            $this->upsellLogModel->recordResponse($pesananId, 'rejected');
-            return $this->response->setJSON([
-                'status'  => 'success',
-                'action'  => 'reject',
-                'message' => 'Tawaran peningkatan dilewati. Pesanan awal Anda tetap diproses.'
-            ]);
-        }
-
-        // AKSI 2: TERIMA PENAWARAN (AC-04 & TC-UPS-05)
         $existingLog = $this->upsellLogModel->getLogByPesanan($pesananId);
         if (!$existingLog) {
             return $this->response->setJSON([
@@ -1231,6 +1481,39 @@ class DashboardController extends BaseController
             ])->setStatusCode(404);
         }
 
+        $logStatus = strtolower((string) ($existingLog['status'] ?? ''));
+        if (in_array($logStatus, ['accepted', 'rejected'], true)) {
+            return $this->response->setJSON([
+                'status'  => 'error',
+                'message' => 'Tawaran upselling ini sudah pernah direspon sebelumnya (' . $logStatus . ').'
+            ])->setStatusCode(409);
+        }
+
+        // AKSI 1: TOLAK PENAWARAN (AC-03 & TC-UPS-04)
+        if ($action === 'reject') {
+            $this->db->table('upsell_log')
+                ->where('id', $existingLog['id'])
+                ->where('status', 'offered')
+                ->update([
+                    'status'       => 'rejected',
+                    'responded_at' => date('Y-m-d H:i:s'),
+                ]);
+
+            if ($this->db->affectedRows() === 0) {
+                return $this->response->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Tawaran upselling ini sudah pernah direspon sebelumnya.'
+                ])->setStatusCode(409);
+            }
+
+            return $this->response->setJSON([
+                'status'  => 'success',
+                'action'  => 'reject',
+                'message' => 'Tawaran peningkatan dilewati. Pesanan awal Anda tetap diproses.'
+            ]);
+        }
+
+        // AKSI 2: TERIMA PENAWARAN (AC-04 & TC-UPS-05)
         $upsell = $this->upsellModel->find($existingLog['produk_upsell_id']);
         if (!$upsell || $upsell['is_active'] != 1) {
             return $this->response->setJSON([
@@ -1239,26 +1522,68 @@ class DashboardController extends BaseController
             ])->setStatusCode(400);
         }
 
-        $targetProduct = $this->produkModel->find($upsell['produk_id_tujuan']);
-        if (!$targetProduct || (int)$targetProduct['stok'] < 1) {
-            return $this->response->setJSON([
-                'status'  => 'error',
-                'message' => 'Maaf, stok produk versi premium sedang habis.'
-            ])->setStatusCode(400);
-        }
+        $targetProductId = (int) $upsell['produk_id_tujuan'];
+        $upgradeAmount = 0;
+        $newPesananId = null;
+        $targetProduct = null;
 
-        $upgradeAmount = ((int)$upsell['selisih_harga'] > 0) 
-            ? (int)$upsell['selisih_harga'] 
-            : (int)$targetProduct['harga'];
-
-        $this->db->transStart();
+        $this->db->transBegin();
 
         try {
+            // Klaim penawaran secara atomik agar permintaan ganda tidak membuat pesanan berulang
+            $this->db->table('upsell_log')
+                ->where('id', $existingLog['id'])
+                ->where('status', 'offered')
+                ->update([
+                    'status'       => 'accepted',
+                    'responded_at' => date('Y-m-d H:i:s'),
+                ]);
+
+            if ($this->db->affectedRows() === 0) {
+                $this->db->transRollback();
+                return $this->response->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Tawaran upselling ini sudah pernah direspon sebelumnya.'
+                ])->setStatusCode(409);
+            }
+
+            // Kunci baris produk tujuan (SELECT ... FOR UPDATE) & kurangi stok secara atomik
+            $targetProduct = $this->db->query(
+                'SELECT id, nama_produk, gambar, harga, stok FROM produk WHERE id = ? FOR UPDATE',
+                [$targetProductId]
+            )->getRowArray();
+
+            if (!$targetProduct || (int) $targetProduct['stok'] < 1) {
+                $this->db->transRollback();
+                return $this->response->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Maaf, stok produk versi premium sedang habis.'
+                ])->setStatusCode(400);
+            }
+
+            $this->db->query(
+                'UPDATE produk SET stok = stok - 1 WHERE id = ? AND stok >= 1',
+                [(int) $targetProduct['id']]
+            );
+
+            if ($this->db->affectedRows() !== 1) {
+                $this->db->transRollback();
+                return $this->response->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Maaf, stok produk versi premium sedang habis.'
+                ])->setStatusCode(400);
+            }
+
+            $upgradeAmount = ((int) $upsell['selisih_harga'] > 0)
+                ? (int) $upsell['selisih_harga']
+                : (int) $targetProduct['harga'];
+
             $this->pesananModel->insert([
                 'user_id'            => $pesanan['user_id'],
-                'tanggal'            => date('Y-m-d H:i:s'),
+                'tanggal'            => date('Y-m-d'),
                 'total'              => $upgradeAmount,
                 'status'             => 'pending',
+                'stock_restored'     => 0,
                 'nama_pelanggan'     => $pesanan['nama_pelanggan'],
                 'email_pelanggan'    => $pesanan['email_pelanggan'],
                 'nomor_telepon'      => $pesanan['nomor_telepon'],
@@ -1272,85 +1597,86 @@ class DashboardController extends BaseController
 
             $this->detailModel->insert([
                 'pesanan_id'  => $newPesananId,
+                'produk_id'   => (int) $targetProduct['id'],
                 'produk_name' => '[UPGRADE PREMIUM] ' . $targetProduct['nama_produk'],
-                'gambar'      => basename((string)$targetProduct['gambar']),
+                'gambar'      => basename((string) $targetProduct['gambar']),
                 'harga'       => $upgradeAmount,
                 'qty'         => 1,
-                'size'        => $size ?: 'L'
+                'size'        => $size
             ]);
 
-            $this->produkModel->update($targetProduct['id'], [
-                'stok' => max(0, (int)$targetProduct['stok'] - 1)
-            ]);
-
-            $this->upsellLogModel->recordResponse($pesananId, 'accepted', $newPesananId);
-
-            $midtransService = new MidtransService();
-            $midtransOrderId = 'SC-' . $newPesananId . '-' . time();
-
-            $params = [
-                'transaction_details' => [
-                    'order_id'     => $midtransOrderId,
-                    'gross_amount' => $upgradeAmount,
-                ],
-                'item_details' => [
-                    [
-                        'id'       => substr('UPG-' . $targetProduct['id'], 0, 50),
-                        'price'    => $upgradeAmount,
-                        'quantity' => 1,
-                        'name'     => substr('Upgrade ' . $targetProduct['nama_produk'], 0, 50),
-                    ]
-                ],
-                'customer_details' => [
-                    'first_name' => $pesanan['nama_pelanggan'],
-                    'email'      => $pesanan['email_pelanggan'] ?: 'customer@streetculture.test',
-                    'phone'      => $pesanan['nomor_telepon'],
-                ],
-                'callbacks' => [
-                    'finish'   => base_url('order/success/' . $newPesananId),
-                    'unfinish' => base_url('dashboard/riwayat?status=pending'),
-                    'error'    => base_url('dashboard/riwayat?status=error'),
-                ],
-            ];
-
-            $snapToken = null;
-            try {
-                $snapToken = $midtransService->getSnapToken($params);
-            } catch (\Exception $e) {
-                log_message('error', 'Gagal generate Snap Token Upsell: ' . $e->getMessage());
-            }
-
-            $this->pesananModel->update($newPesananId, [
-                'midtrans_order_id'   => $midtransOrderId,
-                'midtrans_snap_token' => $snapToken,
-            ]);
-
-            $this->db->transComplete();
+            $this->db->table('upsell_log')
+                ->where('id', $existingLog['id'])
+                ->update(['pesanan_baru_id' => $newPesananId]);
 
             if ($this->db->transStatus() === false) {
+                $this->db->transRollback();
                 return $this->response->setJSON([
                     'status'  => 'error',
                     'message' => 'Gagal memproses transaksi upgrade di basis data.'
                 ])->setStatusCode(500);
             }
 
-            return $this->response->setJSON([
-                'status'            => 'success',
-                'action'            => 'accept',
-                'message'           => 'Pesanan upgrade berhasil dibuat! Membuka gerbang pembayaran...',
-                'new_pesanan_id'    => $newPesananId,
-                'midtrans_order_id' => $midtransOrderId,
-                'snap_token'        => $snapToken,
-                'redirect_url'      => base_url('order/success/' . $newPesananId)
-            ]);
-
-        } catch (\Exception $e) {
+            $this->db->transCommit();
+        } catch (\Throwable $e) {
             $this->db->transRollback();
+            log_message('error', 'Respond upsell gagal: ' . $e->getMessage());
             return $this->response->setJSON([
                 'status'  => 'error',
-                'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage()
+                'message' => 'Terjadi kesalahan sistem saat memproses upgrade.'
             ])->setStatusCode(500);
         }
+
+        // Generate Snap Token di luar transaksi DB agar row lock tidak tertahan saat HTTP call
+        $midtransService = new MidtransService();
+        $midtransOrderId = 'SC-' . $newPesananId . '-' . time();
+
+        $params = [
+            'transaction_details' => [
+                'order_id'     => $midtransOrderId,
+                'gross_amount' => $upgradeAmount,
+            ],
+            'item_details' => [
+                [
+                    'id'       => substr('UPG-' . $targetProduct['id'], 0, 50),
+                    'price'    => $upgradeAmount,
+                    'quantity' => 1,
+                    'name'     => substr('Upgrade ' . $targetProduct['nama_produk'], 0, 50),
+                ]
+            ],
+            'customer_details' => [
+                'first_name' => $pesanan['nama_pelanggan'],
+                'email'      => $pesanan['email_pelanggan'] ?: 'customer@streetculture.test',
+                'phone'      => $pesanan['nomor_telepon'],
+            ],
+            'callbacks' => [
+                'finish'   => base_url('payment/finish'),
+                'unfinish' => base_url('dashboard/riwayat?status=pending'),
+                'error'    => base_url('dashboard/riwayat?status=error'),
+            ],
+        ];
+
+        $snapToken = null;
+        try {
+            $snapToken = $midtransService->getSnapToken($params);
+        } catch (\Exception $e) {
+            log_message('error', 'Gagal generate Snap Token Upsell: ' . $e->getMessage());
+        }
+
+        $this->pesananModel->update($newPesananId, [
+            'midtrans_order_id'   => $midtransOrderId,
+            'midtrans_snap_token' => $snapToken,
+        ]);
+
+        return $this->response->setJSON([
+            'status'            => 'success',
+            'action'            => 'accept',
+            'message'           => 'Pesanan upgrade berhasil dibuat! Membuka gerbang pembayaran...',
+            'new_pesanan_id'    => $newPesananId,
+            'midtrans_order_id' => $midtransOrderId,
+            'snap_token'        => $snapToken,
+            'redirect_url'      => base_url('order/success/' . $newPesananId)
+        ]);
     }
 
     public function bayarUlang($id)
@@ -1364,7 +1690,7 @@ class DashboardController extends BaseController
             return redirect()->to(base_url('dashboard/riwayat'))->with('error', 'Pesanan tidak ditemukan.');
         }
 
-        if ($pesanan['status'] === 'lunas') {
+        if (in_array(strtolower($pesanan['status'] ?? ''), ['lunas', 'proses', 'dikirim', 'selesai'], true)) {
             return redirect()->to(base_url('order/success/' . $id));
         }
 
@@ -1379,7 +1705,7 @@ class DashboardController extends BaseController
                 $isExpired = true;
             }
 
-            if (!$isExpired && !empty($pesanan['midtrans_order_id']) && !str_starts_with($pesanan['midtrans_order_id'], 'MOCK-')) {
+            if (!$isExpired && !empty($pesanan['midtrans_order_id'])) {
                 try {
                     $statusRes = $midtransService->getStatus($pesanan['midtrans_order_id']);
                     if ($statusRes) {

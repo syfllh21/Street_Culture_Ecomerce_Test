@@ -50,22 +50,26 @@ class UlasanController extends BaseController
                         $stars .= '<i class="bi bi-star text-muted"></i>';
                     }
                 }
-                $stars .= ' <span class="fw-bold font-monospace ms-1">(' . $u['rating'] . '/5)</span>';
+                $ratingInt = (int) $u['rating'];
+                $produkIdInt = (int) $u['produk_id'];
+                $ulasanIdInt = (int) $u['id'];
+                $userIdInt = (int) $u['user_id'];
+                $stars .= ' <span class="fw-bold font-monospace ms-1">(' . $ratingInt . '/5)</span>';
 
-                $img = !empty($u['produk_gambar']) ? base_url('uploads/produk/' . $u['produk_gambar']) : base_url('assets/img/brand-link1.png');
+                $img = !empty($u['produk_gambar']) ? base_url('uploads/produk/' . basename((string) $u['produk_gambar'])) : base_url('assets/img/brand-link1.png');
                 $produkHtml = '
                     <div class="d-flex align-items-center gap-2">
-                        <img src="' . $img . '" style="width:36px; height:36px; object-fit:cover;" class="border" onerror="this.src=\'' . base_url('assets/img/brand-link1.png') . '\'">
+                        <img src="' . esc($img) . '" style="width:36px; height:36px; object-fit:cover;" class="border" onerror="this.src=\'' . esc(base_url('assets/img/brand-link1.png')) . '\'">
                         <div>
-                            <span class="fw-bold text-dark d-block small">' . esc($u['nama_produk'] ?: 'Produk #' . $u['produk_id']) . '</span>
-                            <span class="text-secondary font-monospace" style="font-size:10px;">ID: ' . $u['produk_id'] . '</span>
+                            <span class="fw-bold text-dark d-block small">' . esc($u['nama_produk'] ?: 'Produk #' . $produkIdInt) . '</span>
+                            <span class="text-secondary font-monospace" style="font-size:10px;">ID: ' . $produkIdInt . '</span>
                         </div>
                     </div>
                 ';
 
                 $pelangganHtml = '
                     <div>
-                        <span class="fw-bold text-dark d-block small">' . esc($u['user_name'] ?: 'User #' . $u['user_id']) . '</span>
+                        <span class="fw-bold text-dark d-block small">' . esc($u['user_name'] ?: 'User #' . $userIdInt) . '</span>
                         <span class="text-secondary small font-monospace">' . esc($u['user_email'] ?: '-') . '</span>
                     </div>
                 ';
@@ -78,7 +82,7 @@ class UlasanController extends BaseController
                     'komentar'  => '<div class="small text-secondary" style="max-width:320px; line-height:1.4;">"' . esc($u['komentar']) . '"</div>',
                     'tanggal'   => '<span class="small font-monospace text-secondary">' . date('d/m/Y H:i', strtotime($u['created_at'])) . '</span>',
                     'aksi'      => '
-                        <button type="button" class="btn btn-outline-danger btn-sm btnHapusUlasan py-1 px-2" data-id="' . $u['id'] . '" title="Hapus Ulasan (Spam/Pelecehan)">
+                        <button type="button" class="btn btn-outline-danger btn-sm btnHapusUlasan py-1 px-2" data-id="' . $ulasanIdInt . '" title="Hapus Ulasan (Spam/Pelecehan)">
                             <i class="bi bi-trash"></i> Hapus
                         </button>
                     '

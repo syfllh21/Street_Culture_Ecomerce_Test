@@ -50,8 +50,6 @@ class Filters extends BaseFilters
                 'except' => [
                     'api/payment/notification',
                     'api/payment/notification/*',
-                    'payment/finish',
-                    'payment/finish/*',
                 ],
             ],
         ],

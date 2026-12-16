@@ -6,7 +6,6 @@ use CodeIgniter\Model;
 
 class KategoriModel extends Model
 {
-    protected $DBGroup = 'default';
     protected $table = 'kategori';
     protected $primaryKey = 'id';
     protected $returnType = 'array';

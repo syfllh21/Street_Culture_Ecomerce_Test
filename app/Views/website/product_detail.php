@@ -316,11 +316,11 @@ $mainImgSrc = $gallery[0]['src'];
                                 $totalBundleOriginal = 0;
                                 $bundleHasDiscount = false;
                                 foreach ($cleanBundleDeals as $bItem): 
-                                    $itemPrice = !empty($bItem['diskon']['has_discount']) ? (int)$bItem['diskon']['harga_final'] : (int)$bItem['harga'];
+                                    $itemPrice = !empty($bItem['diskon']['is_diskon']) ? (int)$bItem['diskon']['harga_final'] : (int)$bItem['harga'];
                                     $itemOriginal = (int)$bItem['harga'];
                                     $totalBundlePrice += $itemPrice;
                                     $totalBundleOriginal += $itemOriginal;
-                                    if (!empty($bItem['diskon']['has_discount'])) {
+                                    if (!empty($bItem['diskon']['is_diskon'])) {
                                         $bundleHasDiscount = true;
                                     }
                                 ?>
@@ -329,7 +329,7 @@ $mainImgSrc = $gallery[0]['src'];
                                             <?= esc($bItem['nama_produk']) ?>
                                         </span>
                                         <span class="ms-2 text-nowrap">
-                                            <?php if (!empty($bItem['diskon']['has_discount'])): ?>
+                                            <?php if (!empty($bItem['diskon']['is_diskon'])): ?>
                                                 <span class="text-muted text-decoration-line-through me-1" style="font-size: 11px;">
                                                     <?= rupiah($itemOriginal) ?>
                                                 </span>
@@ -407,9 +407,9 @@ $mainImgSrc = $gallery[0]['src'];
                                             <span class="badge bg-black text-white rounded-0 position-absolute top-0 start-0 m-2 px-2 py-1 text-uppercase fw-bold font-monospace" style="font-size: 10px; letter-spacing: 1.5px; z-index: 5; border: 1px solid rgba(255,255,255,0.4);">
                                                 SOLD OUT
                                             </span>
-                                        <?php elseif (!empty($cs['diskon']['has_discount'])): ?>
+                                        <?php elseif (!empty($cs['diskon']['is_diskon'])): ?>
                                             <span class="badge bg-danger rounded-0 position-absolute top-0 start-0 m-2 fw-bold" style="font-size: 10px; letter-spacing: 0.05em; z-index: 5;">
-                                                -<?= $cs['diskon']['diskon_persen'] ?>%
+                                                <?= esc($cs['diskon']['badge_text'] ?? 'PROMO') ?>
                                             </span>
                                         <?php endif; ?>
                                         <img src="<?= base_url('uploads/produk/' . (!empty($cs['gambar']) ? $cs['gambar'] : 'default.jpg')) ?>" 
@@ -431,7 +431,7 @@ $mainImgSrc = $gallery[0]['src'];
                                         </div>
                                         <div class="mt-2 pt-2 d-flex align-items-center justify-content-between">
                                             <div>
-                                                <?php if (!empty($cs['diskon']['has_discount'])): ?>
+                                                <?php if (!empty($cs['diskon']['is_diskon'])): ?>
                                                     <span class="text-danger fw-bold" style="font-size: 13px;">
                                                         <?= rupiah($cs['diskon']['harga_final']) ?>
                                                     </span>

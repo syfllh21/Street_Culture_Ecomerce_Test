@@ -66,9 +66,10 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    const snapToken = "<?= $snapToken ?>";
-    const pesananId = "<?= $pesanan['id'] ?>";
-    const baseUrl = "<?= base_url() ?>";
+    const snapToken = "<?= esc($snapToken, 'js') ?>";
+    const pesananId = "<?= (int) $pesanan['id'] ?>";
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const csrfHeader = document.querySelector('meta[name="csrf-header"]')?.content || 'X-CSRF-TOKEN';
 
     function triggerSnap() {
         if (!snapToken) {
@@ -76,54 +77,27 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        // Mode Mock Simulator Lokal
-        if (snapToken.startsWith('MOCK-SNAP-TOKEN-')) {
-            if (confirm("Simulasi Midtrans Sandbox:\n\nKlik OK untuk mensimulasikan Pembayaran Berhasil (Settlement).")) {
-                fetch(`${baseUrl}/api/payment/notification`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        order_id: "<?= $pesanan['midtrans_order_id'] ?>",
-                        status_code: "200",
-                        gross_amount: "<?= (int)$pesanan['total'] ?>",
-                        signature_key: "MOCK-SIGNATURE",
-                        transaction_status: "settlement",
-                        payment_type: "qris"
-                    })
-                }).then(() => {
-                    window.location.href = `${baseUrl}/order/success/${pesananId}`;
-                }).catch(() => {
-                    window.location.href = `${baseUrl}/order/success/${pesananId}`;
-                });
-            }
-            return;
-        }
-
         window.snap.pay(snapToken, {
             onSuccess: function (result) {
-                // Sinkronkan status pesanan ke database sebelum redirect
+                // Sinkronkan status resmi langsung dari API Midtrans melalui server
                 fetch('<?= base_url('payment/finish') ?>', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest'
+                        'X-Requested-With': 'XMLHttpRequest',
+                        [csrfHeader]: csrfToken
                     },
                     body: JSON.stringify({
-                        order_id: (result && result.order_id) ? result.order_id : "<?= $pesanan['midtrans_order_id'] ?>",
-                        pesanan_id: pesananId,
-                        transaction_status: (result && result.transaction_status) ? result.transaction_status : 'settlement',
-                        status_code: (result && result.status_code) ? result.status_code : '200',
-                        payment_type: (result && result.payment_type) ? result.payment_type : 'midtrans',
-                        transaction_id: (result && result.transaction_id) ? result.transaction_id : '',
-                        gross_amount: (result && result.gross_amount) ? result.gross_amount : "<?= (int)$pesanan['total'] ?>"
+                        order_id: (result && result.order_id) ? result.order_id : "<?= esc($pesanan['midtrans_order_id'], 'js') ?>",
+                        pesanan_id: pesananId
                     })
                 })
                 .then(res => res.json())
                 .then(resData => {
-                    window.location.href = resData.redirect_url || '<?= base_url('order/success/' . $pesanan['id']) ?>';
+                    window.location.href = resData.redirect_url || '<?= base_url('dashboard/riwayat?status=pending') ?>';
                 })
                 .catch(() => {
-                    window.location.href = '<?= base_url('order/success/' . $pesanan['id']) ?>';
+                    window.location.href = '<?= base_url('dashboard/riwayat?status=pending') ?>';
                 });
             },
             onPending: function (result) {
@@ -131,12 +105,12 @@ document.addEventListener("DOMContentLoaded", function () {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest'
+                        'X-Requested-With': 'XMLHttpRequest',
+                        [csrfHeader]: csrfToken
                     },
                     body: JSON.stringify({
-                        order_id: (result && result.order_id) ? result.order_id : "<?= $pesanan['midtrans_order_id'] ?>",
-                        pesanan_id: pesananId,
-                        transaction_status: 'pending'
+                        order_id: (result && result.order_id) ? result.order_id : "<?= esc($pesanan['midtrans_order_id'], 'js') ?>",
+                        pesanan_id: pesananId
                     })
                 }).finally(() => {
                     window.location.href = '<?= base_url('dashboard/riwayat?status=pending') ?>';

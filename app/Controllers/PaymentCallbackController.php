@@ -62,28 +62,32 @@ class PaymentCallbackController extends BaseController
         $transactionId     = (string) ($payload['transaction_id'] ?? '');
         $settlementTime    = $payload['settlement_time'] ?? date('Y-m-d H:i:s');
 
-        // 1. Verifikasi Signature Key SHA512 (Kecuali mock simulator mode lokal)
-        $isMock = str_starts_with($orderId, 'MOCK-') || str_starts_with($signatureKey, 'MOCK-');
-        if (!$isMock) {
-            $isValidSignature = $this->midtransService->verifySignature($orderId, $statusCode, $grossAmount, $signatureKey);
-            if (!$isValidSignature) {
-                log_message('warning', "Midtrans Webhook: Invalid Signature for Order ID {$orderId}");
-                return $this->response->setJSON([
-                    'status'  => 'error',
-                    'message' => 'Invalid signature key'
-                ])->setStatusCode(403);
+        // 1. Verifikasi Signature Key SHA512 (Wajib tanpa bypass)
+        if ($orderId === '' || $statusCode === '' || $grossAmount === '' || $signatureKey === '') {
+            log_message('warning', "Midtrans Webhook: Missing signature parameters for Order ID {$orderId}");
+            return $this->response->setJSON([
+                'status'  => 'error',
+                'message' => 'Missing required signature parameters'
+            ])->setStatusCode(403);
+        }
+
+        $isValidSignature = $this->midtransService->verifySignature($orderId, $statusCode, $grossAmount, $signatureKey);
+        if (!$isValidSignature) {
+            log_message('warning', "Midtrans Webhook: Invalid Signature for Order ID {$orderId}");
+            return $this->response->setJSON([
+                'status'  => 'error',
+                'message' => 'Invalid signature key'
+            ])->setStatusCode(403);
+        }
+
+        // 2. Temukan pesanan terkait di database berdasarkan midtrans_order_id resmi
+        $pesanan = $this->pesananModel->where('midtrans_order_id', $orderId)->first();
+
+        if (!$pesanan && preg_match('/^SC-(\d+)-/i', $orderId, $matches)) {
+            $candidate = $this->pesananModel->find((int) $matches[1]);
+            if ($candidate && ($candidate['midtrans_order_id'] ?? '') === $orderId) {
+                $pesanan = $candidate;
             }
-        }
-
-        // 2. Temukan pesanan terkait di database
-        $pesanan = null;
-        if (preg_match('/^SC-(\d+)-/i', $orderId, $matches)) {
-            $pesananId = (int) $matches[1];
-            $pesanan = $this->pesananModel->find($pesananId);
-        }
-
-        if (!$pesanan) {
-            $pesanan = $this->pesananModel->where('midtrans_order_id', $orderId)->first();
         }
 
         if (!$pesanan) {
@@ -94,7 +98,16 @@ class PaymentCallbackController extends BaseController
             ])->setStatusCode(404);
         }
 
-        $pesananId = (int) $pesanan['id'];
+        // Pastikan nominal pembayaran cocok dengan total pesanan
+        if (abs((float) $grossAmount - (float) $pesanan['total']) > 0.01) {
+            log_message('warning', "Midtrans Webhook: Gross amount mismatch for Order ID {$orderId}");
+            return $this->response->setJSON([
+                'status'  => 'error',
+                'message' => 'Gross amount mismatch'
+            ])->setStatusCode(400);
+        }
+
+        $pesananId     = (int) $pesanan['id'];
         $currentStatus = strtolower((string) ($pesanan['status'] ?? 'pending'));
 
         // 3. Audit Log ke tabel transaksi_pembayaran
@@ -110,53 +123,75 @@ class PaymentCallbackController extends BaseController
             'created_at'              => date('Y-m-d H:i:s')
         ]);
 
-        // 4. Idempotensi (AC-05): Jika pesanan sudah berstatus 'lunas', kembalikan 200 OK
-        if ($currentStatus === 'lunas' && in_array($transactionStatus, ['settlement', 'capture'])) {
-            return $this->response->setJSON([
-                'status'  => 'success',
-                'message' => 'Order already processed as lunas (idempotent)'
-            ]);
-        }
+        // 4. Penanganan Status Transaksi secara atomik dengan penguncian baris (SELECT ... FOR UPDATE)
+        $paidStatuses = ['lunas', 'proses', 'dikirim', 'selesai'];
+        $this->db->transBegin();
 
-        // 5. Penanganan Status Transaksi
-        $this->db->transStart();
+        try {
+            $lockedOrder = $this->db->query(
+                'SELECT id, status, stock_restored FROM pesanan WHERE id = ? FOR UPDATE',
+                [$pesananId]
+            )->getRowArray();
 
-        if ($transactionStatus === 'settlement' || ($transactionStatus === 'capture' && $fraudStatus === 'accept')) {
-            // AC-02: Pembayaran Lunas
-            $this->pesananModel->update($pesananId, [
-                'status'     => 'lunas',
-                'updated_at' => date('Y-m-d H:i:s')
-            ]);
-        } elseif ($transactionStatus === 'pending') {
-            // AC-03: Tetap pending
-            $this->pesananModel->update($pesananId, [
-                'status'     => 'pending',
-                'updated_at' => date('Y-m-d H:i:s')
-            ]);
-        } elseif (in_array($transactionStatus, ['cancel', 'expire', 'deny'])) {
-            // AC-04: Dibatalkan & Restock Stok Produk
-            $this->pesananModel->update($pesananId, [
-                'status'     => 'dibatalkan',
-                'updated_at' => date('Y-m-d H:i:s')
-            ]);
+            if (!$lockedOrder) {
+                $this->db->transRollback();
+                return $this->response->setJSON([
+                    'status'  => 'error',
+                    'message' => "Order {$orderId} not found"
+                ])->setStatusCode(404);
+            }
 
-            // Kembalikan stok produk yang sebelumnya dikurangi
-            $detailPesanan = $this->db->table('pesanan_detail')
-                ->where('pesanan_id', $pesananId)
-                ->get()->getResultArray();
+            $lockedStatus = strtolower((string) ($lockedOrder['status'] ?? 'pending'));
 
-            foreach ($detailPesanan as $dp) {
-                $produk = $this->produkModel->where('nama_produk', $dp['produk_name'])->first();
-                if ($produk) {
-                    $stokKembali = (int) $produk['stok'] + (int) $dp['qty'];
-                    $this->produkModel->update($produk['id'], ['stok' => $stokKembali]);
+            // Idempotensi (AC-05): Jangan ubah status bila pesanan sudah lunas / diproses / dikirim / selesai
+            if (in_array($lockedStatus, $paidStatuses, true)) {
+                $this->db->transCommit();
+                return $this->response->setJSON([
+                    'status'  => 'success',
+                    'message' => 'Order already processed as paid (idempotent)'
+                ]);
+            }
+
+            $now = date('Y-m-d H:i:s');
+
+            if ($transactionStatus === 'settlement' || ($transactionStatus === 'capture' && $fraudStatus === 'accept')) {
+                // AC-02: Pembayaran Lunas
+                $this->db->table('pesanan')->where('id', $pesananId)->update([
+                    'status'     => 'lunas',
+                    'updated_at' => $now
+                ]);
+            } elseif ($transactionStatus === 'pending') {
+                // AC-03: Tetap pending
+                if ($lockedStatus !== 'dibatalkan') {
+                    $this->db->table('pesanan')->where('id', $pesananId)->update([
+                        'status'     => 'pending',
+                        'updated_at' => $now
+                    ]);
+                }
+            } elseif (in_array($transactionStatus, ['cancel', 'expire', 'deny'], true)) {
+                // AC-04: Dibatalkan & Restock idempoten (klaim stock_restored = 1 tepat satu kali)
+                $this->db->query(
+                    "UPDATE pesanan SET status = 'dibatalkan', stock_restored = 1, updated_at = ? WHERE id = ? AND stock_restored = 0 AND status NOT IN ('lunas','proses','dikirim','selesai','dibatalkan')",
+                    [$now, $pesananId]
+                );
+
+                if ($this->db->affectedRows() > 0) {
+                    $this->pesananModel->restockByPesananId($pesananId);
                 }
             }
-        }
 
-        $this->db->transComplete();
+            if ($this->db->transStatus() === false) {
+                $this->db->transRollback();
+                return $this->response->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Database transaction failed during status update'
+                ])->setStatusCode(500);
+            }
 
-        if ($this->db->transStatus() === false) {
+            $this->db->transCommit();
+        } catch (\Throwable $e) {
+            $this->db->transRollback();
+            log_message('error', "Midtrans Webhook transaction error for order {$pesananId}: " . $e->getMessage());
             return $this->response->setJSON([
                 'status'  => 'error',
                 'message' => 'Database transaction failed during status update'
@@ -172,12 +207,29 @@ class PaymentCallbackController extends BaseController
     }
 
     /**
-     * Endpoint Callback Selesai Pembayaran dari Frontend Snap JS atau Redirect Browser
+     * Endpoint Sinkronisasi Status Pembayaran dari Frontend Snap JS atau Redirect Browser
      * GET/POST /payment/finish
+     * Wajib login dan HANYA mempercayai status resmi dari API Midtrans (Transaction::status).
      */
     public function finish(): ResponseInterface
     {
-        // 1. Ambil payload JSON atau POST/GET
+        $isAjaxOrPost = $this->request->isAJAX() || strtolower($this->request->getMethod()) === 'post';
+
+        // 1. Wajib login
+        $userId = (int) session()->get('user_id');
+        if (!session()->get('isLoggedIn') || $userId <= 0) {
+            if ($isAjaxOrPost) {
+                return $this->response->setJSON([
+                    'success'      => false,
+                    'status'       => 'unauthorized',
+                    'message'      => 'Silakan login terlebih dahulu.',
+                    'redirect_url' => base_url('login')
+                ])->setStatusCode(401);
+            }
+            return redirect()->to(base_url('login'))->with('error', 'Silakan login terlebih dahulu.');
+        }
+
+        // 2. Ambil hanya identifier order (order_id / pesanan_id); jangan percaya status dari klien
         $payload = [];
         try {
             $json = $this->request->getJSON(true);
@@ -194,116 +246,118 @@ class PaymentCallbackController extends BaseController
             }
         }
 
-        $orderId           = (string) ($payload['order_id'] ?? $this->request->getPost('order_id') ?? $this->request->getGet('order_id') ?? '');
-        $transactionStatus = strtolower((string) ($payload['transaction_status'] ?? $this->request->getPost('transaction_status') ?? $this->request->getGet('transaction_status') ?? ''));
-        $statusCode        = (string) ($payload['status_code'] ?? $this->request->getPost('status_code') ?? $this->request->getGet('status_code') ?? '');
-        $fraudStatus       = strtolower((string) ($payload['fraud_status'] ?? $this->request->getPost('fraud_status') ?? $this->request->getGet('fraud_status') ?? 'accept'));
-        $paymentType       = (string) ($payload['payment_type'] ?? $this->request->getPost('payment_type') ?? $this->request->getGet('payment_type') ?? 'midtrans');
-        $transactionId     = (string) ($payload['transaction_id'] ?? $this->request->getPost('transaction_id') ?? $this->request->getGet('transaction_id') ?? '');
-        $grossAmount       = (string) ($payload['gross_amount'] ?? $this->request->getPost('gross_amount') ?? $this->request->getGet('gross_amount') ?? '');
-
-        // Bersihkan order_id jika berawalan '#'
-        $orderIdClean = ltrim($orderId, '#');
-
-        // 2. Temukan pesanan terkait di database
-        $pesanan = null;
-
-        // Coba pola SC-{id}-{timestamp}
-        if (preg_match('/^SC-(\d+)-/i', $orderIdClean, $matches)) {
-            $pesanan = $this->pesananModel->find((int) $matches[1]);
-        }
-
-        // Coba via midtrans_order_id di tabel pesanan
-        if (!$pesanan && !empty($orderId)) {
-            $pesanan = $this->pesananModel->where('midtrans_order_id', $orderId)
-                ->orWhere('midtrans_order_id', $orderIdClean)
-                ->first();
-        }
-
-        // Coba via pesanan_id eksplisit dari payload frontend
+        $orderId        = ltrim(trim((string) ($payload['order_id'] ?? $this->request->getPost('order_id') ?? $this->request->getGet('order_id') ?? '')), '#');
         $pesananIdInput = (int) ($payload['pesanan_id'] ?? $this->request->getPost('pesanan_id') ?? $this->request->getGet('pesanan_id') ?? 0);
+
+        // 3. Temukan pesanan terkait di database
+        $pesanan = null;
+        if ($orderId !== '') {
+            $pesanan = $this->pesananModel->where('midtrans_order_id', $orderId)->first();
+        }
+        if (!$pesanan && $orderId !== '' && preg_match('/^SC-(\d+)-/i', $orderId, $matches)) {
+            $candidate = $this->pesananModel->find((int) $matches[1]);
+            if ($candidate && ($candidate['midtrans_order_id'] ?? '') === $orderId) {
+                $pesanan = $candidate;
+            }
+        }
         if (!$pesanan && $pesananIdInput > 0) {
             $pesanan = $this->pesananModel->find($pesananIdInput);
         }
 
         if (!$pesanan) {
-            if ($this->request->isAJAX() || $this->request->getMethod() === 'post') {
+            if ($isAjaxOrPost) {
                 return $this->response->setJSON([
                     'success'      => false,
                     'status'       => 'error',
-                    'message'      => 'Pesanan tidak ditemukan untuk Order ID: ' . esc($orderId),
+                    'message'      => 'Pesanan tidak ditemukan.',
                     'redirect_url' => base_url('dashboard/riwayat')
                 ])->setStatusCode(404);
             }
             return redirect()->to(base_url('dashboard/riwayat'))->with('error', 'Pesanan tidak ditemukan.');
         }
 
-        $pesananId = (int) $pesanan['id'];
+        // 4. Verifikasi kepemilikan pesanan
+        if ((int) ($pesanan['user_id'] ?? 0) !== $userId) {
+            if ($isAjaxOrPost) {
+                return $this->response->setJSON([
+                    'success'      => false,
+                    'status'       => 'forbidden',
+                    'message'      => 'Anda tidak memiliki akses ke pesanan ini.',
+                    'redirect_url' => base_url('dashboard/riwayat')
+                ])->setStatusCode(403);
+            }
+            return redirect()->to(base_url('dashboard/riwayat'))->with('error', 'Pesanan tidak ditemukan.');
+        }
 
-        // 3. Evaluasi status transaksi
-        $isSuccess = in_array($transactionStatus, ['settlement', 'capture'])
-            || $statusCode === '200'
-            || ($fraudStatus === 'accept' && !empty($transactionStatus) && !in_array($transactionStatus, ['deny', 'cancel', 'expire']));
+        $pesananId     = (int) $pesanan['id'];
+        $currentStatus = strtolower((string) ($pesanan['status'] ?? 'pending'));
+        $paidStatuses  = ['lunas', 'proses', 'dikirim', 'selesai'];
+        $isPaid        = in_array($currentStatus, $paidStatuses, true);
 
-        // Coba cek status resmi ke API Midtrans jika bukan mock token
-        if (!empty($pesanan['midtrans_order_id']) && !str_starts_with($pesanan['midtrans_order_id'], 'MOCK-')) {
+        // 5. Sinkronisasi status HANYA dari API resmi Midtrans (jika belum berstatus lunas/selesai)
+        if (!$isPaid && !empty($pesanan['midtrans_order_id'])) {
             try {
                 $statusResult = $this->midtransService->getStatus($pesanan['midtrans_order_id']);
-                if ($statusResult) {
-                    $st = is_object($statusResult) ? (array) $statusResult : $statusResult;
-                    $apiStatus = strtolower((string) ($st['transaction_status'] ?? ''));
-                    if (in_array($apiStatus, ['settlement', 'capture'])) {
-                        $isSuccess         = true;
-                        $transactionStatus = $apiStatus;
-                        $paymentType       = (string) ($st['payment_type'] ?? $paymentType);
-                        $transactionId     = (string) ($st['transaction_id'] ?? $transactionId);
+                $st = is_object($statusResult) ? (array) $statusResult : (is_array($statusResult) ? $statusResult : []);
+
+                $apiOrderId       = (string) ($st['order_id'] ?? '');
+                $apiStatus        = strtolower((string) ($st['transaction_status'] ?? ''));
+                $apiFraudStatus   = strtolower((string) ($st['fraud_status'] ?? 'accept'));
+                $apiGrossAmount   = (float) ($st['gross_amount'] ?? 0);
+                $apiPaymentType   = (string) ($st['payment_type'] ?? 'midtrans');
+                $apiTransactionId = (string) ($st['transaction_id'] ?? '');
+                $apiSettleTime    = !empty($st['settlement_time']) ? date('Y-m-d H:i:s', strtotime((string) $st['settlement_time'])) : date('Y-m-d H:i:s');
+
+                $orderMatches  = ($apiOrderId === (string) $pesanan['midtrans_order_id']);
+                $amountMatches = (abs($apiGrossAmount - (float) $pesanan['total']) <= 0.01);
+
+                if ($orderMatches && $amountMatches && ($apiStatus === 'settlement' || ($apiStatus === 'capture' && $apiFraudStatus === 'accept'))) {
+                    $this->db->transStart();
+                    $this->pesananModel->update($pesananId, [
+                        'status'     => 'lunas',
+                        'updated_at' => date('Y-m-d H:i:s')
+                    ]);
+
+                    $existingTx = $this->transaksiModel
+                        ->where('pesanan_id', $pesananId)
+                        ->where('transaction_status', $apiStatus)
+                        ->first();
+                    if (!$existingTx) {
+                        $this->transaksiModel->insert([
+                            'pesanan_id'              => $pesananId,
+                            'midtrans_order_id'       => $apiOrderId,
+                            'midtrans_transaction_id' => $apiTransactionId,
+                            'payment_type'            => $apiPaymentType,
+                            'gross_amount'            => $apiGrossAmount,
+                            'transaction_status'      => $apiStatus,
+                            'settlement_time'         => $apiSettleTime,
+                            'raw_response'            => json_encode($st),
+                            'created_at'              => date('Y-m-d H:i:s')
+                        ]);
+                    }
+                    $this->db->transComplete();
+
+                    if ($this->db->transStatus() !== false) {
+                        $isPaid        = true;
+                        $currentStatus = 'lunas';
                     }
                 }
             } catch (\Throwable $e) {
-                // Abaikan jika pengecekan API offline/gagal
+                log_message('warning', "Midtrans finish sync failed for order {$pesananId}: " . $e->getMessage());
             }
         }
 
-        // 4. Update status pesanan di database
-        if ($isSuccess) {
-            $this->pesananModel->update($pesananId, [
-                'status'     => 'lunas',
-                'updated_at' => date('Y-m-d H:i:s')
-            ]);
-
-            // Audit log tabel transaksi_pembayaran jika belum tercatat
-            $existingTx = $this->transaksiModel->where('pesanan_id', $pesananId)->first();
-            if (!$existingTx) {
-                $this->transaksiModel->insert([
-                    'pesanan_id'              => $pesananId,
-                    'midtrans_order_id'       => $orderId ?: ($pesanan['midtrans_order_id'] ?? ''),
-                    'midtrans_transaction_id' => $transactionId ?: ('TX-' . time()),
-                    'payment_type'            => $paymentType ?: 'midtrans',
-                    'gross_amount'            => (float) ($grossAmount ?: $pesanan['total']),
-                    'transaction_status'      => $transactionStatus ?: 'settlement',
-                    'settlement_time'         => date('Y-m-d H:i:s'),
-                    'raw_response'            => json_encode($payload),
-                    'created_at'              => date('Y-m-d H:i:s')
-                ]);
-            }
-        } elseif ($transactionStatus === 'pending') {
-            $this->pesananModel->update($pesananId, [
-                'status'     => 'pending',
-                'updated_at' => date('Y-m-d H:i:s')
-            ]);
-        }
-
-        $redirectUrl = $isSuccess
+        $redirectUrl = $isPaid
             ? base_url('order/success/' . $pesananId)
-            : base_url('dashboard/riwayat?status=' . ($transactionStatus ?: 'pending'));
+            : base_url('dashboard/riwayat?status=' . ($currentStatus ?: 'pending'));
 
-        if ($this->request->isAJAX() || $this->request->getMethod() === 'post') {
+        if ($isAjaxOrPost) {
             return $this->response->setJSON([
-                'success'      => $isSuccess,
-                'status'       => $isSuccess ? 'success' : 'pending',
+                'success'      => $isPaid,
+                'status'       => $isPaid ? 'success' : ($currentStatus ?: 'pending'),
                 'pesanan_id'   => $pesananId,
                 'redirect_url' => $redirectUrl,
-                'message'      => $isSuccess ? 'Pembayaran berhasil diverifikasi (Lunas).' : 'Pembayaran masih pending.'
+                'message'      => $isPaid ? 'Pembayaran berhasil diverifikasi melalui Midtrans (Lunas).' : 'Pembayaran belum terverifikasi lunas. Status saat ini: ' . strtoupper($currentStatus) . '.'
             ]);
         }
 

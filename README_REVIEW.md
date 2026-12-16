@@ -123,3 +123,112 @@ Upload background (`SettingController.php`) dan gambar bundle (`ProdukController
 **Sudah dibaca penuh:** `Routes`, filter auth, `AuthController`, `Home`, `DashboardController` (website), `PaymentCallbackController`, `MidtransService`, `ProdukModel`, `ProdukUpsellModel`, `PesananModel`, `UserModel`, `UpsellLogModel`, `UserController`, `PesananController`, `SettingController`, dan sebagian `ProdukController`.
 
 **Belum diperiksa:** `DiskonController`, `UpsellingController`, `KategoriController`, `UlasanController`, `LaporanController`, controller owner, sebagian besar view dan JavaScript, serta folder `qris-dinamis-main`. Alur lewat browser juga belum diuji, jadi nilai di atas bisa bergeser kalau bagian-bagian itu diperiksa.
+
+
+---
+
+## Update Status Perbaikan & Bug Tersisa (16 Desember 2026)
+
+> Catatan: Bagian review asli di atas **tidak dihapus**. Daftar di bawah merupakan pembaruan kondisi terbaru setelah perbaikan **Urutan 1–7** diterapkan secara lokal (belum di-commit/push).
+
+### 1. Ringkasan Urutan yang Sudah Diterapkan (Lokal)
+
+| Urutan | Status | Catatan |
+|---|---|---|
+| 1. Pembayaran Midtrans | Diterapkan | Bypass `MOCK-` dihapus, signature SHA-512 wajib, `orderSuccess` & `finish` tidak lagi mempercayai input klien, CSRF `payment/finish` aktif. **Belum diuji end-to-end dengan Midtrans Sandbox.** |
+| 2. Upload file | Diterapkan | Validasi `uploaded`/`is_image`/`mime_in`/`ext_in`/`max_size` diterapkan, cek pemilik di `upload_bukti`, status `waiting_verification` diperbaiki ke `pending`, `public/uploads/.htaccess` dibuat. *(Catatan: `.htaccess` hanya berjalan di Apache/XAMPP, bukan `php spark serve`.)* |
+| 3. Akses data & upsell | Diterapkan | `order/success/{id}` & `upsell/respond` wajib login (`auth:user`), cek pemilik pesanan, klaim atomik `offered` → `accepted`/`rejected`. **Belum diuji lewat request HTTP.** |
+| 4. Skema SQL, migration & backup | Diterapkan | `street_culture_test.sql` dan `Database/street_culture.sql` disinkronkan (14 tabel lengkap), migration `2026-12-16-120000_EnsureMissingCoreTablesAndColumns.php` dibuat, `writable/backups/*.sql` masuk `.gitignore` dan dihapus dari tracking Git (`git rm --cached`). **Belum diuji impor ulang ke database kosong baru.** |
+| 5. Penanganan stok & harga bundle | Diterapkan | Migration `2026-12-16-130000_AddStockTrackingColumns.php` (`produk_id`, `bundle_components`, `stock_restored`), transaksi `SELECT ... FOR UPDATE`, pengurangan stok atomik (`stok >= qty`), validasi & pengurangan stok bundle, fallback harga klien/`200000` dihapus, bug `!empty($stok)` & `has_discount` di `DashboardController` diperbaiki, restock idempoten di webhook & `syncPayment`, `esc()` sebelum simpan `size` dihapus. **Wajib jalankan `php spark migrate` di DB aktif sebelum uji.** |
+| 6. Hapus lewat `GET` & XSS | Diterapkan | 6 rute `GET` delete admin serta `GET dashboard/cart/remove` & `delete` dihapus, `dashboard/pesanan/selesai` menjadi `POST`, `esc()` / `escapeHtml()` ditambahkan di `UserController`, `PesananController`, `LaporanController`, `ProdukController`, `UlasanController`, `admin/pesanan/index.php`, `admin/layouts/main.php`, dan `website/account_profile.php`. **Belum diuji di browser.** |
+| 7. Rename folder controller PSR-4 | Diterapkan | Folder `admin/`, `owner/`, `website/` di-rename menjadi `Admin/`, `Owner/`, `Website/` via `git mv`. `composer dump-autoload` selesai tanpa peringatan PSR-4 (2522 class). **Belum diuji akses di browser/server Linux.** |
+
+---
+
+### 2. Yang Masih Harus Diperbaiki / Bug yang Tersisa
+
+#### A. Urutan Perbaikan yang Belum Dikerjakan
+- **Urutan 8 — Tes Otomatis (PHPUnit):** di folder `tests/` hanya terdapat tes bawaan (`HealthTest`, `ExampleDatabaseTest`, `ExampleSessionTest`). Belum ada tes otomatis untuk alur checkout/stok, pembayaran/webhook Midtrans, upsell, maupun guard keamanan.
+
+#### B. Bug & Masalah Tinggi / Sedang yang Masih Ada
+1. **Key `has_discount` keliru di halaman katalog/bundle** *(nilai dari `ProdukModel::getHargaFinal()` adalah `is_diskon` dan `harga_final`, bukan `has_discount`)*:
+   - `app/Controllers/Home.php` (baris 308, 345, 370)
+   - `app/Views/bundle/detail.php:537`
+   - `app/Views/website/bundle_detail.php:537`
+   - `app/Views/website/product_bundle.php:537`
+   - `app/Views/website/product_detail.php` (baris 319, 323, 332, 410, 434)
+   - *Dampak:* badge/harga promo di halaman detail produk dan bundle berpotensi tampil sebagai harga normal.
+2. **Admin User (`app/Controllers/Admin/UserController.php`)**:
+   - `store()` dan `update()` belum memvalidasi format/duplikasi email dan daftar `role`.
+   - Password default di `store()` masih di-hardcode `'123456'`.
+   - Belum ada proteksi agar akun `owner` tidak bisa dihapus.
+   - `edit($id)` (baris 85) mengembalikan seluruh kolom record user dalam JSON, termasuk hash `password` (sebaiknya kolom `password` dibuang sebelum `setJSON`).
+3. **Admin Pesanan (`app/Controllers/Admin/PesananController.php`)**:
+   - `updateStatus()` tidak memvalidasi aturan transisi status (berbeda dengan `store()`).
+   - Membatalkan pesanan yang sudah `lunas` tidak mengembalikan stok.
+   - Di `store()`, jika `update($id, ...)` mengembalikan `false`, alur kode jatuh ke pembuatan pesanan baru (baris 157–185).
+4. **Login (`app/Controllers/AuthController.php`)**:
+   - Pesan error masih membedakan akun tidak ditemukan vs password salah (memungkinkan enumerasi email terdaftar).
+   - Throttle hanya berdasarkan IP, belum dikombinasikan dengan email.
+5. **Konfigurasi Environment (`.env`)**:
+   - Saat ini masih `CI_ENVIRONMENT = development` (debugbar dan detail error terbuka). Wajib diganti menjadi `production` saat deploy.
+6. **Riwayat Git file backup lama**:
+   - `writable/backups/backup_sc_2026-11-02_072109.sql` sudah di-untrack dan masuk `.gitignore`, tetapi masih ada di riwayat commit GitHub sebelumnya. Disarankan merotasi kredensial/hash sensitif dan membersihkan riwayat Git bila repo pernah/akan bersifat publik.
+
+#### C. Bug Kecil, Dead Code & Kebersihan Proyek
+1. **Tombol hapus laporan mengarah ke rute yang tidak ada:** `app/Views/admin/laporan/index.php:172` mengirim `$.post` ke `admin/laporan/delete`, tetapi rute tersebut belum terdaftar di `app/Config/Routes.php` (akan error 404).
+2. **Dead method berisiko:** `app/Controllers/Website/DashboardController.php:1280` (`prepare_bundle_checkout()`) masih mempercayai harga kiriman klien (tidak memiliki rute aktif, sebaiknya dihapus).
+3. **Method kosong:** `app/Controllers/Home.php:420` (`buy()`).
+4. **Pengaturan background tidak dipakai di frontend:** `get_bg()` di `app/Helpers/setting_helper.php` belum dipanggil di view pelanggan mana pun, sehingga ganti background di `/admin/settings` belum mengubah tampilan website.
+5. **Duplikasi view bundle:** 3 file identik (749 baris): `app/Views/bundle/detail.php`, `app/Views/website/bundle_detail.php`, dan `app/Views/website/product_bundle.php`.
+6. **Query `ORDER BY RAND()`:** masih dipakai di `app/Controllers/Home.php` (baris 29, 209, 219); kurang optimal jika jumlah produk membesar.
+7. **Ketidaksesuaian tipe kolom `pesanan.tanggal`:** bertipe `DATE`, namun diisi format datetime (`Y-m-d H:i:s`) di checkout/upsell.
+8. **File & folder kosong:** `app/Controllers/Admin/TransaksiController.php` (0 byte) dan folder `app/Controllers/user/` (kosong, tidak dilacak Git).
+9. **Folder duplikat proyek lama:** `Street_Culture_Ecomerce/` di root repo (sebaiknya dibersihkan atau dipisahkan dari repo).
+10. **Bagian yang masih belum diperiksa menyeluruh:** controller `Owner`, sebagian besar JavaScript dan view website/admin, serta folder `qris-dinamis-main`.
+
+---
+
+### 3. Checklist Uji Langsung yang Belum Dilakukan
+- [ ] Impor ulang `street_culture_test.sql` ke database kosong baru dan jalankan `php spark migrate`.
+- [ ] Jalankan `php spark migrate` pada database lokal aktif (agar kolom `produk_id`, `bundle_components`, dan `stock_restored` tersedia).
+- [ ] Uji checkout Midtrans Sandbox, webhook dengan signature SHA-512 asli, dan redirect `payment/finish`.
+- [ ] Uji simulasi oversell/checkout bersamaan serta restock batal ganda (webhook + admin `syncPayment`).
+- [ ] Uji HTTP upload file non-gambar/berbahaya dan pastikan `public/uploads/.htaccess` aktif di Apache (XAMPP).
+- [ ] Uji akses `/order/success/{id}` dan `POST /upsell/respond` (tanpa login, beda pemilik, dan klik ganda).
+- [ ] Uji di browser bahwa URL `GET` delete ditolak (404/405), tombol hapus admin via UI tetap jalan, dan payload XSS (`<script>` / `<img onerror=...>`) tampil sebagai teks biasa.
+- [ ] Uji akses seluruh halaman `Admin/`, `Owner/`, dan `Website/` setelah rename folder PSR-4 (terutama bila deploy ke Linux).
+
+
+---
+
+## Update Lanjutan Setelah Tahap 1–3 (16 Desember 2026)
+
+> Catatan: Bagian di atas tetap **tidak dihapus**; bagian ini merangkum perbaikan tambahan yang sudah selesai dan diverifikasi setelah catatan sebelumnya.
+
+### 1. Tambahan yang Sudah Selesai & Terverifikasi
+- **Migrasi DB lokal:** `php spark migrate` berhasil menjalankan `2026-12-16-120000_EnsureMissingCoreTablesAndColumns` dan `2026-12-16-130000_AddStockTrackingColumns`.
+- **Impor fresh SQL (verifikasi Urutan 4):** `street_culture_test.sql` berhasil diimpor ke database kosong baru (`street_culture_phpunit`) tanpa error dengan 14 tabel lengkap.
+- **Tahap 1 — Bug Fungsional & Keamanan Menengah:**
+  - Key `has_discount` (dan `diskon_persen`) diperbaiki ke `is_diskon` / `badge_text` di `app/Controllers/Home.php`, `app/Views/website/product_detail.php`, dan `app/Views/bundle/detail.php`.
+  - `app/Controllers/Admin/UserController.php` & `app/Views/admin/user/index.php`: validasi `name`/`email`/`role`/`password` ditambahkan, default `'123456'` dihapus, `edit($id)` tidak lagi mengembalikan hash `password`, serta akun `owner` dilindungi dari penghapusan dan perubahan role (`403`).
+  - `app/Controllers/Admin/PesananController.php`: aturan transisi status & resi (`[KEPUTUSAN-RESI-01]` & `AC-03`) diseragamkan antara `store()` dan `updateStatus()`, `store()` tidak lagi jatuh ke insert pesanan baru bila update gagal, dan pembatalan pesanan `pending` oleh admin melakukan restock idempoten dengan `SELECT ... FOR UPDATE`.
+  - `app/Controllers/AuthController.php`: pesan gagal login disatukan (*"Email atau password salah."*) dengan dummy `password_verify()`, dan rate limit menggabungkan per IP (`10/menit`) + per akun email (`5/menit`).
+- **Tahap 2 (Urutan 8) — Tes Otomatis PHPUnit & Isolasi DB Testing:**
+  - `app/Config/Database.php` & `phpunit.xml.dist`: pengujian dipaksa menggunakan database terisolasi (`street_culture_phpunit`) agar tidak pernah menyentuh database utama.
+  - `app/Models/ProdukModel.php`, `DiskonModel.php`, dan `KategoriModel.php`: hardcode `$DBGroup = 'default'` dihapus agar seluruh model mengikuti `Config\Database::$defaultGroup` saat testing.
+  - 26 tes otomatis baru ditambahkan di `tests/unit/MidtransServiceTest.php`, `tests/feature/CheckoutAndStockTest.php`, `tests/feature/PaymentFlowTest.php`, dan `tests/feature/UpsellAndSecurityRoutesTest.php` (dengan base `tests/_support/StreetCultureTestCase.php`).
+  - **Hasil eksekusi (`vendor\bin\phpunit.bat --no-coverage --testdox`):** **`OK (31 tests, 112 assertions)`**.
+- **Tahap 3 — Kebersihan & Dead Code:**
+  - Menghapus `prepare_bundle_checkout()` (`Website/DashboardController.php`), `Home::buy()`, 2 view bundle duplikat tidak terpakai (`app/Views/website/bundle_detail.php` dan `product_bundle.php`), file kosong `TransaksiController.php`, dan folder kosong `app/Controllers/user/`.
+  - Mengganti `ORDER BY RAND()` di `Home::index()` (menjadi `orderBy('id', 'DESC')`) dan `Home::detail()` (pengacakan ID di PHP + `whereIn`).
+  - Menyamakan insert `pesanan.tanggal` di checkout & upsell menjadi format `DATE` (`Y-m-d`).
+
+### 2. Sisa Item Opsional / Persiapan Deploy
+- **Menunggu keputusan pemilik proyek:**
+  - Folder salinan proyek lama `Street_Culture_Ecomerce/` di root repo (~91 MB, 256 file terlacak Git).
+  - Helper `get_bg()` di `app/Helpers/setting_helper.php` belum dihubungkan ke tampilan frontend.
+  - Tombol tambah/hapus di `app/Views/admin/laporan/index.php` belum memiliki rute di `app/Config/Routes.php` (kelola pesanan saat ini terpusat di menu **Pesanan**).
+- **Uji manual & persiapan server production:**
+  - Uji live di browser (Midtrans Sandbox, tombol hapus admin via UI, tampilan promo, upload di Apache `.htaccess`).
+  - Ganti `CI_ENVIRONMENT = production` di `.env` server live dan rotasi kredensial / bersihkan riwayat commit file backup SQL lama bila repo publik.

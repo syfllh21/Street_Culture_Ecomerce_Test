@@ -218,6 +218,15 @@
 
         let currentFilterStatus = '';
 
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         const table = $('#tablePesanan').DataTable({
             processing: true,
             responsive: true,
@@ -304,16 +313,19 @@
                 let itemsHtml = '';
                 if (res.items && res.items.length > 0) {
                     $.each(res.items, function(i, it) {
+                        const imgFile = String(it.gambar || '').split(/[\\/]/).pop();
+                        const itemQty = Number(it.qty) || 1;
+                        const itemHarga = Number(it.harga) || 0;
                         itemsHtml += `
                             <tr>
                                 <td width="50">
-                                    <img src="<?= base_url('uploads/produk/') ?>${it.gambar}" onerror="this.src='<?= base_url('assets/img/default-product.png') ?>'" style="width: 32px; height: 32px; object-fit: cover;" class="rounded border">
+                                    <img src="<?= base_url('uploads/produk/') ?>${encodeURIComponent(imgFile)}" onerror="this.src='<?= base_url('assets/img/default-product.png') ?>'" style="width: 32px; height: 32px; object-fit: cover;" class="rounded border">
                                 </td>
                                 <td>
-                                    <div class="fw-bold">${it.produk_name}</div>
-                                    <span class="text-secondary" style="font-size: 11px;">Size: ${it.size || '-'} | Qty: ${it.qty || 1}</span>
+                                    <div class="fw-bold">${escapeHtml(it.produk_name)}</div>
+                                    <span class="text-secondary" style="font-size: 11px;">Size: ${escapeHtml(it.size || '-')} | Qty: ${itemQty}</span>
                                 </td>
-                                <td class="text-end font-monospace">Rp ${(it.harga * (it.qty || 1)).toLocaleString('id-ID')}</td>
+                                <td class="text-end font-monospace">Rp ${(itemHarga * itemQty).toLocaleString('id-ID')}</td>
                             </tr>
                         `;
                     });
@@ -420,11 +432,11 @@
                     if (res.status == 'error') {
                         let pesan = '';
                         if ($.isArray(res.msg)) {
-                            pesan = res.msg.join('<br>');
-                        } else if (typeof res.msg === 'object') {
-                            $.each(res.msg, function (i, v) { pesan += v + '<br>'; });
+                            pesan = res.msg.map(escapeHtml).join('<br>');
+                        } else if (typeof res.msg === 'object' && res.msg !== null) {
+                            $.each(res.msg, function (i, v) { pesan += escapeHtml(v) + '<br>'; });
                         } else {
-                            pesan = res.msg;
+                            pesan = escapeHtml(res.msg);
                         }
                         $('#errorBox').removeClass('d-none').html(pesan);
                         return;
@@ -435,7 +447,8 @@
                 },
                 error: function (xhr) {
                     $('#btnSimpan').prop('disabled', false).text('Simpan Data');
-                    let err = xhr.responseJSON && xhr.responseJSON.msg ? ($.isArray(xhr.responseJSON.msg) ? xhr.responseJSON.msg.join('<br>') : xhr.responseJSON.msg) : 'Terjadi kesalahan pada server.';
+                    let rawErr = xhr.responseJSON && xhr.responseJSON.msg ? xhr.responseJSON.msg : 'Terjadi kesalahan pada server.';
+                    let err = $.isArray(rawErr) ? rawErr.map(escapeHtml).join('<br>') : escapeHtml(rawErr);
                     $('#errorBox').removeClass('d-none').html(err);
                 }
             });

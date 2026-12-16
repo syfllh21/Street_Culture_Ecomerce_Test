@@ -49,17 +49,19 @@ class ProdukController extends BaseController
                     $badgeTingkatan = '<span class="badge bg-light text-dark border border-secondary rounded-0 px-2 py-1 text-uppercase" style="letter-spacing:1px;font-size:10px;">Reguler</span>';
                 }
 
-                $imgFile = !empty($p['gambar']) ? $p['gambar'] : '';
-                $imgUrl = !empty($imgFile) && file_exists(FCPATH . 'uploads/produk/' . $imgFile)
+                $imgFile = !empty($p['gambar']) ? basename((string) $p['gambar']) : '';
+                $imgUrl = !empty($imgFile) && is_file(FCPATH . 'uploads/produk/' . $imgFile)
                     ? base_url('uploads/produk/' . $imgFile)
                     : base_url('assets/img/hero-image.webp');
 
                 $foto = '<div style="width:48px;height:48px;background:#f0f0f0;overflow:hidden;border:1px solid #111;" class="d-flex align-items-center justify-content-center">
-                    <img src="' . $imgUrl . '" alt="' . esc($p['nama_produk']) . '" style="width:100%;height:100%;object-fit:cover;">
+                    <img src="' . esc($imgUrl) . '" alt="' . esc($p['nama_produk']) . '" style="width:100%;height:100%;object-fit:cover;">
                 </div>';
 
                 $kualitas = $p['kategori_bahan'] ?? 'Sedang';
                 $badgeKualitas = '<span class="badge bg-secondary text-white rounded-0 px-1 py-0 me-1" style="font-size:9px;">' . strtoupper(esc($kualitas)) . '</span>';
+                $prodId = (int) $p['prod_id'];
+                $stokInt = (int) $p['stok'];
 
                 $data[] = [
                     'no' => $no + 1,
@@ -69,18 +71,18 @@ class ProdukController extends BaseController
                     'tingkatan' => $badgeTingkatan,
                     'bahan' => $badgeKualitas . (!empty($p['bahan']) ? '<span class="small font-monospace">' . esc($p['bahan']) . '</span>' : '<span class="text-muted small">-</span>'),
                     'harga' => '<span class="fw-bold">Rp ' . number_format($p['harga'], 0, ',', '.') . '</span>',
-                    'stok' => $p['stok'] > 0 
-                        ? '<span class="badge bg-light text-dark border rounded-0">' . $p['stok'] . '</span>' 
+                    'stok' => $stokInt > 0 
+                        ? '<span class="badge bg-light text-dark border rounded-0">' . $stokInt . '</span>' 
                         : '<span class="badge bg-danger rounded-0">Habis</span>',
                     'aksi' => '
                         <div class="btn-group btn-group-sm">
-                            <button class="btn btn-outline-dark btnBundle" data-id="' . $p['prod_id'] . '" title="Atur Bundle">
+                            <button class="btn btn-outline-dark btnBundle" data-id="' . $prodId . '" title="Atur Bundle">
                                 <i class="bi bi-box-seam"></i>
                             </button>
-                            <button class="btn btn-dark btnEdit" data-id="' . $p['prod_id'] . '" title="Edit Produk">
+                            <button class="btn btn-dark btnEdit" data-id="' . $prodId . '" title="Edit Produk">
                                 <i class="bi bi-pencil-square"></i>
                             </button>
-                            <button class="btn btn-outline-danger btnDelete" data-id="' . $p['prod_id'] . '" title="Hapus Produk">
+                            <button class="btn btn-outline-danger btnDelete" data-id="' . $prodId . '" title="Hapus Produk">
                                 <i class="bi bi-trash"></i>
                             </button>
                         </div>
@@ -110,6 +112,36 @@ class ProdukController extends BaseController
             return $this->response->setJSON(['status' => 'error', 'message' => 'Pilih produk utama terlebih dahulu.']);
         }
 
+        // Validasi seluruh file gambar bundle sebelum menghapus relasi lama
+        if (!empty($bundleIds) && is_array($bundleIds)) {
+            $bundleUploadRules = [];
+            foreach ($bundleIds as $bId) {
+                if ($bId == $mainProductId) {
+                    continue;
+                }
+                $field = "bundle_image_$bId";
+                $uploadedFile = $this->request->getFile($field);
+                if ($uploadedFile && $uploadedFile->getError() !== UPLOAD_ERR_NO_FILE) {
+                    $bundleUploadRules[$field] = [
+                        'rules'  => "is_image[$field]|mime_in[$field,image/jpg,image/jpeg,image/png,image/webp]|ext_in[$field,jpg,jpeg,png,webp]|max_size[$field,2048]",
+                        'errors' => [
+                            'is_image' => 'File gambar bundle harus berupa gambar.',
+                            'mime_in'  => 'Format gambar bundle harus JPG, JPEG, PNG, atau WEBP.',
+                            'ext_in'   => 'Ekstensi file gambar bundle harus jpg, jpeg, png, atau webp.',
+                            'max_size' => 'Ukuran gambar bundle maksimal 2MB.',
+                        ],
+                    ];
+                }
+            }
+
+            if (!empty($bundleUploadRules) && !$this->validate($bundleUploadRules)) {
+                return $this->response->setJSON([
+                    'status'  => 'error',
+                    'message' => implode(' ', $this->validator->getErrors()),
+                ])->setStatusCode(400);
+            }
+        }
+
         $this->db->transStart();
 
         // 1. Mapping gambar lama agar tidak hilang jika tidak diganti
@@ -126,7 +158,7 @@ class ProdukController extends BaseController
         $this->db->table('produk_bundle')->where('main_product_id', $mainProductId)->delete();
 
         // 3. Insert Relasi Baru dengan Harga Dinamis
-        if (!empty($bundleIds)) {
+        if (!empty($bundleIds) && is_array($bundleIds)) {
             foreach ($bundleIds as $bId) {
                 if ($bId == $mainProductId)
                     continue;
@@ -150,10 +182,13 @@ class ProdukController extends BaseController
                 if ($file && $file->isValid() && !$file->hasMoved()) {
                     $path = FCPATH . 'uploads/bundle/';
                     if (!is_dir($path))
-                        mkdir($path, 0777, true);
+                        mkdir($path, 0755, true);
 
-                    if (!empty($oldImagesMap[$bId]) && file_exists($path . $oldImagesMap[$bId])) {
-                        unlink($path . $oldImagesMap[$bId]);
+                    if (!empty($oldImagesMap[$bId])) {
+                        $oldFile = $path . basename((string) $oldImagesMap[$bId]);
+                        if (is_file($oldFile)) {
+                            @unlink($oldFile);
+                        }
                     }
 
                     $newName = $file->getRandomName();

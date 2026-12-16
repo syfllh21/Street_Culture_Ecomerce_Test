@@ -10,7 +10,13 @@
             <div class="card-body">
                 <?php if (session()->getFlashdata('success')): ?>
                     <div class="alert alert-success">
-                        <?= session()->getFlashdata('success') ?>
+                        <?= esc(session()->getFlashdata('success')) ?>
+                    </div>
+                <?php endif; ?>
+
+                <?php if (session()->getFlashdata('error')): ?>
+                    <div class="alert alert-danger">
+                        <?= esc(session()->getFlashdata('error')) ?>
                     </div>
                 <?php endif; ?>
 
@@ -20,10 +26,10 @@
                     <div class="mb-3">
                         <label class="form-label">Background Saat Ini:</label>
                         <div class="mb-2">
-                            <img src="<?= base_url('uploads/bg/' . $background) ?>" class="img-thumbnail" width="300">
+                            <img src="<?= base_url('uploads/bg/' . basename((string) $background)) ?>" class="img-thumbnail" width="300">
                         </div>
-                        <input type="file" name="bg_image" class="form-control" accept="image/*" required>
-                        <small class="text-muted">Gunakan gambar resolusi tinggi (HD) untuk hasil terbaik.</small>
+                        <input type="file" name="bg_image" class="form-control" accept="image/jpeg,image/png,image/webp" required>
+                        <small class="text-muted">Format JPG, JPEG, PNG, atau WEBP (maks. 4MB).</small>
                     </div>
                     <button type="submit" class="btn btn-primary">
                         <i class="bi bi-save"></i> Simpan Perubahan

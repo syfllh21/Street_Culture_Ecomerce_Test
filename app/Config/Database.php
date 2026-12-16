@@ -195,7 +195,17 @@ class Database extends Config
         parent::__construct();
 
         if (ENVIRONMENT === 'testing') {
-            $this->tests = $this->default;
+            // Wajib pakai database testing terpisah agar PHPUnit tidak pernah menyentuh DB utama
+            $liveDbName = (string) ($this->default['database'] ?? '');
+            $testDbName = (string) (env('database.tests.database') ?: 'street_culture_phpunit');
+            if ($testDbName === '' || $testDbName === ':memory:' || ($liveDbName !== '' && $testDbName === $liveDbName)) {
+                $testDbName = 'street_culture_phpunit';
+            }
+
+            $this->tests = array_merge($this->default, [
+                'database' => $testDbName,
+                'DBPrefix' => (string) (env('database.tests.DBPrefix') ?? ''),
+            ]);
             $this->defaultGroup = 'tests';
         }
     }

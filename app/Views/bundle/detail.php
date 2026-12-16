@@ -534,7 +534,7 @@ foreach ($bundle_items as $it) {
                     <?php foreach ($bundle_items as $idx => $item): 
                         $finalPrice = $item['final_price'] ?? $item['harga'];
                         $origPrice = $item['harga'];
-                        $itemDiscount = !empty($item['diskon']['has_discount']);
+                        $itemDiscount = !empty($item['diskon']['is_diskon']);
                         $kategori = strtolower(trim($item['kategori'] ?? $item['nama_kategori'] ?? ''));
                         $prodId = $item['id_produk'] ?? $item['bundle_product_id'];
                         $isClothing = ($kategori === 't-shirt' || $kategori === 'pants' || $kategori === 'tshirt' || $kategori === 'celana' || $kategori === 'kaos' || $kategori === 'atasan' || $kategori === 'bawahan');

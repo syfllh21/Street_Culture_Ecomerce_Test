@@ -35,8 +35,8 @@ class Midtrans extends BaseConfig
     {
         parent::__construct();
 
-        $this->serverKey    = env('MIDTRANS_SERVER_KEY', 'SB-Mid-server-xW1iGZ3K7V0w9Y8z-DEFAULT');
-        $this->clientKey    = env('MIDTRANS_CLIENT_KEY', 'SB-Mid-client-aB2cD3eF4g5h6i7j-DEFAULT');
+        $this->serverKey    = (string) env('MIDTRANS_SERVER_KEY', '');
+        $this->clientKey    = (string) env('MIDTRANS_CLIENT_KEY', '');
         $this->isProduction = (bool) env('MIDTRANS_IS_PRODUCTION', false);
         $this->isSanitized  = (bool) env('MIDTRANS_IS_SANITIZED', true);
         $this->is3ds        = (bool) env('MIDTRANS_IS_3DS', true);

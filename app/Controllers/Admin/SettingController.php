@@ -1,0 +1,81 @@
+<?php
+namespace App\Controllers\Admin;
+use App\Controllers\BaseController;
+use App\Models\SettingModel;
+
+class SettingController extends BaseController
+{
+    protected $setting;
+
+    public function __construct()
+    {
+        $this->setting = new SettingModel();
+    }
+
+    public function index()
+    {
+        $bg = $this->setting->where('parameter', 'site_background')->first();
+        return view('admin/settings/index', [
+            'title' => 'Pengaturan Website',
+            'background' => $bg['nilai'] ?? 'default_bg.jpg'
+        ]);
+    }
+
+    public function updateBackground()
+    {
+        $rules = [
+            'bg_image' => [
+                'rules'  => 'uploaded[bg_image]|is_image[bg_image]|mime_in[bg_image,image/jpg,image/jpeg,image/png,image/webp]|ext_in[bg_image,jpg,jpeg,png,webp]|max_size[bg_image,4096]',
+                'errors' => [
+                    'uploaded' => 'File background wajib dipilih.',
+                    'is_image' => 'File background harus berupa gambar.',
+                    'mime_in'  => 'Format background harus JPG, JPEG, PNG, atau WEBP.',
+                    'ext_in'   => 'Ekstensi file background harus jpg, jpeg, png, atau webp.',
+                    'max_size' => 'Ukuran background maksimal 4MB.',
+                ],
+            ],
+        ];
+
+        if (!$this->validate($rules)) {
+            $errors = $this->validator->getErrors();
+            return redirect()->back()->with('error', reset($errors));
+        }
+
+        $file = $this->request->getFile('bg_image');
+
+        if ($file && $file->isValid() && !$file->hasMoved()) {
+            $uploadDir = FCPATH . 'uploads/bg/';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+
+            // Ambil data lama untuk dihapus filenya
+            $oldData = $this->setting->where('parameter', 'site_background')->first();
+            $oldNilai = (string) ($oldData['nilai'] ?? '');
+            if ($oldNilai !== '' && $oldNilai !== 'default_bg.jpg') {
+                $oldFile = $uploadDir . basename($oldNilai);
+                if (is_file($oldFile)) {
+                    @unlink($oldFile);
+                }
+            }
+
+            $newName = $file->getRandomName();
+            $file->move($uploadDir, $newName);
+
+            if ($oldData) {
+                $this->setting->where('parameter', 'site_background')
+                    ->set(['nilai' => $newName])
+                    ->update();
+            } else {
+                $this->setting->insert([
+                    'parameter' => 'site_background',
+                    'nilai'     => $newName,
+                ]);
+            }
+
+            return redirect()->back()->with('success', 'Background website berhasil diperbarui!');
+        }
+
+        return redirect()->back()->with('error', 'Gagal mengunggah gambar.');
+    }
+}

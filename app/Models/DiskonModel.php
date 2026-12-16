@@ -6,7 +6,6 @@ use CodeIgniter\Model;
 
 class DiskonModel extends Model
 {
-    protected $DBGroup = 'default';
     protected $table = 'diskon';
     protected $primaryKey = 'id';
     protected $returnType = 'array';

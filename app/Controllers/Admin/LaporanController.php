@@ -27,9 +27,16 @@ class LaporanController extends BaseController
 
             $no = 1;
             foreach ($data as &$row) {
+                $orderId = (int) $row['id'];
                 $row['no'] = $no++;
-                $row['id_pemesanan'] = 'ORD' . str_pad($row['id'], 3, '0', STR_PAD_LEFT);
-                $row['nama_pelanggan'] = $row['nama_pelanggan'] ?? 'Pelanggan Umum';
+                $row['id_pemesanan'] = 'ORD' . str_pad((string) $orderId, 3, '0', STR_PAD_LEFT);
+                $row['nama_pelanggan'] = esc($row['nama_pelanggan'] ?? 'Pelanggan Umum');
+                $row['email_pelanggan'] = esc($row['email_pelanggan'] ?? '');
+                $row['nomor_telepon'] = esc($row['nomor_telepon'] ?? '');
+                $row['alamat_lengkap'] = esc($row['alamat_lengkap'] ?? '');
+                $row['kota'] = esc($row['kota'] ?? '');
+                $row['nomor_resi'] = esc($row['nomor_resi'] ?? '');
+                $row['catatan_pembayaran'] = esc($row['catatan_pembayaran'] ?? '');
                 $row['total_pembayaran'] = 'Rp ' . number_format($row['total'], 0, ',', '.');
                 $row['tanggal_indo'] = date('d-m-Y', strtotime($row['tanggal']));
 
@@ -41,10 +48,10 @@ class LaporanController extends BaseController
 
                 $row['aksi'] = '
                     <div class="btn-group">
-                        <button class="btn btn-info btn-sm btnDetail" data-id="' . $row['id'] . '">
+                        <button class="btn btn-info btn-sm btnDetail" data-id="' . $orderId . '">
                             <i class="bi bi-eye"></i>
                         </button>
-                        <button class="btn btn-danger btn-sm btnDelete" data-id="' . $row['id'] . '">
+                        <button class="btn btn-danger btn-sm btnDelete" data-id="' . $orderId . '">
                             <i class="bi bi-trash"></i>
                         </button>
                     </div>';

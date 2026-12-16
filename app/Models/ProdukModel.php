@@ -6,7 +6,6 @@ use CodeIgniter\Model;
 
 class ProdukModel extends Model
 {
-    protected $DBGroup = 'default';
     protected $table = 'produk';
     protected $primaryKey = 'id';
     protected $returnType = 'array';

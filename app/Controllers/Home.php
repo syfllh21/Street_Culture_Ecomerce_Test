@@ -26,7 +26,7 @@ class Home extends BaseController
         return view('website/index', [
             'title' => 'Home',
             'latest_products' => $this->produkModel
-                ->orderBy('RAND()')
+                ->orderBy('id', 'DESC')
                 ->limit(4)
                 ->findAll()
         ]);
@@ -196,30 +196,41 @@ class Home extends BaseController
         }
 
         // T07-02: Produk pelengkap lintas kategori (bukan kategori yang sama) dengan stok > 0
-        $crossSellBuilder = $this->produkModel
-            ->select('produk.*, kategori.nama_kategori')
-            ->join('kategori', 'kategori.id = produk.id_kategori', 'left')
+        $crossSellIdBuilder = $this->produkModel
+            ->select('produk.id')
             ->where('produk.id !=', $id)
             ->where('produk.stok >', 0);
 
         if (!empty($product['id_kategori'])) {
-            $crossSellBuilder->where('produk.id_kategori !=', $product['id_kategori']);
+            $crossSellIdBuilder->where('produk.id_kategori !=', $product['id_kategori']);
         }
 
-        $crossSell = $crossSellBuilder->orderBy('RAND()')->limit(3)->findAll();
+        $candidateIds = array_column($crossSellIdBuilder->findAll(), 'id');
+        shuffle($candidateIds);
+        $pickedIds = array_slice($candidateIds, 0, 3);
 
         // Fallback jika produk lintas kategori belum mencapai 3
-        if (count($crossSell) < 3) {
-            $existingIds = array_merge([$id], array_column($crossSell, 'id'));
-            $fallback = $this->produkModel
+        if (count($pickedIds) < 3) {
+            $excludeIds = array_merge([$id], $pickedIds);
+            $fallbackIds = array_column(
+                $this->produkModel
+                    ->select('produk.id')
+                    ->whereNotIn('produk.id', $excludeIds)
+                    ->where('produk.stok >', 0)
+                    ->findAll(),
+                'id'
+            );
+            shuffle($fallbackIds);
+            $pickedIds = array_merge($pickedIds, array_slice($fallbackIds, 0, 3 - count($pickedIds)));
+        }
+
+        $crossSell = [];
+        if (!empty($pickedIds)) {
+            $crossSell = $this->produkModel
                 ->select('produk.*, kategori.nama_kategori')
                 ->join('kategori', 'kategori.id = produk.id_kategori', 'left')
-                ->whereNotIn('produk.id', $existingIds)
-                ->where('produk.stok >', 0)
-                ->orderBy('RAND()')
-                ->limit(3 - count($crossSell))
+                ->whereIn('produk.id', $pickedIds)
                 ->findAll();
-            $crossSell = array_merge($crossSell, $fallback);
         }
 
         foreach ($crossSell as &$cs) {
@@ -305,7 +316,7 @@ class Home extends BaseController
 
         // Siapkan data item Produk Utama
         $mainPricing = $this->produkModel->getHargaFinal($mainProduct['id'], $mainProduct['harga']);
-        $mainFinalPrice = !empty($mainPricing['has_discount']) ? (int) $mainPricing['harga_final'] : (int) $mainProduct['harga'];
+        $mainFinalPrice = !empty($mainPricing['is_diskon']) ? (int) $mainPricing['harga_final'] : (int) $mainProduct['harga'];
         $mainKat = strtolower(trim($mainProduct['nama_kategori'] ?? ''));
         $isMainAcc = ($mainKat === 'accessories' || (!empty($mainProduct['sizes']) && strtoupper(trim($mainProduct['sizes'])) === 'ALL SIZE'));
 
@@ -342,7 +353,7 @@ class Home extends BaseController
         foreach ($companionItems as &$cItem) {
             $pricing = $this->produkModel->getHargaFinal($cItem['bundle_product_id'], $cItem['harga']);
             $cItem['diskon'] = $pricing;
-            $finalPrice = !empty($pricing['has_discount']) ? (int) $pricing['harga_final'] : (int) $cItem['harga'];
+            $finalPrice = !empty($pricing['is_diskon']) ? (int) $pricing['harga_final'] : (int) $cItem['harga'];
             $cItem['final_price'] = $finalPrice;
             $cKat = strtolower(trim($cItem['kategori'] ?? ''));
             $isAcc = (
@@ -367,7 +378,7 @@ class Home extends BaseController
         foreach ($bundleItems as $item) {
             $totalBundlePrice += (int) $item['final_price'];
             $totalBundleOriginal += (int) $item['harga'];
-            if (!empty($item['diskon']['has_discount'])) {
+            if (!empty($item['diskon']['is_diskon'])) {
                 $hasDiscount = true;
             }
 
@@ -415,12 +426,5 @@ class Home extends BaseController
         ];
 
         return view('bundle/detail', $data);
-    }
-
-    public function buy()
-    {
-        if (!session()->has('user_id')) {
-            return redirect()->to('/login')->with('error', 'Silahkan login terlebih dahulu');
-        }
     }
 }

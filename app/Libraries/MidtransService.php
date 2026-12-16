@@ -70,18 +70,14 @@ class MidtransService
             $params['callbacks']['error'] = base_url('dashboard/riwayat?status=error');
         }
 
+        if (empty($this->config->serverKey)) {
+            throw new Exception('MIDTRANS_SERVER_KEY belum dikonfigurasi.');
+        }
+
         try {
             return Snap::getSnapToken($params);
         } catch (Exception $e) {
             log_message('error', 'Midtrans Snap Error: ' . $e->getMessage());
-
-            // Jika error karena server key default/dummy saat offline testing,
-            // buat token simulasi agar alur UI tetap dapat diuji di lingkungan lokal tanpa internet
-            if (str_contains($this->config->serverKey, 'DEFAULT') || str_contains($e->getMessage(), 'Could not resolve host') || str_contains($e->getMessage(), 'Access denied')) {
-                log_message('notice', 'Using sandbox mock token for local testing environment');
-                return 'MOCK-SNAP-TOKEN-' . strtoupper(bin2hex(random_bytes(12)));
-            }
-
             throw $e;
         }
     }
@@ -95,6 +91,10 @@ class MidtransService
      */
     public function getStatus(string $midtransOrderId)
     {
+        if (empty($this->config->serverKey)) {
+            throw new Exception('MIDTRANS_SERVER_KEY belum dikonfigurasi.');
+        }
+
         try {
             return Transaction::status($midtransOrderId);
         } catch (Exception $e) {
@@ -110,6 +110,10 @@ class MidtransService
     public function verifySignature(string $orderId, string $statusCode, string $grossAmount, string $signatureKey): bool
     {
         $serverKey = $this->config->serverKey;
+
+        if ($serverKey === '' || $orderId === '' || $statusCode === '' || $grossAmount === '' || $signatureKey === '') {
+            return false;
+        }
 
         // Normalisasi format gross_amount (misal 130000.00 atau 130000)
         $expectedSignature1 = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);

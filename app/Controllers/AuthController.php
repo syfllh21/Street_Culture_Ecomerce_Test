@@ -77,35 +77,42 @@ class AuthController extends BaseController
 
     public function attemptLogin()
     {
-        // Rate limiting brute force (maks 5 percobaan per menit per IP)
+        // Rate limiting brute force: batas per IP (10/menit) dan per akun email (5/menit)
         $throttler = \Config\Services::throttler();
         $ip = $this->request->getIPAddress();
-        $throttleKey = 'auth_login_' . md5($ip);
+        $ipThrottleKey = 'auth_login_ip_' . md5($ip);
 
-        if ($throttler->check($throttleKey, 5, 60) === false) {
+        if ($throttler->check($ipThrottleKey, 10, 60) === false) {
             $secondsRemaining = $throttler->getTokenTime();
             return redirect()->back()->withInput()
                 ->with('error', 'Terlalu banyak percobaan login. Coba lagi dalam ' . $secondsRemaining . ' detik.');
         }
 
-        $email    = trim($this->request->getPost('email') ?? '');
-        $password = trim($this->request->getPost('password') ?? '');
+        $email    = trim((string) ($this->request->getPost('email') ?? ''));
+        $password = trim((string) ($this->request->getPost('password') ?? ''));
 
-        if (!$email || !$password) {
+        if ($email === '' || $password === '') {
             return redirect()->back()->withInput()
                 ->with('error', 'Email dan Password wajib diisi.');
         }
 
-        $user = $this->userModel->where('email', $email)->first();
-
-        if (!$user) {
+        $acctThrottleKey = 'auth_login_acct_' . md5(strtolower($email));
+        if ($throttler->check($acctThrottleKey, 5, 60) === false) {
+            $secondsRemaining = $throttler->getTokenTime();
             return redirect()->back()->withInput()
-                ->with('error', 'Email tidak ditemukan.');
+                ->with('error', 'Terlalu banyak percobaan login. Coba lagi dalam ' . $secondsRemaining . ' detik.');
         }
 
-        if (!password_verify($password, $user['password'])) {
+        $user = $this->userModel->where('email', $email)->first();
+
+        // Dummy hash agar waktu verifikasi tetap konsisten dan pesan tidak membocorkan status email
+        $dummyHash = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
+        $hashToVerify = $user ? (string) ($user['password'] ?? $dummyHash) : $dummyHash;
+        $passwordValid = password_verify($password, $hashToVerify);
+
+        if (!$user || !$passwordValid) {
             return redirect()->back()->withInput()
-                ->with('error', 'Password salah.');
+                ->with('error', 'Email atau password salah.');
         }
 
         // Regenerate session (security)

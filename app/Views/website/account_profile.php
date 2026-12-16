@@ -6,8 +6,8 @@
 
         <h2 class="mb-4">MY ACCOUNT</h2>
 
-        <p><strong>Name:</strong> <?= session()->get('name') ?></p>
-        <p><strong>Email:</strong> <?= session()->get('email') ?></p>
+        <p><strong>Name:</strong> <?= esc(session()->get('name')) ?></p>
+        <p><strong>Email:</strong> <?= esc(session()->get('email')) ?></p>
 
         <a href="<?= base_url('logout') ?>" class="btn btn-danger mt-3">Logout</a>
 

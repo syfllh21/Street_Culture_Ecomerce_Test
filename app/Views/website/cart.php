@@ -506,8 +506,7 @@ document.addEventListener("DOMContentLoaded", function () {
         })
         .catch(err => {
             console.error("Cart delete error:", err);
-            // Fallback: direct GET link redirect jika endpoint POST terhambat
-            window.location.href = `${baseUrl}/dashboard/cart/remove/${index}`;
+            alert("Gagal menghapus item dari keranjang. Silakan coba lagi.");
         });
     }
 

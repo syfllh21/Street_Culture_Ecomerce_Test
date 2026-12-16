@@ -419,56 +419,32 @@ document.addEventListener('DOMContentLoaded', function () {
                     return;
                 }
 
-                // Mock sandbox simulator lokal jika token berawalan MOCK-
-                if (snapToken.startsWith('MOCK-SNAP-TOKEN-')) {
-                    if (confirm("Simulasi Midtrans Sandbox:\n\nKlik OK untuk menyelesaikan pembayaran secara instan (Settlement).")) {
-                        fetch("<?= base_url('api/payment/notification') ?>", {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                order_id: orderId,
-                                status_code: "200",
-                                gross_amount: "<?= (int)$totalHarga ?>",
-                                signature_key: "MOCK-SIGNATURE",
-                                transaction_status: "settlement",
-                                payment_type: "qris"
-                            })
-                        }).finally(() => {
-                            window.location.href = redirectUrl;
-                        });
-                    } else {
-                        window.location.href = redirectUrl;
-                    }
-                    return;
-                }
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+                const csrfHeader = document.querySelector('meta[name="csrf-header"]')?.content || 'X-CSRF-TOKEN';
 
                 // Snap Popup resmi Midtrans
                 if (typeof window.snap !== 'undefined' && window.snap.pay) {
                     window.snap.pay(snapToken, {
                         onSuccess: function (result) {
-                            // Sinkronkan hasil pembayaran langsung ke server agar status pesanan di database menjadi 'lunas'
+                            // Sinkronkan status resmi langsung dari API Midtrans melalui server
                             fetch('<?= base_url('payment/finish') ?>', {
                                 method: 'POST',
                                 headers: {
                                     'Content-Type': 'application/json',
-                                    'X-Requested-With': 'XMLHttpRequest'
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                    [csrfHeader]: csrfToken
                                 },
                                 body: JSON.stringify({
                                     order_id: (result && result.order_id) ? result.order_id : orderId,
-                                    pesanan_id: data.pesanan_id || null,
-                                    transaction_status: (result && result.transaction_status) ? result.transaction_status : 'settlement',
-                                    status_code: (result && result.status_code) ? result.status_code : '200',
-                                    payment_type: (result && result.payment_type) ? result.payment_type : 'midtrans',
-                                    transaction_id: (result && result.transaction_id) ? result.transaction_id : '',
-                                    gross_amount: (result && result.gross_amount) ? result.gross_amount : '<?= (int)$totalHarga ?>'
+                                    pesanan_id: data.pesanan_id || null
                                 })
                             })
                             .then(res => res.json())
                             .then(resData => {
-                                window.location.href = resData.redirect_url || redirectUrl;
+                                window.location.href = resData.redirect_url || '<?= base_url('dashboard/riwayat?status=pending') ?>';
                             })
                             .catch(() => {
-                                window.location.href = redirectUrl;
+                                window.location.href = '<?= base_url('dashboard/riwayat?status=pending') ?>';
                             });
                         },
                         onPending: function (result) {
@@ -476,12 +452,12 @@ document.addEventListener('DOMContentLoaded', function () {
                                 method: 'POST',
                                 headers: {
                                     'Content-Type': 'application/json',
-                                    'X-Requested-With': 'XMLHttpRequest'
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                    [csrfHeader]: csrfToken
                                 },
                                 body: JSON.stringify({
                                     order_id: (result && result.order_id) ? result.order_id : orderId,
-                                    pesanan_id: data.pesanan_id || null,
-                                    transaction_status: 'pending'
+                                    pesanan_id: data.pesanan_id || null
                                 })
                             }).finally(() => {
                                 window.location.href = '<?= base_url('dashboard/riwayat?status=pending') ?>';
@@ -497,7 +473,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
                     });
                 } else {
-                    window.location.href = redirectUrl;
+                    window.location.href = '<?= base_url('dashboard/riwayat?status=pending') ?>';
                 }
             } else {
                 alert(data.message || 'Terjadi kesalahan saat memproses pesanan.');
