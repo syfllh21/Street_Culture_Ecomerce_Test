@@ -232,3 +232,42 @@ Upload background (`SettingController.php`) dan gambar bundle (`ProdukController
 - **Uji manual & persiapan server production:**
   - Uji live di browser (Midtrans Sandbox, tombol hapus admin via UI, tampilan promo, upload di Apache `.htaccess`).
   - Ganti `CI_ENVIRONMENT = production` di `.env` server live dan rotasi kredensial / bersihkan riwayat commit file backup SQL lama bila repo publik.
+
+
+---
+
+## Review Ulang & Penilaian Keseluruhan Terbaru (17 Desember 2026)
+
+> Catatan: Seluruh isi review dan pembaruan di atas **tidak diubah maupun dihapus**. Bagian ini adalah hasil audit menyeluruh terbaru terhadap seluruh proyek (termasuk controller/view yang sebelumnya belum diperiksa: `DiskonController`, `KategoriController`, `UlasanController`, `UpsellingController`, `LaporanController`, `Owner/*`, `AccountController`, `qris-dinamis-main`, serta pengecekan `php -l` untuk 100% file PHP di `app/`).
+
+### Penilaian Keseluruhan: 7.5/10 *(naik dari 5/10)*
+
+| Aspek | Review Awal (15 Des) | Review Sekarang (17 Des) | Ringkasan Evaluasi |
+|---|---|---|---|
+| Fungsionalitas & fitur (katalog, bundle, upselling, diskon, 3 role) | 7/10 | **8/10** | Alur utama (katalog, diskon, bundle, upselling, transaksi, 3 role) sudah konsisten dan bug diskon `has_discount`/`diskon_persen` teratasi; masih ada detail kecil (`admin/laporan` tombol tanpa rute, `get_bg()` belum dipakai, perbedaan nama tanda tangan owner). |
+| Keamanan | 2/10 | **7.5/10** | Seluruh 4 temuan **Kritis** (spoofing/bypass Midtrans, upload tanpa validasi, kebocoran `/order/success` & `upsell/respond`, backup SQL di tracking Git) serta CSRF delete via `GET`, XSS tabel admin, validasi/hash `UserController`, dan enumerasi login sudah ditutup. Sisa temuan: reflected XSS di `owner/laporan.php` (`$start`/`$end`), histori commit backup SQL lama di GitHub, dan uji live `.htaccess` di Apache. |
+| Kualitas kode | 5/10 | **8/10** | 143/143 file PHP di `app/` lulus `php -l` (0 error), `composer dump-autoload` bersih 2522 class tanpa peringatan PSR-4, 31 tes PHPUnit (112 assertion) lulus 100% di DB terisolasi, transaksi stok `SELECT ... FOR UPDATE` + restock idempoten, dead code & `ORDER BY RAND()` dirapikan. Minus: 22 panggilan `setJSON($data, 4xx/5xx)` keliru, `AccountController.php` lama belum dihapus, dan folder duplikat `Street_Culture_Ecomerce/`. |
+| Kesiapan deploy | 3/10 | **7/10** | Skema SQL 14 tabel terbukti sukses diimpor bersih ke DB kosong, migration lengkap, folder PSR-4 aman untuk server Linux, perubahan sudah ter-push ke GitHub (`5c50fcf`). Sebelum live produksi masih perlu: set `CI_ENVIRONMENT = production`, uji browser + Midtrans Sandbox + Apache `.htaccess`, dan rotasi kredensial/bersihkan histori backup SQL lama. |
+
+### Hasil Verifikasi Teknis Terbaru
+- **Sintaks PHP (`app/`):** `143` file diperiksa dengan `php -l` → **`0` syntax error**.
+- **Autoload PSR-4:** `composer dump-autoload` bersih (`2522` class, tanpa peringatan).
+- **Tes Otomatis (PHPUnit):** **`31/31` lulus (`112` assertion)** pada database terisolasi `street_culture_phpunit`.
+- **Kebersihan bypass & URL contoh:** `0` sisa `MOCK-` di seluruh `app/` dan `0` URL aktif `example.com` (hanya komentar docblock dan placeholder input email).
+- **Cakupan audit controller:** seluruh controller `Admin/`, `Owner/`, `Website/`, `Home`, `AuthController`, `AccountController`, dan `PaymentCallbackController` sudah dibaca.
+
+### Temuan Baru yang Ditemukan pada Audit Menyeluruh
+1. **Sedang — Reflected XSS pada filter tanggal Laporan Owner (`app/Views/owner/laporan.php:9, 13, 36`):**
+   - Variabel GET `$start` dan `$end` dicetak mentah di atribut `<input value="<?= $start ?>">` dan di dalam `onclick="window.open('...?start_date=<?= $start ?>&end_date=<?= $end ?>', '_blank')"`.
+   - *Rekomendasi:* validasi format tanggal `Y-m-d` di `Owner/LaporanController.php` dan gunakan `esc()` / `urlencode()` di view.
+2. **Sedang — Bug argumen ke-2 `Response::setJSON($data, 4xx/5xx)` (22 titik di 5 controller admin):**
+   - Ditemukan di `DiskonController.php` (baris 240, 284, 292, 297, 314, 323), `KategoriController.php` (baris 95, 106, 140, 145, 162, 168), `LaporanController.php` (baris 72, 140), `PesananController.php` (baris 492, 497, 525, 531), dan `ProdukController.php` (baris 288, 302, 371, 376).
+   - Di CodeIgniter 4, argumen kedua `setJSON($body, bool $unencoded = false)` bukan kode status HTTP, sehingga respons error tetap keluar sebagai HTTP `200 OK` (seharusnya memakai `->setStatusCode(400|404|500)`).
+3. **Rendah — Dead code & ketidakkonsistenan minor:**
+   - `app/Controllers/AccountController.php`: controller auth lama yang tidak punya rute aktif (tanpa validasi, tanpa `session()->regenerate()`, tanpa penetapan role).
+   - Nama tanda tangan owner berbeda antara `app/Views/owner/laporan.php:122` (`Yudhit Rahmat Yanuar`) dan `app/Views/owner/laporan_print.php:234` (`Edwin Rangga Putra`).
+   - `qris-dinamis-main/` (`qris.php`) dan `writable/generate_drawio.php` adalah utilitas terpisah di luar `public/` (aman selama document root server diarahkan ke `public/`, namun bisa dibersihkan bila tidak dipakai).
+
+### Kesimpulan Kesiapan
+- **Untuk demo / sidang / pengujian lokal:** sistem sudah jauh lebih kuat, rapi, dan teruji otomatis (**layak dipresentasikan**).
+- **Untuk transaksi uang nyata (produksi):** tinggal selesaikan 2 perbaikan sedang di atas (`owner/laporan.php` & `setJSON()->setStatusCode()`), jalankan uji live di browser + Midtrans Sandbox + Apache `.htaccess`, ubah `CI_ENVIRONMENT = production`, serta rotasi kredensial/bersihkan histori backup SQL lama — setelah itu skor kesiapan dapat mencapai **8.5–9/10**.
