@@ -13,9 +13,11 @@ $bundleId = $bundle['id'] ?? 0;
 $bundleTitle = !empty($bundleTitle) ? $bundleTitle : ($bundle['title'] ?? 'REKOMENDASI BUNDLE');
 $bundle_items = !empty($bundle_items) ? $bundle_items : (!empty($bundleItems) ? $bundleItems : (!empty($bundle['items']) ? $bundle['items'] : []));
 $items = $bundle_items;
-$totalBundlePrice = (int) ($totalBundlePrice ?? ($bundle['price_acc'] ?? 200000));
+$totalBundlePrice = (int) ($totalBundlePrice ?? ($bundle['price_acc'] ?? 0));
 $totalBundleOriginal = (int) ($totalBundleOriginal ?? $totalBundlePrice);
 $hasDiscount = !empty($hasDiscount);
+$bundleAvailable = isset($bundleAvailable) ? (bool) $bundleAvailable : true;
+$outOfStockItems = $outOfStockItems ?? [];
 $bonusName = $bundle['bonus_info']['name'] ?? 'Free Sticker Packaging';
 $slides = !empty($slides) ? $slides : (!empty($bundle['slides']) ? $bundle['slides'] : ['default.png']);
 
@@ -515,6 +517,23 @@ foreach ($bundle_items as $it) {
             <h1 class="bundle-main-title"><?= esc($bundleTitle) ?></h1>
             <p class="bundle-subtitle-text">Paket outfit lengkap Street Culture:</p>
 
+            <?php if (session()->getFlashdata('error')): ?>
+                <div class="alert alert-danger rounded-0 small py-2 px-3 mb-3" role="alert">
+                    <?= esc(session()->getFlashdata('error')) ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if (!$bundleAvailable): ?>
+                <div class="border border-dark bg-light p-3 mb-3 small">
+                    <strong class="text-uppercase d-block mb-1" style="letter-spacing: 0.08em;">PAKET BUNDLE SEDANG TIDAK TERSEDIA</strong>
+                    <?php if (!empty($outOfStockItems)): ?>
+                        <span class="text-muted">Stok habis pada item: <?= esc(implode(', ', $outOfStockItems)) ?>.</span>
+                    <?php else: ?>
+                        <span class="text-muted">Komponen paket bundle belum tersedia saat ini.</span>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+
             <!-- Garis Pemisah Tipis -->
             <hr class="bundle-thin-divider">
 
@@ -526,7 +545,6 @@ foreach ($bundle_items as $it) {
                 <input type="hidden" name="size" id="legacySizeInput" value="<?= esc($firstClothingSize) ?>">
                 <input type="hidden" name="package_type" id="packageTypeInput" value="full_pack">
                 <input type="hidden" name="quantity" value="1">
-                <input type="hidden" name="price" id="bundlePriceHidden" value="<?= esc($totalBundlePrice) ?>">
 
                 <!-- DAFTAR ITEM BUNDLE (DINAMIS DARI DATABASE) -->
                 <div class="bundle-items-list-wrapper">
@@ -541,7 +559,12 @@ foreach ($bundle_items as $it) {
                     ?>
                         <div class="bundle-item-block">
                             <div class="bundle-item-header-row">
-                                <span class="bundle-item-name font-medium text-neutral-900"><?= esc($item['nama_produk']) ?></span>
+                                <span class="bundle-item-name font-medium text-neutral-900">
+                                    <?= esc($item['nama_produk']) ?>
+                                    <?php if ((int) ($item['stok'] ?? 0) <= 0): ?>
+                                        <span class="badge bg-black text-white rounded-0 ms-1 text-uppercase" style="font-size: 9px; letter-spacing: 0.08em;">SOLD OUT</span>
+                                    <?php endif; ?>
+                                </span>
                                 <div class="text-end" style="line-height: 1.2;">
                                     <?php if ($itemDiscount): ?>
                                         <span class="bundle-item-price text-decoration-line-through text-muted" style="font-size: 11px;">
@@ -630,12 +653,18 @@ foreach ($bundle_items as $it) {
                     <?php endif; ?>
 
                     <!-- Tombol Aksi Bertumpuk Vertikal & Lebar Penuh -->
-                    <button type="button" class="btn-bundle-buy-now" onclick="executeBundleAction('buy')">
-                        BUY NOW
-                    </button>
-                    <button type="button" class="btn-bundle-add-cart" onclick="executeBundleAction('cart')">
-                        ADD BUNDLE TO CART
-                    </button>
+                    <?php if ($bundleAvailable): ?>
+                        <button type="button" class="btn-bundle-buy-now" onclick="executeBundleAction('buy')">
+                            BUY NOW
+                        </button>
+                        <button type="button" class="btn-bundle-add-cart" onclick="executeBundleAction('cart')">
+                            ADD BUNDLE TO CART
+                        </button>
+                    <?php else: ?>
+                        <button type="button" class="btn-bundle-buy-now" disabled style="background:#a3a3a3;border-color:#a3a3a3;cursor:not-allowed;">
+                            OUT OF STOCK
+                        </button>
+                    <?php endif; ?>
                 </div>
             </form>
 
@@ -648,7 +677,8 @@ foreach ($bundle_items as $it) {
 <!-- JAVASCRIPT LOGIC -->
 <script>
     const baseUrl = "<?= rtrim(base_url(), '/') ?>";
-    const isLoggedIn = <?= (session()->has('user_id')) ? 'true' : 'false' ?>;
+    const isLoggedIn = <?= (session()->get('isLoggedIn') && session()->has('user_id')) ? 'true' : 'false' ?>;
+    const userRole = "<?= esc((string) (session()->get('role') ?? '')) ?>";
     const totalSlides = <?= count($slides) ?>;
     let currentSlide = 0;
 
@@ -712,6 +742,10 @@ foreach ($bundle_items as $it) {
             window.location.href = `${baseUrl}/login`;
             return;
         }
+        if (userRole !== 'user') {
+            alert("Transaksi pembelian hanya dapat dilakukan menggunakan akun pelanggan (user).");
+            return;
+        }
 
         const form = document.getElementById('bundleCheckoutForm');
         const selectedSize = document.getElementById('selectedSizeInput').value || 'M';
@@ -730,17 +764,21 @@ foreach ($bundle_items as $it) {
                 },
                 body: formData
             })
-            .then(res => res.json())
-            .then(data => {
-                if (data.status === 'success') {
-                    window.location.href = `${baseUrl}/dashboard/cart`;
-                } else {
-                    alert(data.message || 'Gagal menambahkan bundle ke keranjang');
+            .then(async res => {
+                let data = {};
+                try {
+                    data = await res.json();
+                } catch (parseErr) {
+                    throw new Error('Gagal memproses respons server.');
                 }
+                if (!res.ok || data.status !== 'success') {
+                    throw new Error(data.message || 'Gagal menambahkan bundle ke keranjang.');
+                }
+                window.location.href = `${baseUrl}/dashboard/cart`;
             })
             .catch(err => {
                 console.error(err);
-                alert('Terjadi kesalahan koneksi.');
+                alert(err.message || 'Terjadi kesalahan koneksi.');
             });
         }
     }

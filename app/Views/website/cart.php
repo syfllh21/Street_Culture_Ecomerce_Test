@@ -193,9 +193,15 @@
                                         <div class="flex items-center gap-1.5">
                                             <label class="text-[11px] text-neutral-500 uppercase font-semibold m-0">Ukuran:</label>
                                             <?php
-                                            $currSize = strtoupper(trim((string)($item['size'] ?? 'M')));
+                                            $isBundleRow = (($item['type'] ?? '') === 'Bundle Item');
+                                            $rawSize = trim((string) ($item['size'] ?? 'M'));
+                                            $currSize = strtoupper($rawSize);
                                             ?>
-                                            <?php if ($currSize === 'ALL SIZE' || $currSize === 'ONE SIZE'): ?>
+                                            <?php if ($isBundleRow): ?>
+                                                <span class="text-xs font-medium text-neutral-800 bg-neutral-100 border border-neutral-200 px-2 py-0.5">
+                                                    <?= esc($rawSize ?: 'M') ?>
+                                                </span>
+                                            <?php elseif ($currSize === 'ALL SIZE' || $currSize === 'ONE SIZE'): ?>
                                                 <span class="text-xs font-bold uppercase bg-neutral-900 text-white px-2 py-0.5" style="letter-spacing: 0.05em;">
                                                     ALL SIZE
                                                 </span>

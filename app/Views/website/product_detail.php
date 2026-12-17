@@ -308,13 +308,38 @@ $mainImgSrc = $gallery[0]['src'];
                         <!-- Kolom Tengah: Teks Pembuka & Daftar Item Bundle -->
                         <div class="col-12 col-md-5 col-lg-5">
                             <p class="text-muted mb-3" style="font-size: 13px;">
-                                Lengkapi outfit dengan <?= count($cleanBundleDeals) === 2 ? 'dua' : count($cleanBundleDeals) ?> item tambahan:
+                                Paket outfit lengkap (produk utama + <?= count($cleanBundleDeals) ?> item pelengkap):
                             </p>
                             <ul class="bundle-items-list">
                                 <?php 
-                                $totalBundlePrice = 0;
-                                $totalBundleOriginal = 0;
-                                $bundleHasDiscount = false;
+                                $mainOrigPrice = (int) ($product['harga'] ?? 0);
+                                $mainHasDisc   = !empty($diskon['is_diskon']);
+                                $mainFinalP    = $mainHasDisc ? (int) $diskon['harga_final'] : $mainOrigPrice;
+
+                                $totalBundlePrice    = $mainFinalP;
+                                $totalBundleOriginal = $mainOrigPrice;
+                                $bundleHasDiscount   = $mainHasDisc;
+                                ?>
+                                <li class="bundle-item-row">
+                                    <span class="fw-medium text-dark text-uppercase" style="letter-spacing: 0.02em;">
+                                        <?= esc($product['nama_produk']) ?> <span class="text-muted" style="font-size: 10px;">(UTAMA)</span>
+                                    </span>
+                                    <span class="ms-2 text-nowrap">
+                                        <?php if ($mainHasDisc): ?>
+                                            <span class="text-muted text-decoration-line-through me-1" style="font-size: 11px;">
+                                                <?= rupiah($mainOrigPrice) ?>
+                                            </span>
+                                            <span class="fw-bold text-danger">
+                                                <?= rupiah($mainFinalP) ?>
+                                            </span>
+                                        <?php else: ?>
+                                            <span class="fw-bold text-dark">
+                                                <?= rupiah($mainFinalP) ?>
+                                            </span>
+                                        <?php endif; ?>
+                                    </span>
+                                </li>
+                                <?php
                                 foreach ($cleanBundleDeals as $bItem): 
                                     $itemPrice = !empty($bItem['diskon']['is_diskon']) ? (int)$bItem['diskon']['harga_final'] : (int)$bItem['harga'];
                                     $itemOriginal = (int)$bItem['harga'];
@@ -368,7 +393,7 @@ $mainImgSrc = $gallery[0]['src'];
                                     <?php endif; ?>
                                 </div>
                                 <p class="text-muted mb-3" style="font-size: 11px; line-height: 1.4;">
-                                    Hanya <?= count($cleanBundleDeals) === 2 ? 'dua' : count($cleanBundleDeals) ?> item tambahan. Tidak termasuk <?= esc($kategori ?: 'Tshirt') ?>.
+                                    Sudah termasuk <?= esc($product['nama_produk']) ?> + <?= count($cleanBundleDeals) ?> item pelengkap.
                                 </p>
                                 <a href="<?= base_url('home/bundle_detail/' . $cleanBundleDeals[0]['bundle_rel_id']) ?>" 
                                    class="btn btn-outline-dark rounded-0 fw-bold py-2 px-3 text-center text-uppercase" 

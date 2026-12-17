@@ -81,6 +81,52 @@ class DashboardController extends BaseController
         ]);
     }
 
+    /**
+     * Mengambil seluruh produk pembentuk paket bundle (Produk Utama + seluruh Item Pendamping)
+     * secara konsisten agar harga & stok sinkron di halaman detail bundle, keranjang, dan checkout.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function resolveBundleProducts(array $bundleRow): array
+    {
+        $mainProductId = (int) ($bundleRow['main_product_id'] ?? 0);
+        if ($mainProductId <= 0) {
+            return [];
+        }
+
+        $mainProduct = $this->db->table('produk')
+            ->select('id, nama_produk, harga, gambar, stok')
+            ->where('id', $mainProductId)
+            ->get()->getRowArray();
+
+        if (!$mainProduct) {
+            return [];
+        }
+
+        $companions = $this->db->table('produk_bundle')
+            ->select('produk.id, produk.nama_produk, produk.harga, produk.gambar, produk.stok')
+            ->join('produk', 'produk.id = produk_bundle.bundle_product_id')
+            ->where('produk_bundle.main_product_id', $mainProductId)
+            ->where('produk_bundle.bundle_product_id !=', $mainProductId)
+            ->get()->getResultArray();
+
+        if (empty($companions)) {
+            return [];
+        }
+
+        $ordered = [];
+        $seen = [];
+        foreach (array_merge([$mainProduct], $companions) as $row) {
+            $pid = (int) ($row['id'] ?? 0);
+            if ($pid > 0 && !isset($seen[$pid])) {
+                $seen[$pid] = true;
+                $ordered[] = $row;
+            }
+        }
+
+        return $ordered;
+    }
+
     public function addToCart()
     {
         if (!session()->has('user_id')) {
@@ -111,15 +157,10 @@ class DashboardController extends BaseController
                 return redirect()->back()->with('error', 'Paket bundle tidak ditemukan.');
             }
 
-            $mainProductId = $bundle['main_product_id'];
+            $mainProductId = (int) $bundle['main_product_id'];
 
-            // Ambil seluruh produk anggota bundle secara dinamis tanpa menyembunyikan yang habis
-            $bundleItems = $this->db->table('produk_bundle')
-                ->select('produk_bundle.bundle_product_id, produk.nama_produk, produk.harga, produk.gambar, produk.stok')
-                ->join('produk', 'produk.id = produk_bundle.bundle_product_id')
-                ->where('produk_bundle.main_product_id', $mainProductId)
-                ->where('produk_bundle.bundle_product_id !=', $mainProductId)
-                ->get()->getResultArray();
+            // Ambil seluruh anggota paket bundle: Produk Utama + Item Pendamping
+            $bundleItems = $this->resolveBundleProducts($bundle);
 
             if (empty($bundleItems)) {
                 if ($this->request->isAJAX()) {
@@ -132,6 +173,7 @@ class DashboardController extends BaseController
             }
 
             $dynamicPrice = 0;
+            $originalPrice = 0;
             $itemNames = [];
             foreach ($bundleItems as $bItem) {
                 if ((int) ($bItem['stok'] ?? 0) <= 0) {
@@ -144,9 +186,10 @@ class DashboardController extends BaseController
                     }
                     return redirect()->back()->with('error', $msg);
                 }
-                $pricing = $this->produkModel->getHargaFinal($bItem['bundle_product_id'], $bItem['harga']);
+                $pricing = $this->produkModel->getHargaFinal($bItem['id'], $bItem['harga']);
                 $finalP = (int) $pricing['harga_final'];
                 $dynamicPrice += $finalP;
+                $originalPrice += (int) $bItem['harga'];
                 $itemNames[] = $bItem['nama_produk'];
             }
 
@@ -170,7 +213,7 @@ class DashboardController extends BaseController
             $img = $this->parseImage($bundle['bundle_image']);
             if (empty($img) || $img === 'default.png' || $img === 'default.jpg') {
                 if (!empty($bundleItems[0]['gambar'])) {
-                    $img = $bundleItems[0]['gambar'];
+                    $img = basename((string) $bundleItems[0]['gambar']);
                 }
             }
 
@@ -187,19 +230,20 @@ class DashboardController extends BaseController
 
             $cart = session()->get('cart') ?? [];
             $cart[] = [
-                'product_id'     => $bundle['id'],
-                'bundle_id'      => $bundle['id'],
-                'main_product_id'=> $mainProductId,
-                'name'           => $bundleTitle,
-                'price'          => $price,
-                'original_price' => $price,
-                'is_diskon'      => false,
-                'badge_text'     => 'BUNDLE',
-                'img'            => $img,
-                'size'           => $sizeDesc,
-                'sizes_detail'   => $ukuranPost,
-                'qty'            => 1,
-                'type'           => 'Bundle Item'
+                'product_id'      => $bundle['id'],
+                'bundle_id'       => $bundle['id'],
+                'main_product_id' => $mainProductId,
+                'name'            => $bundleTitle,
+                'bundle_contents' => $itemNames,
+                'price'           => $price,
+                'original_price'  => $originalPrice,
+                'is_diskon'       => $originalPrice > $price,
+                'badge_text'      => 'BUNDLE',
+                'img'             => $img,
+                'size'            => $sizeDesc,
+                'sizes_detail'    => $ukuranPost,
+                'qty'             => 1,
+                'type'            => 'Bundle Item'
             ];
             session()->set('cart', $cart);
             if ($this->request->isAJAX()) {
@@ -388,12 +432,7 @@ class DashboardController extends BaseController
                     'message' => 'Paket bundle tidak ditemukan.'
                 ])->setStatusCode(404);
             }
-            $bItems = $this->db->table('produk_bundle')
-                ->select('produk.nama_produk, produk.stok')
-                ->join('produk', 'produk.id = produk_bundle.bundle_product_id')
-                ->where('produk_bundle.main_product_id', $bundleRow['main_product_id'])
-                ->where('produk_bundle.bundle_product_id !=', $bundleRow['main_product_id'])
-                ->get()->getResultArray();
+            $bItems = $this->resolveBundleProducts($bundleRow);
             if (empty($bItems)) {
                 return $this->response->setJSON([
                     'status'  => 'error',
@@ -528,6 +567,13 @@ class DashboardController extends BaseController
             ])->setStatusCode(404);
         }
 
+        if (($cart[$index]['type'] ?? 'Single Item') === 'Bundle Item') {
+            return $this->response->setJSON([
+                'status'  => 'error',
+                'message' => 'Ukuran paket bundle diatur melalui halaman detail bundle.'
+            ])->setStatusCode(400);
+        }
+
         // Cegah pengubahan ukuran jika produk berkategori Accessories
         $prodId = $cart[$index]['product_id'] ?? 0;
         if ($prodId) {
@@ -581,27 +627,24 @@ class DashboardController extends BaseController
                 if (!$bundle)
                     return redirect()->to('/')->with('error', 'Bundle tidak ditemukan.');
 
-                $mainProductId = $bundle['main_product_id'];
-                $bundleItems = $this->db->table('produk_bundle')
-                    ->select('produk_bundle.bundle_product_id, produk.nama_produk, produk.harga, produk.gambar, produk.stok')
-                    ->join('produk', 'produk.id = produk_bundle.bundle_product_id')
-                    ->where('produk_bundle.main_product_id', $mainProductId)
-                    ->where('produk_bundle.bundle_product_id !=', $mainProductId)
-                    ->get()->getResultArray();
+                $mainProductId = (int) $bundle['main_product_id'];
+                $bundleItems = $this->resolveBundleProducts($bundle);
 
                 if (empty($bundleItems)) {
                     return redirect()->back()->with('error', 'Komponen paket bundle tidak tersedia.');
                 }
 
                 $dynamicPrice = 0;
+                $originalPrice = 0;
                 $itemNames = [];
                 foreach ($bundleItems as $bItem) {
                     if ((int) ($bItem['stok'] ?? 0) <= 0) {
                         return redirect()->back()->with('error', "Maaf, stok komponen bundle {$bItem['nama_produk']} sedang habis.");
                     }
-                    $pricing = $this->produkModel->getHargaFinal($bItem['bundle_product_id'], $bItem['harga']);
+                    $pricing = $this->produkModel->getHargaFinal($bItem['id'], $bItem['harga']);
                     $finalP = (int) $pricing['harga_final'];
                     $dynamicPrice += $finalP;
+                    $originalPrice += (int) $bItem['harga'];
                     $itemNames[] = $bItem['nama_produk'];
                 }
 
@@ -619,7 +662,7 @@ class DashboardController extends BaseController
                 $img = $this->parseImage($bundle['bundle_image']);
                 if (empty($img) || $img === 'default.png' || $img === 'default.jpg') {
                     if (!empty($bundleItems[0]['gambar'])) {
-                        $img = $bundleItems[0]['gambar'];
+                        $img = basename((string) $bundleItems[0]['gambar']);
                     }
                 }
 
@@ -635,14 +678,19 @@ class DashboardController extends BaseController
                 $selectedSize = !empty($formattedSizes) ? implode(', ', $formattedSizes) : trim((string) ($this->request->getVar('selected_size') ?? $this->request->getVar('size') ?? 'M'));
 
                 $checkoutItems[] = [
-                    'product_id' => $bundle['id'],
-                    'bundle_id'  => $bundle['id'],
-                    'name'       => $bundleTitle,
-                    'price'      => $price,
-                    'img'        => $img,
-                    'size'       => $selectedSize ?: 'M',
-                    'qty'        => 1,
-                    'type'       => 'Bundle Item'
+                    'product_id'      => $bundle['id'],
+                    'bundle_id'       => $bundle['id'],
+                    'main_product_id' => $mainProductId,
+                    'name'            => $bundleTitle,
+                    'bundle_contents' => $itemNames,
+                    'price'           => $price,
+                    'original_price'  => $originalPrice,
+                    'is_diskon'       => $originalPrice > $price,
+                    'badge_text'      => 'BUNDLE',
+                    'img'             => $img,
+                    'size'            => $selectedSize ?: 'M',
+                    'qty'             => 1,
+                    'type'            => 'Bundle Item'
                 ];
                 $totalHarga = $price;
             } elseif (!empty($productId)) {
@@ -744,8 +792,7 @@ class DashboardController extends BaseController
             return $errorResponse('Data pesanan tidak valid atau keranjang kosong.', 400);
         }
 
-        // 3. Resolusi struktur item & kumpulkan seluruh ID produk untuk penguncian terurut (anti-deadlock)
-        $isGlobalBundle = !empty($this->request->getPost('is_bundle'));
+        // 3. Resolusi struktur item per baris (mendukung keranjang campuran bundle + produk tunggal)
         $parsedItems = [];
         $allProductIds = [];
 
@@ -754,7 +801,7 @@ class DashboardController extends BaseController
                 return $errorResponse('Format item pesanan tidak valid.', 400);
             }
             $qty = max(1, (int) ($item['qty'] ?? 1));
-            $isBundle = (isset($item['type']) && $item['type'] === 'Bundle Item') || $isGlobalBundle;
+            $isBundle = isset($item['type']) && $item['type'] === 'Bundle Item';
 
             if ($isBundle) {
                 $bId = (int) ($item['bundle_id'] ?? $item['product_id'] ?? 0);
@@ -766,22 +813,30 @@ class DashboardController extends BaseController
                     return $errorResponse('Paket bundle tidak ditemukan atau sudah tidak tersedia.', 404);
                 }
 
+                $mainProdId = (int) ($bundleRow['main_product_id'] ?? 0);
                 $bRows = $this->db->table('produk_bundle')
                     ->select('bundle_product_id')
-                    ->where('main_product_id', $bundleRow['main_product_id'])
-                    ->where('bundle_product_id !=', $bundleRow['main_product_id'])
+                    ->where('main_product_id', $mainProdId)
+                    ->where('bundle_product_id !=', $mainProdId)
                     ->get()->getResultArray();
 
                 $compCountMap = [];
+                if ($mainProdId > 0) {
+                    $compCountMap[$mainProdId] = 1;
+                    $allProductIds[] = $mainProdId;
+                }
+
+                $companionCount = 0;
                 foreach ($bRows as $br) {
                     $cid = (int) ($br['bundle_product_id'] ?? 0);
                     if ($cid > 0) {
                         $compCountMap[$cid] = ($compCountMap[$cid] ?? 0) + 1;
                         $allProductIds[] = $cid;
+                        $companionCount++;
                     }
                 }
 
-                if (empty($compCountMap)) {
+                if ($mainProdId <= 0 || $companionCount === 0) {
                     return $errorResponse('Komponen paket bundle tidak ditemukan.', 400);
                 }
 
@@ -887,7 +942,7 @@ class DashboardController extends BaseController
                         'gambar'            => basename((string) $bundleImg),
                         'harga'             => $dynamicUnitPrice,
                         'qty'               => $qty,
-                        'size'              => substr(trim((string) ($item['size'] ?? 'M')), 0, 20) ?: 'M',
+                        'size'              => substr(trim((string) ($item['size'] ?? 'M')), 0, 255) ?: 'M',
                         'bundle_components' => json_encode($bundleComponents),
                     ];
                 } else {

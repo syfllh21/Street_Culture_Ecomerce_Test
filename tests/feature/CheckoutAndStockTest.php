@@ -212,13 +212,14 @@ final class CheckoutAndStockTest extends StreetCultureTestCase
 
     public function testCheckoutBundleChecksAndDecrementsComponentStock(): void
     {
+        $bundleSize = 'Regular Tee (XL), Street Cap (ALL SIZE)';
         $itemsJson = json_encode([[
             'product_id' => $this->fixtures['bundle'],
             'bundle_id'  => $this->fixtures['bundle'],
             'name'       => 'PAKET STREET',
             'price'      => 1, // Harga manipulatif harus diabaikan
             'qty'        => 1,
-            'size'       => 'M',
+            'size'       => $bundleSize,
             'type'       => 'Bundle Item',
         ]]);
 
@@ -242,24 +243,30 @@ final class CheckoutAndStockTest extends StreetCultureTestCase
         $pesananId = (int) $json['pesanan_id'];
 
         $order = $this->db->table('pesanan')->where('id', $pesananId)->get()->getRowArray();
-        // Harga resmi komponen companion = 90.000
-        $this->assertSame(90000.0, (float) $order['total']);
+        // Pilihan 1: Produk Utama (130.000) + Companion (90.000) = 220.000
+        $this->assertSame(220000.0, (float) $order['total']);
 
-        // Stok companion berkurang 2 -> 1
+        // Stok Produk Utama (5 -> 4) DAN Companion (2 -> 1) keduanya berkurang
+        $main = $this->db->table('produk')->where('id', $this->fixtures['regular'])->get()->getRowArray();
         $comp = $this->db->table('produk')->where('id', $this->fixtures['companion'])->get()->getRowArray();
+        $this->assertSame(4, (int) $main['stok']);
         $this->assertSame(1, (int) $comp['stok']);
 
-        // bundle_components JSON tersimpan di pesanan_detail
+        // bundle_components JSON menyimpan Produk Utama + Companion, dan size panjang tidak terpotong
         $detail = $this->db->table('pesanan_detail')->where('pesanan_id', $pesananId)->get()->getRowArray();
+        $this->assertSame($bundleSize, $detail['size']);
+
         $components = json_decode((string) $detail['bundle_components'], true);
         $this->assertIsArray($components);
-        $this->assertSame($this->fixtures['companion'], (int) $components[0]['produk_id']);
-        $this->assertSame(1, (int) $components[0]['qty']);
+        $this->assertCount(2, $components);
+        $compIds = array_column($components, 'produk_id');
+        $this->assertContains($this->fixtures['regular'], $compIds);
+        $this->assertContains($this->fixtures['companion'], $compIds);
     }
 
     public function testCheckoutBundleRejectsOutOfStockComponentWithoutClientFallback(): void
     {
-        // Habiskan stok komponen bundle
+        // Kasus 1: Habiskan stok komponen pendamping bundle
         $this->db->table('produk')->where('id', $this->fixtures['companion'])->update(['stok' => 0]);
 
         $itemsJson = json_encode([[
@@ -289,6 +296,104 @@ final class CheckoutAndStockTest extends StreetCultureTestCase
 
         $result->assertStatus(400);
         $this->assertSame(0, $this->db->table('pesanan')->countAllResults());
+
+        // Kasus 2: Kembalikan stok pendamping, habiskan stok produk utama -> juga harus ditolak
+        $this->db->table('produk')->where('id', $this->fixtures['companion'])->update(['stok' => 2]);
+        $this->db->table('produk')->where('id', $this->fixtures['regular'])->update(['stok' => 0]);
+
+        $result2 = $this->postWithCsrf(
+            'dashboard/proses_pesanan',
+            [
+                'nama_penerima' => 'Budi Santoso',
+                'email'         => 'buyer1@test.local',
+                'phone'         => '081234567890',
+                'city'          => 'Bandung',
+                'address'       => 'Jl. Braga No. 10',
+                'items_json'    => $itemsJson,
+                'is_ajax'       => '1',
+            ],
+            $this->buyerSession(),
+            ['X-Requested-With' => 'XMLHttpRequest']
+        );
+
+        $result2->assertStatus(400);
+        $this->assertSame(0, $this->db->table('pesanan')->countAllResults());
+    }
+
+    public function testCheckoutMixedCartBundleAndSingleItemSucceeds(): void
+    {
+        $itemsJson = json_encode([
+            [
+                'product_id' => $this->fixtures['bundle'],
+                'bundle_id'  => $this->fixtures['bundle'],
+                'name'       => 'PAKET STREET',
+                'price'      => 1,
+                'qty'        => 1,
+                'size'       => 'Regular Tee (L), Street Cap (ALL SIZE)',
+                'type'       => 'Bundle Item',
+            ],
+            [
+                'product_id' => $this->fixtures['premium'],
+                'name'       => 'Premium Heavyweight Tee',
+                'price'      => 1,
+                'qty'        => 1,
+                'size'       => 'XL',
+                'type'       => 'Single Item',
+            ],
+        ]);
+
+        $result = $this->postWithCsrf(
+            'dashboard/proses_pesanan',
+            [
+                'nama_penerima' => 'Budi Santoso',
+                'email'         => 'buyer1@test.local',
+                'phone'         => '081234567890',
+                'city'          => 'Bandung',
+                'address'       => 'Jl. Braga No. 10',
+                'items_json'    => $itemsJson,
+                'is_ajax'       => '1',
+            ],
+            $this->buyerSession(),
+            ['X-Requested-With' => 'XMLHttpRequest']
+        );
+
+        $result->assertStatus(200);
+        $json      = json_decode((string) $result->getJSON(), true);
+        $pesananId = (int) $json['pesanan_id'];
+
+        $order = $this->db->table('pesanan')->where('id', $pesananId)->get()->getRowArray();
+        // Bundle (130.000 + 90.000) + Single Premium (160.000) = 380.000
+        $this->assertSame(380000.0, (float) $order['total']);
+
+        $this->assertSame(4, (int) $this->db->table('produk')->where('id', $this->fixtures['regular'])->get()->getRowArray()['stok']);
+        $this->assertSame(1, (int) $this->db->table('produk')->where('id', $this->fixtures['companion'])->get()->getRowArray()['stok']);
+        $this->assertSame(2, (int) $this->db->table('produk')->where('id', $this->fixtures['premium'])->get()->getRowArray()['stok']);
+    }
+
+    public function testBundleDetailAndBuyNowSyncPriceAndDisplaySelectedSizes(): void
+    {
+        // 1. Halaman detail bundle menampilkan harga gabungan (130.000 + 90.000 = 220.000)
+        $detailRes = $this->get('home/bundle_detail/' . $this->fixtures['bundle']);
+        $detailRes->assertStatus(200);
+        $detailRes->assertSee('220.000');
+
+        // 2. Klik BUY NOW (POST dashboard/checkout) menampilkan harga 220.000 & ukuran asli (bukan Accessories Only)
+        $checkoutRes = $this->postWithCsrf(
+            'dashboard/checkout',
+            [
+                'bundle_id' => $this->fixtures['bundle'],
+                'ukuran'    => [
+                    $this->fixtures['regular']   => 'XL',
+                    $this->fixtures['companion'] => 'ALL SIZE',
+                ],
+            ],
+            $this->buyerSession()
+        );
+        $checkoutRes->assertStatus(200);
+        $checkoutRes->assertSee('220.000');
+        $checkoutRes->assertSee('Regular Tee (XL), Street Cap (ALL SIZE)');
+        $checkoutRes->assertDontSee('Accessories Only');
+        $checkoutRes->assertDontSee('name="is_bundle"');
     }
 }
 

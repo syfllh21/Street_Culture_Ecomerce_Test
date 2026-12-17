@@ -210,7 +210,7 @@ CREATE TABLE IF NOT EXISTS `pesanan_detail` (
   `gambar` varchar(255) DEFAULT NULL,
   `harga` int(11) DEFAULT NULL,
   `qty` int(11) DEFAULT NULL,
-  `size` varchar(20) DEFAULT NULL,
+  `size` varchar(255) DEFAULT NULL,
   `bundle_components` text DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `pesanan_id` (`pesanan_id`),

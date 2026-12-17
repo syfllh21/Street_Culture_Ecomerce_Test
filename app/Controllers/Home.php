@@ -340,14 +340,13 @@ class Home extends BaseController
             'is_main'           => true
         ];
 
-        // 3. Ambil SELURUH item pelengkap paket bundle secara dinamis
+        // 3. Ambil SELURUH item pelengkap paket bundle secara dinamis (termasuk yang habis agar status stok transparan)
         $companionItems = $db->table('produk_bundle')
             ->select('produk_bundle.id as bundle_rel_id, produk_bundle.bundle_image, produk_bundle.keterangan_bundle, produk_bundle.bundle_product_id, produk.id as prod_id, produk.id as id_produk, produk.nama_produk, produk.harga, produk.gambar as gambar_asli, produk.sizes, produk.stok, kategori.nama_kategori, kategori.nama_kategori as kategori')
             ->join('produk', 'produk.id = produk_bundle.bundle_product_id')
             ->join('kategori', 'kategori.id = produk.id_kategori', 'left')
             ->where('produk_bundle.main_product_id', $mainProductId)
             ->where('produk_bundle.bundle_product_id !=', $mainProductId)
-            ->where('produk.stok >', 0)
             ->get()->getResultArray();
 
         foreach ($companionItems as &$cItem) {
@@ -369,10 +368,11 @@ class Home extends BaseController
         // Gabungkan Produk Utama + Item Pelengkap agar seluruh anggota bundle ter-loop lengkap
         $bundleItems = array_merge([$mainItem], $companionItems);
 
-        // 4. Kalkulasi harga masing-masing item dan kumpulkan foto/slider dinamis
+        // 4. Kalkulasi harga masing-masing item, cek ketersediaan stok semua komponen, dan kumpulkan foto/slider dinamis
         $totalBundlePrice = 0;
         $totalBundleOriginal = 0;
         $hasDiscount = false;
+        $outOfStockItems = [];
         $slides = [];
 
         foreach ($bundleItems as $item) {
@@ -380,6 +380,9 @@ class Home extends BaseController
             $totalBundleOriginal += (int) $item['harga'];
             if (!empty($item['diskon']['is_diskon'])) {
                 $hasDiscount = true;
+            }
+            if ((int) ($item['stok'] ?? 0) <= 0) {
+                $outOfStockItems[] = $item['nama_produk'];
             }
 
             // Kumpulkan gambar preview
@@ -422,6 +425,8 @@ class Home extends BaseController
             'totalBundlePrice'    => $totalBundlePrice,
             'totalBundleOriginal' => $totalBundleOriginal,
             'hasDiscount'         => $hasDiscount,
+            'bundleAvailable'     => !empty($companionItems) && empty($outOfStockItems),
+            'outOfStockItems'     => $outOfStockItems,
             'slides'              => $slides
         ];
 

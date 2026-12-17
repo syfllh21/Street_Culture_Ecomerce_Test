@@ -121,6 +121,8 @@ abstract class StreetCultureTestCase extends CIUnitTestCase
     protected function ensureSchemaImported(): void
     {
         if ($this->db->tableExists('pesanan') && $this->db->tableExists('pesanan_detail') && $this->db->tableExists('upsell_log')) {
+            // Pastikan kolom size pada DB testing sudah varchar(255) mengikuti migration terbaru
+            $this->db->query('ALTER TABLE `pesanan_detail` MODIFY `size` VARCHAR(255) DEFAULT NULL');
             return;
         }
 

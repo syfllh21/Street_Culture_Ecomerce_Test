@@ -190,7 +190,7 @@
 
             <?php if (session()->getFlashdata('error')): ?>
                 <div class="alert alert-danger border-0 shadow-sm mb-4" style="border-radius: 12px;">
-                    <?= session()->getFlashdata('error') ?>
+                    <?= esc(session()->getFlashdata('error')) ?>
                 </div>
             <?php endif; ?>
 
@@ -200,19 +200,11 @@
 
                 <?php
                 $kodeUnik = 'SC-' . strtoupper(substr(md5(time()), 0, 5));
-                $firstItem = !empty($checkoutItems) ? $checkoutItems[0] : null;
-                $isBundleCheckout = ($firstItem && isset($firstItem['type']) && $firstItem['type'] == 'Bundle Item');
                 ?>
 
-                <input type="hidden" name="items_json" value='<?= json_encode($checkoutItems) ?>'>
-                <input type="hidden" name="total" value="<?= $totalHarga ?>">
-                <input type="hidden" name="kode_unik" value="<?= $kodeUnik ?>">
-
-                <?php if ($isBundleCheckout): ?>
-                    <input type="hidden" name="is_bundle" value="1">
-                    <input type="hidden" name="bundle_id" value="<?= $firstItem['product_id'] ?>">
-                    <input type="hidden" name="package_info" value="<?= $firstItem['size'] ?>">
-                <?php endif; ?>
+                <input type="hidden" name="items_json" value="<?= esc(json_encode($checkoutItems), 'attr') ?>">
+                <input type="hidden" name="total" value="<?= (int) $totalHarga ?>">
+                <input type="hidden" name="kode_unik" value="<?= esc($kodeUnik, 'attr') ?>">
 
                 <div class="form-section">
                     <label><i class="far fa-envelope me-2"></i>Contact Information</label>
@@ -286,12 +278,15 @@
                             $imgFileName = $imgRaw;
                         }
 
-                        $folderPath = $isItemBundle ? 'uploads/bundle/' : 'uploads/produk/';
+                        $imgClean = basename(trim((string) $imgFileName));
+                        $folderPath = ($isItemBundle && is_file(FCPATH . 'uploads/bundle/' . $imgClean))
+                            ? 'uploads/bundle/'
+                            : 'uploads/produk/';
                         ?>
 
                         <div class="d-flex align-items-start mb-4">
                             <div class="product-box-border">
-                                <img src="<?= base_url($folderPath . trim($imgFileName)) ?>" alt="Product" class="product-thumb"
+                                <img src="<?= base_url($folderPath . $imgClean) ?>" alt="Product" class="product-thumb"
                                     onerror="this.src='<?= base_url('uploads/produk/default.png') ?>'">
                             </div>
 
@@ -321,15 +316,9 @@
                                         </div>
                                     <?php endif; ?>
 
-                                    <?php if ($isItemBundle): ?>
-                                        <p style="margin-top: 5px;">Type:
-                                            <?= esc($item['size'] == 'full_pack' ? 'Full Pack' : 'Accessories Only') ?>
-                                        </p>
-                                    <?php else: ?>
-                                        <p style="margin-top: 5px;">Ukuran:
-                                            <?= esc(!empty($item['size']) ? $item['size'] : 'ALL SIZE') ?>
-                                        </p>
-                                    <?php endif; ?>
+                                    <p style="margin-top: 5px;">Ukuran:
+                                        <?= esc(!empty($item['size']) ? $item['size'] : 'ALL SIZE') ?>
+                                    </p>
                                     <p>Qty:
                                         <?= $item['qty'] ?? 1 ?>
                                     </p>
