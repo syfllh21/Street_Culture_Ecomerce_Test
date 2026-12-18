@@ -80,11 +80,10 @@ class PaymentCallbackController extends BaseController
         // 2. Temukan pesanan terkait di database berdasarkan midtrans_order_id resmi
         $pesanan = $this->pesananModel->where('midtrans_order_id', $orderId)->first();
 
-        if (!$pesanan && preg_match('/^SC-(\d+)-/i', $orderId, $matches)) {
-            $candidate = $this->pesananModel->find((int) $matches[1]);
-            if ($candidate && ($candidate['midtrans_order_id'] ?? '') === $orderId) {
-                $pesanan = $candidate;
-            }
+        // Pembayaran untuk order ID lama (sebelum token dibuat ulang): ID berformat SC-{pesanan}-{timestamp}.
+        // Aman karena signature sudah diverifikasi dan nominal dicocokkan dengan total pesanan di bawah.
+        if (!$pesanan && preg_match('/^SC-(\d+)-\d{9,}$/', $orderId, $matches)) {
+            $pesanan = $this->pesananModel->find((int) $matches[1]);
         }
 
         if (!$pesanan) {

@@ -89,7 +89,7 @@ final class CheckoutAndStockTest extends StreetCultureTestCase
             'name'       => 'Regular Tee',
             'price'      => 1, // Harga dimanipulasi klien -> harus diabaikan
             'qty'        => 2,
-            'size'       => 'M & L',
+            'size'       => 'l', // huruf kecil dinormalkan ke ukuran resmi produk
             'type'       => 'Single Item',
         ]]);
 
@@ -125,10 +125,10 @@ final class CheckoutAndStockTest extends StreetCultureTestCase
         $prod = $this->db->table('produk')->where('id', $this->fixtures['regular'])->get()->getRowArray();
         $this->assertSame(3, (int) $prod['stok']);
 
-        // pesanan_detail menyimpan produk_id dan size mentah (tanpa double-encode &amp;)
+        // pesanan_detail menyimpan produk_id dan ukuran resmi produk
         $detail = $this->db->table('pesanan_detail')->where('pesanan_id', $pesananId)->get()->getRowArray();
         $this->assertSame($this->fixtures['regular'], (int) $detail['produk_id']);
-        $this->assertSame('M & L', $detail['size']);
+        $this->assertSame('L', $detail['size']);
     }
 
     public function testCheckoutSingleItemAppliesActiveServerDiscount(): void

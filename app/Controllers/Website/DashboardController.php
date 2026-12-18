@@ -15,6 +15,10 @@ use App\Libraries\MidtransService;
 
 class DashboardController extends BaseController
 {
+    /** Batas jumlah per baris item dan pesanan pending yang boleh menahan stok sekaligus (F-03, N-03). */
+    private const MAX_QTY_PER_LINE      = 50;
+    private const MAX_PENDING_PER_USER  = 5;
+
     protected $userModel;
     protected $produkModel;
     protected $bundleModel;
@@ -51,7 +55,8 @@ class DashboardController extends BaseController
     {
         if ($redirect = $this->checkLogin())
             return $redirect;
-        return view('website/dashboard/index', ['title' => 'Dashboard']);
+        // Tidak ada view dashboard terpisah: arahkan ke halaman akun
+        return redirect()->to(base_url('dashboard/account'));
     }
 
     public function cart()
@@ -284,6 +289,16 @@ class DashboardController extends BaseController
                 ])->setStatusCode(400);
             }
             return redirect()->back()->with('error', 'Pilih ukuran terlebih dahulu.');
+        } else {
+            $resolvedSize = $this->resolveProductSize($product, $size);
+            if ($resolvedSize === null) {
+                $msg = $this->sizeErrorMessage($product);
+                if ($this->request->isAJAX()) {
+                    return $this->response->setJSON(['status' => 'error', 'message' => $msg])->setStatusCode(400);
+                }
+                return redirect()->back()->with('error', $msg);
+            }
+            $size = $resolvedSize;
         }
 
         $availableStok = (int) ($product['stok'] ?? 0);
@@ -297,7 +312,7 @@ class DashboardController extends BaseController
             return redirect()->back()->with('error', 'Maaf, stok produk sedang habis.');
         }
 
-        $qty = max(1, (int) ($this->request->getPost('qty') ?? 1));
+        $qty = min(self::MAX_QTY_PER_LINE, max(1, (int) ($this->request->getPost('qty') ?? 1)));
         $cart = session()->get('cart') ?? [];
 
         $existingProductQty = 0;
@@ -595,7 +610,15 @@ class DashboardController extends BaseController
         }
 
         if (!empty($newSize)) {
-            $cart[$index]['size'] = strtoupper($newSize);
+            $prodForSize = !empty($prodId) ? ($prod ?? null) : null;
+            $resolved    = $prodForSize ? $this->resolveProductSize($prodForSize, $newSize) : null;
+            if ($resolved === null) {
+                return $this->response->setJSON([
+                    'status'  => 'error',
+                    'message' => $prodForSize ? $this->sizeErrorMessage($prodForSize) : 'Produk tidak ditemukan.'
+                ])->setStatusCode(400);
+            }
+            $cart[$index]['size'] = $resolved;
             session()->set('cart', $cart);
         }
 
@@ -709,12 +732,18 @@ class DashboardController extends BaseController
                     $size = 'ALL SIZE';
                 } elseif (empty($size)) {
                     return redirect()->back()->with('error', 'Pilih ukuran terlebih dahulu.');
+                } else {
+                    $resolvedSize = $this->resolveProductSize($product, $size);
+                    if ($resolvedSize === null) {
+                        return redirect()->back()->with('error', $this->sizeErrorMessage($product));
+                    }
+                    $size = $resolvedSize;
                 }
                 $availableStok = (int) ($product['stok'] ?? 0);
                 if ($availableStok <= 0) {
                     return redirect()->back()->with('error', 'Maaf, stok produk sedang habis.');
                 }
-                $qty = max(1, (int) ($this->request->getVar('qty') ?? 1));
+                $qty = min(self::MAX_QTY_PER_LINE, max(1, (int) ($this->request->getVar('qty') ?? 1)));
                 if ($qty > $availableStok) {
                     return redirect()->back()->with('error', "Maaf, stok {$product['nama_produk']} hanya tersedia {$availableStok} pcs.");
                 }
@@ -773,6 +802,21 @@ class DashboardController extends BaseController
             return redirect()->back()->with('error', $message);
         };
 
+        $userId = (int) session()->get('user_id');
+
+        // Batasi frekuensi checkout & jumlah pesanan pending per akun: klik ganda / skrip tidak boleh menahan stok tanpa batas (F-03, N-03)
+        if (\Config\Services::throttler()->check('checkout_' . $userId, 6, 60) === false) {
+            return $errorResponse('Terlalu banyak percobaan checkout. Tunggu sebentar lalu coba lagi.', 429);
+        }
+
+        $pendingCount = $this->db->table('pesanan')
+            ->where('user_id', $userId)
+            ->where('status', 'pending')
+            ->countAllResults();
+        if ($pendingCount >= self::MAX_PENDING_PER_USER) {
+            return $errorResponse('Anda masih memiliki ' . $pendingCount . ' pesanan yang belum dibayar. Selesaikan atau tunggu hingga kedaluwarsa sebelum membuat pesanan baru.', 400);
+        }
+
         // 1. Validasi Kelengkapan Alur Pengiriman
         $namaPenerima = trim($this->request->getPost('nama_penerima') ?? '');
         $email = trim($this->request->getPost('email') ?? '');
@@ -782,6 +826,15 @@ class DashboardController extends BaseController
 
         if (empty($namaPenerima) || empty($phone) || empty($city) || empty($address)) {
             return $errorResponse('Lengkapi seluruh data penerima dan alamat pengiriman.', 400);
+        }
+        if (mb_strlen($namaPenerima) > 100 || mb_strlen($city) > 50 || mb_strlen($address) > 500) {
+            return $errorResponse('Nama maksimal 100 karakter, kota maksimal 50 karakter, dan alamat maksimal 500 karakter.', 400);
+        }
+        if (!preg_match('/^\+?[0-9][0-9\s\-]{7,18}$/', $phone)) {
+            return $errorResponse('Nomor telepon tidak valid. Gunakan 8-20 digit angka.', 400);
+        }
+        if ($email !== '' && (mb_strlen($email) > 100 || !filter_var($email, FILTER_VALIDATE_EMAIL))) {
+            return $errorResponse('Format email tidak valid.', 400);
         }
 
         // 2. Decode Item Checkout
@@ -800,7 +853,7 @@ class DashboardController extends BaseController
             if (!is_array($item)) {
                 return $errorResponse('Format item pesanan tidak valid.', 400);
             }
-            $qty = max(1, (int) ($item['qty'] ?? 1));
+            $qty = min(self::MAX_QTY_PER_LINE, max(1, (int) ($item['qty'] ?? 1)));
             $isBundle = isset($item['type']) && $item['type'] === 'Bundle Item';
 
             if ($isBundle) {
@@ -816,6 +869,7 @@ class DashboardController extends BaseController
                 $mainProdId = (int) ($bundleRow['main_product_id'] ?? 0);
                 $bRows = $this->db->table('produk_bundle')
                     ->select('bundle_product_id')
+                    ->distinct()
                     ->where('main_product_id', $mainProdId)
                     ->where('bundle_product_id !=', $mainProdId)
                     ->get()->getResultArray();
@@ -876,7 +930,7 @@ class DashboardController extends BaseController
         try {
             $placeholders = implode(',', array_fill(0, count($allProductIds), '?'));
             $lockedRows = $this->db->query(
-                "SELECT id, nama_produk, gambar, harga, stok FROM produk WHERE id IN ({$placeholders}) ORDER BY id ASC FOR UPDATE",
+                "SELECT id, nama_produk, gambar, harga, stok, sizes FROM produk WHERE id IN ({$placeholders}) ORDER BY id ASC FOR UPDATE",
                 $allProductIds
             )->getResultArray();
 
@@ -938,11 +992,12 @@ class DashboardController extends BaseController
 
                     $verifiedItems[] = [
                         'produk_id'         => null,
-                        'produk_name'       => substr($bundleTitle, 0, 255),
+                        'produk_name'       => mb_substr($bundleTitle, 0, 255),
                         'gambar'            => basename((string) $bundleImg),
                         'harga'             => $dynamicUnitPrice,
                         'qty'               => $qty,
-                        'size'              => substr(trim((string) ($item['size'] ?? 'M')), 0, 255) ?: 'M',
+                        'size'              => mb_substr(trim(strip_tags((string) ($item['size'] ?? 'M'))), 0, 255) ?: 'M',
+                        'item_id'           => 'BUNDLE-' . (int) ($bundleRow['id'] ?? 0),
                         'bundle_components' => json_encode($bundleComponents),
                     ];
                 } else {
@@ -953,6 +1008,13 @@ class DashboardController extends BaseController
                     }
 
                     $prod = $lockedProducts[$prodId];
+
+                    $resolvedSize = $this->resolveProductSize($prod, (string) ($item['size'] ?? ''));
+                    if ($resolvedSize === null) {
+                        $this->db->transRollback();
+                        return $errorResponse($this->sizeErrorMessage($prod), 400);
+                    }
+
                     $requiredStock[$prodId] = ($requiredStock[$prodId] ?? 0) + $qty;
 
                     if ($requiredStock[$prodId] > (int) $prod['stok']) {
@@ -971,7 +1033,8 @@ class DashboardController extends BaseController
                         'gambar'            => basename((string) $prod['gambar']),
                         'harga'             => $unitPrice,
                         'qty'               => $qty,
-                        'size'              => substr(trim((string) ($item['size'] ?? '')), 0, 20) ?: 'ALL SIZE',
+                        'size'              => $resolvedSize,
+                        'item_id'           => 'P' . (int) $prod['id'],
                         'bundle_components' => null,
                     ];
                 }
@@ -1003,7 +1066,7 @@ class DashboardController extends BaseController
                 'alamat_lengkap'     => $address,
                 'kota'               => $city,
                 'nomor_resi'         => '-',
-                'catatan_pembayaran' => $this->request->getPost('kode_unik') ?? ''
+                'catatan_pembayaran' => ''
             ]);
 
             $pesananId = $this->pesananModel->getInsertID();
@@ -1033,8 +1096,20 @@ class DashboardController extends BaseController
             return $errorResponse('Gagal memproses pesanan. Silakan coba lagi.', 500);
         }
 
-        // 5. Bersihkan Sesi Checkout
-        session()->remove('cart');
+        // 5. Bersihkan Sesi Checkout: hanya baris keranjang yang benar-benar dipesan (mis. "Beli Sekarang" tidak boleh menghapus isi keranjang lain)
+        $orderedKeys = [];
+        foreach ($rawItems as $ri) {
+            $orderedKeys[$this->cartLineKey($ri)] = true;
+        }
+        $remainingCart = array_values(array_filter(
+            session()->get('cart') ?? [],
+            fn ($line) => !isset($orderedKeys[$this->cartLineKey($line)])
+        ));
+        if ($remainingCart === []) {
+            session()->remove('cart');
+        } else {
+            session()->set('cart', $remainingCart);
+        }
         session()->remove('checkout_items');
         session()->remove('total_harga');
 
@@ -1045,10 +1120,10 @@ class DashboardController extends BaseController
         $itemDetails = [];
         foreach ($verifiedItems as $vi) {
             $itemDetails[] = [
-                'id'       => substr((string) ($vi['produk_name'] ?? 'Item'), 0, 50),
+                'id'       => (string) ($vi['item_id'] ?? 'ITEM'),
                 'price'    => (int) $vi['harga'],
                 'quantity' => (int) $vi['qty'],
-                'name'     => substr((string) ($vi['produk_name'] ?? 'Item'), 0, 50),
+                'name'     => mb_substr((string) ($vi['produk_name'] ?? 'Item'), 0, 50),
             ];
         }
 
@@ -1070,6 +1145,7 @@ class DashboardController extends BaseController
             ],
             'item_details'     => $itemDetails,
             'customer_details' => $customerDetails,
+            'expiry'           => $this->snapExpiry(),
             'callbacks'        => [
                 'finish'   => base_url('payment/finish'),
                 'unfinish' => base_url('dashboard/riwayat?status=pending'),
@@ -1112,28 +1188,64 @@ class DashboardController extends BaseController
 
         $userId = session()->get('user_id');
 
-        // T10-01: Query seluruh pesanan milik user secara urut tanggal terbaru
+        // T10-01: pesanan milik user, terbaru lebih dulu (dibatasi agar halaman tetap ringan)
         $orders = $this->db->table('pesanan')
             ->where('user_id', $userId)
             ->orderBy('id', 'DESC')
+            ->limit(100)
             ->get()->getResultArray();
 
-        // Ambil ulasan yang sudah pernah dibuat oleh user ini
+        // Ulasan yang sudah pernah dibuat oleh user ini
         $reviewedKeys = [];
         $existing = $this->ulasanModel->where('user_id', $userId)->findAll();
         foreach ($existing as $ex) {
             $reviewedKeys[$ex['pesanan_id'] . '_' . $ex['produk_id']] = true;
         }
 
+        // Seluruh rincian barang dalam SATU query (bukan satu query per pesanan)
+        $itemsByOrder = [];
+        $orderIds     = array_column($orders, 'id');
+        if ($orderIds !== []) {
+            $allItems = $this->db->table('pesanan_detail')
+                ->whereIn('pesanan_id', $orderIds)
+                ->orderBy('id', 'ASC')
+                ->get()->getResultArray();
+
+            // Data lama tanpa produk_id dicocokkan lewat nama produk (satu query untuk semua)
+            $legacyNames = [];
+            foreach ($allItems as $it) {
+                if (empty($it['produk_id']) && empty($it['bundle_components'])) {
+                    $legacyNames[] = trim((string) preg_replace('/^\[UPGRADE[^\]]*\]\s*/i', '', (string) ($it['produk_name'] ?? '')));
+                }
+            }
+            $nameToId = [];
+            if ($legacyNames !== []) {
+                foreach ($this->db->table('produk')->select('id, nama_produk')->whereIn('nama_produk', array_values(array_unique($legacyNames)))->get()->getResultArray() as $pr) {
+                    $nameToId[$pr['nama_produk']] = (int) $pr['id'];
+                }
+            }
+
+            foreach ($allItems as $it) {
+                $reviewId = (int) ($it['produk_id'] ?? 0);
+
+                if ($reviewId === 0 && !empty($it['bundle_components'])) {
+                    // Item bundle diulas lewat produk utama (komponen pertama)
+                    $components = json_decode((string) $it['bundle_components'], true);
+                    $reviewId   = (int) ($components[0]['produk_id'] ?? 0);
+                } elseif ($reviewId === 0) {
+                    $clean    = trim((string) preg_replace('/^\[UPGRADE[^\]]*\]\s*/i', '', (string) ($it['produk_name'] ?? '')));
+                    $reviewId = $nameToId[$clean] ?? 0;
+                }
+
+                $it['produk_id']                       = $reviewId;
+                $itemsByOrder[(int) $it['pesanan_id']][] = $it;
+            }
+        }
+
         $dataRiwayat = [];
         $readyForReview = [];
         foreach ($orders as $order) {
-            // Ambil seluruh rincian barang per pesanan dan cocokkan produk_id
-            $items = $this->db->table('pesanan_detail pd')
-                ->select('pd.*, COALESCE(pr.id, 0) as produk_id')
-                ->join('produk pr', 'pr.nama_produk = pd.produk_name OR pr.nama_produk = REPLACE(pd.produk_name, "[UPGRADE PREMIUM] ", "")', 'left')
-                ->where('pd.pesanan_id', $order['id'])
-                ->get()->getResultArray();
+            $items = $itemsByOrder[(int) $order['id']] ?? [];
 
             $unreviewedItems = [];
             foreach ($items as &$it) {
@@ -1189,6 +1301,7 @@ class DashboardController extends BaseController
             ->join('pesanan_detail pd', 'pd.pesanan_id = p.id')
             ->where('p.user_id', session()->get('user_id'))
             ->orderBy('p.id', 'DESC')
+            ->limit(300)
             ->get()->getResultArray();
 
         return view('website/lacak_pesanan', [
@@ -1243,8 +1356,9 @@ class DashboardController extends BaseController
         }
 
         $status = strtolower($pesanan['status'] ?? 'pending');
-        if (!in_array($status, ['dikirim', 'proses', 'lunas'])) {
-            return redirect()->to(base_url('dashboard/riwayat'))->with('error', 'Pesanan ini tidak dalam status yang dapat diselesaikan.');
+        // Pelanggan hanya boleh menyatakan "diterima" setelah barang dikirim
+        if ($status !== 'dikirim') {
+            return redirect()->to(base_url('dashboard/riwayat'))->with('error', 'Pesanan hanya dapat diselesaikan setelah berstatus Dikirim.');
         }
 
         $this->pesananModel->update($id, [
@@ -1268,6 +1382,89 @@ class DashboardController extends BaseController
             return basename((string) ($decoded[0] ?? $default));
         }
         return basename((string) $rawImg);
+    }
+
+    /**
+     * Kunci identitas satu baris keranjang / item checkout (bundle per bundle_id, produk per id + ukuran).
+     *
+     * @param mixed $line
+     */
+    private function cartLineKey($line): string
+    {
+        if (!is_array($line)) {
+            return '?';
+        }
+
+        if (($line['type'] ?? '') === 'Bundle Item') {
+            return 'B' . (int) ($line['bundle_id'] ?? $line['product_id'] ?? 0);
+        }
+
+        return 'P' . (int) ($line['product_id'] ?? 0) . '|' . strtoupper(trim((string) ($line['size'] ?? '')));
+    }
+
+    /**
+     * Susun ulang item_details Midtrans dari rincian pesanan agar selisihnya cocok dengan gross_amount.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function rebuildItemDetails(int $pesananId, int $total): array
+    {
+        $details = $this->db->table('pesanan_detail')->where('pesanan_id', $pesananId)->get()->getResultArray();
+
+        $items = [];
+        $sum   = 0;
+        foreach ($details as $d) {
+            $price = (int) ($d['harga'] ?? 0);
+            $qty   = max(1, (int) ($d['qty'] ?? 1));
+            $sum  += $price * $qty;
+            $items[] = [
+                'id'       => !empty($d['produk_id']) ? 'P' . (int) $d['produk_id'] : 'D' . (int) $d['id'],
+                'price'    => $price,
+                'quantity' => $qty,
+                'name'     => mb_substr((string) ($d['produk_name'] ?? 'Item'), 0, 50),
+            ];
+        }
+
+        // Midtrans menolak bila jumlah item_details berbeda dari gross_amount
+        return ($items !== [] && $sum === $total) ? $items : [];
+    }
+
+    /**
+     * Masa berlaku tagihan Snap: sama dengan batas kedaluwarsa pesanan pending (command orders:expire).
+     *
+     * @return array{unit: string, duration: int}
+     */
+    private function snapExpiry(): array
+    {
+        return ['unit' => 'hours', 'duration' => PesananModel::PENDING_EXPIRY_HOURS];
+    }
+
+    /**
+     * Cocokkan ukuran yang dikirim klien dengan daftar ukuran produk (kolom `sizes`, dipisah koma).
+     * Produk tanpa daftar ukuran / ALL SIZE selalu bernilai 'ALL SIZE'. Mengembalikan null bila ukuran tidak tersedia.
+     */
+    private function resolveProductSize(array $product, string $requested): ?string
+    {
+        $allowed = array_values(array_filter(array_map(
+            static fn ($s) => strtoupper(trim($s)),
+            explode(',', (string) ($product['sizes'] ?? ''))
+        ), static fn ($s) => $s !== ''));
+
+        if ($allowed === [] || $allowed === ['ALL SIZE']) {
+            return 'ALL SIZE';
+        }
+
+        $requested = strtoupper(trim($requested));
+
+        return in_array($requested, $allowed, true) ? $requested : null;
+    }
+
+    /**
+     * Sinkronkan ukuran di keranjang (addToCart) dan checkout.
+     */
+    private function sizeErrorMessage(array $product): string
+    {
+        return 'Ukuran tidak tersedia untuk ' . $product['nama_produk'] . '. Pilih salah satu: ' . trim((string) ($product['sizes'] ?? '')) . '.';
     }
 
     public function account()
@@ -1412,7 +1609,16 @@ class DashboardController extends BaseController
             return redirect()->back()->with('error', 'Ulasan hanya dapat diberikan untuk pesanan yang telah selesai diterima.');
         }
 
-        // 4. Cegah spam / duplikasi ulasan untuk pesanan & produk yang sama
+        // 4. Produk yang diulas harus benar-benar bagian dari pesanan ini (langsung atau komponen bundle)
+        if ($produkId <= 0 || !$this->orderContainsProduct($pesananId, $produkId)) {
+            return redirect()->back()->with('error', 'Produk tidak ada dalam pesanan ini.');
+        }
+
+        if (mb_strlen($komentar) > 1000) {
+            return redirect()->back()->with('error', 'Komentar maksimal 1000 karakter.');
+        }
+
+        // 5. Cegah spam / duplikasi ulasan untuk pesanan & produk yang sama
         $existing = $this->ulasanModel
             ->where('pesanan_id', $pesananId)
             ->where('produk_id', $produkId)
@@ -1424,22 +1630,57 @@ class DashboardController extends BaseController
                 ->with('error', 'Anda sudah pernah memberikan ulasan untuk produk ini pada pesanan terkait.');
         }
 
-        // 5. Simpan Ulasan ke Database
+        // 6. Simpan Ulasan ke Database (unique key uk_ulasan_per_pesanan menolak klik ganda yang lolos pengecekan di atas)
         try {
             $this->ulasanModel->insert([
                 'pesanan_id' => $pesananId,
                 'produk_id'  => $produkId,
                 'user_id'    => $userId,
                 'rating'     => $rating,
-                'komentar'   => $komentar ?: 'Produk sangat memuaskan dan berkualitas.',
+                'komentar'   => $komentar,
                 'created_at' => date('Y-m-d H:i:s')
             ]);
 
             return redirect()->to(base_url('dashboard/riwayat#tab=ulasan'))
                 ->with('success', 'Terima kasih! Ulasan Anda telah berhasil dikirim.');
-        } catch (\Exception $e) {
-            return redirect()->back()->with('error', safe_error_message($e));
+        } catch (\Throwable $e) {
+            log_message('error', 'Gagal menyimpan ulasan: ' . $e->getMessage());
+
+            return redirect()->back()->with('error', 'Ulasan tidak dapat disimpan. Mungkin Anda sudah mengulas produk ini.');
         }
+    }
+
+    /**
+     * Apakah produk termasuk dalam pesanan (baris langsung, komponen bundle, atau data lama yang dicocokkan lewat nama)?
+     */
+    private function orderContainsProduct(int $pesananId, int $produkId): bool
+    {
+        $rows = $this->db->table('pesanan_detail')->where('pesanan_id', $pesananId)->get()->getResultArray();
+
+        foreach ($rows as $row) {
+            if ((int) ($row['produk_id'] ?? 0) === $produkId) {
+                return true;
+            }
+
+            if (!empty($row['bundle_components'])) {
+                foreach ((array) json_decode((string) $row['bundle_components'], true) as $comp) {
+                    if ((int) ($comp['produk_id'] ?? 0) === $produkId) {
+                        return true;
+                    }
+                }
+                continue;
+            }
+
+            if (empty($row['produk_id'])) {
+                $clean = trim((string) preg_replace('/^\[UPGRADE[^\]]*\]\s*/i', '', (string) ($row['produk_name'] ?? '')));
+                $prod  = $clean !== '' ? $this->db->table('produk')->select('id')->where('nama_produk', $clean)->get()->getRowArray() : null;
+                if ($prod && (int) $prod['id'] === $produkId) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     public function orderSuccess($id)
@@ -1777,12 +2018,13 @@ class DashboardController extends BaseController
             return false;
         }
 
-        $updatedTime = !empty($pesanan['updated_at'])
-            ? strtotime((string) $pesanan['updated_at'])
-            : strtotime((string) ($pesanan['tanggal'] ?? 'now'));
+        // Umur token = waktu pembuatan order ID Midtrans (SC-{id}-{timestamp}); updated_at ikut berubah saat sinkronisasi admin
+        $createdTime = preg_match('/^SC-\d+-(\d{9,})$/', (string) $pesanan['midtrans_order_id'], $m)
+            ? (int) $m[1]
+            : (!empty($pesanan['updated_at']) ? strtotime((string) $pesanan['updated_at']) : strtotime((string) ($pesanan['tanggal'] ?? 'now')));
 
-        // Snap Token Midtrans berlaku 24 jam
-        if ((time() - $updatedTime) > 86400) {
+        // Tagihan Snap kedaluwarsa sesuai PENDING_EXPIRY_HOURS
+        if ((time() - $createdTime) > PesananModel::PENDING_EXPIRY_HOURS * 3600) {
             return false;
         }
 
@@ -1886,6 +2128,7 @@ class DashboardController extends BaseController
                 'email'      => $pesanan['email_pelanggan'] ?: (session()->get('email') ?? 'customer@streetculture.test'),
                 'phone'      => $pesanan['nomor_telepon'],
             ],
+            'expiry'           => $this->snapExpiry(),
             'callbacks' => [
                 'finish'   => base_url('payment/finish'),
                 'unfinish' => base_url('dashboard/riwayat?status=pending'),
@@ -1893,8 +2136,20 @@ class DashboardController extends BaseController
             ],
         ];
 
+        $itemDetails = $this->rebuildItemDetails((int) $pesanan['id'], (int) $pesanan['total']);
+        if ($itemDetails !== []) {
+            $params['item_details'] = $itemDetails;
+        }
+
         try {
-            $snapToken = (new MidtransService())->getSnapToken($params);
+            $midtrans  = new MidtransService();
+            $snapToken = $midtrans->getSnapToken($params);
+
+            // Tutup tagihan lama agar tidak ada dua tagihan aktif untuk satu pesanan (pembayaran ke ID lama)
+            if (!empty($pesanan['midtrans_order_id'])) {
+                $midtrans->cancel((string) $pesanan['midtrans_order_id']);
+            }
+
             $this->pesananModel->update($id, [
                 'midtrans_order_id'   => $midtransOrderId,
                 'midtrans_snap_token' => $snapToken,

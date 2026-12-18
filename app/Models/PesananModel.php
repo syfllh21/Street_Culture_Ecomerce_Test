@@ -12,6 +12,9 @@ class PesananModel extends Model
     /** Status yang dihitung sebagai omzet di semua laporan (dashboard admin, laporan admin, owner). */
     public const REVENUE_STATUSES = ['lunas', 'proses', 'dikirim', 'selesai'];
 
+    /** Pesanan pending lebih lama dari ini dibatalkan otomatis (orders:expire) dan tagihan Snap ikut kedaluwarsa. */
+    public const PENDING_EXPIRY_HOURS = 24;
+
     /** Label penanda `payment_flag` yang perlu ditinjau admin. */
     public const FLAG_PAID_AFTER_CANCEL = 'paid_after_cancel';
     public const FLAG_REFUND            = 'refund';
