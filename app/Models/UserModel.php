@@ -11,6 +11,7 @@ class UserModel extends Model
     protected $useAutoIncrement = true;
 
     protected $returnType = 'array';
+    protected $useTimestamps = true;
     protected $allowedFields = [
         'name',
         'email',

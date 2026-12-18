@@ -240,6 +240,9 @@ class AuthController extends BaseController
         $rawToken  = bin2hex(random_bytes(32));
         $tokenHash = hash('sha256', $rawToken);
 
+        // Bersihkan token yang sudah kedaluwarsa lebih dari sehari agar tabel tidak membengkak
+        $db->table('password_resets')->where('expires_at <', date('Y-m-d H:i:s', time() - 86400))->delete();
+
         // Hanguskan token lama milik email yang sama agar hanya token terbaru yang berlaku
         $db->table('password_resets')
             ->where('email', $user['email'])
