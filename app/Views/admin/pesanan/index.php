@@ -6,11 +6,6 @@
         <h5 class="fw-bold mb-1 text-dark">Manajemen Pesanan & Pengiriman</h5>
         <p class="text-secondary small mb-0">Kelola status pemenuhan order, sinkronisasi gateway pembayaran, dan nomor resi pengiriman J&T Express.</p>
     </div>
-    <div class="d-flex align-items-center gap-2">
-        <button type="button" class="btn btn-dark btn-sm fw-bold shadow-sm" id="btnTambah">
-            <i class="bi bi-plus-circle me-1"></i> Tambah Pesanan
-        </button>
-    </div>
 </div>
 
 <!-- Filter Bar Status Pesanan -->
@@ -91,6 +86,9 @@
                                         <td>: <span id="txt_total_view" class="fw-bold font-monospace text-dark"></span></td>
                                     </tr>
                                     <tr>
+                                        <td colspan="2"><div id="txt_payment_flag" class="alert alert-danger py-1 px-2 small mb-1 d-none"></div></td>
+                                    </tr>
+                                    <tr>
                                         <td class="text-secondary">Midtrans ID</td>
                                         <td>: <span id="txt_midtrans_order_id" class="font-monospace small text-secondary">-</span></td>
                                     </tr>
@@ -150,20 +148,6 @@
                         </div>
 
                         <hr class="border-secondary my-3">
-                    </div>
-
-                    <!-- Input Tambah Manual Pesanan -->
-                    <div id="sectionTambah">
-                        <div class="row g-3 mb-3">
-                            <div class="col-md-6">
-                                <label class="form-label small fw-bold text-uppercase text-dark">Tanggal Transaksi <span class="text-danger">*</span></label>
-                                <input type="date" name="tanggal" id="tanggal" class="form-control border text-dark">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-bold text-uppercase text-dark">Total Pembayaran (Rp) <span class="text-danger">*</span></label>
-                                <input type="number" name="total" id="total" class="form-control border text-dark" placeholder="Contoh: 165000">
-                            </div>
-                        </div>
                     </div>
 
                     <!-- Status Pemenuhan Pesanan (Sekuensial) -->
@@ -261,22 +245,6 @@
             $('#filterStatusLabel').text(label);
         });
 
-        // FUNGSI BUKA MODAL TAMBAH
-        $('#btnTambah').click(function () {
-            $('#formPesanan')[0].reset();
-            $('#idPesanan').val('');
-            $('#judulModal').text('Tambah Pesanan Baru');
-            $('#errorBox').addClass('d-none').html('');
-            $('#status').val('pending');
-            $('#nomor_resi').val('');
-
-            $('#sectionTambah').show();
-            $('#sectionDetail').hide();
-            $('#btnSimpan').text('Simpan Pesanan');
-
-            modalPesanan.show();
-        });
-
         // DETAIL & UPDATE RESI
         $('#tablePesanan').on('click', '.btnDetail', function () {
             let id = $(this).data('id');
@@ -291,6 +259,7 @@
                 $('#txt_tanggal_view').text(res.tanggal);
                 $('#txt_total_view').text(res.total_pembayaran);
                 $('#txt_midtrans_order_id').text(res.midtrans_order_id || '-');
+                $('#txt_payment_flag').text(res.payment_flag || '').toggleClass('d-none', !res.payment_flag);
 
                 // Render Kontak & Alamat Pengiriman
                 $('#txt_nomor_telepon').text(res.nomor_telepon || '-');
@@ -319,7 +288,7 @@
                         itemsHtml += `
                             <tr>
                                 <td width="50">
-                                    <img src="<?= base_url('uploads/produk/') ?>${encodeURIComponent(imgFile)}" onerror="this.src='<?= base_url('assets/img/default-product.png') ?>'" style="width: 32px; height: 32px; object-fit: cover;" class="rounded border">
+                                    <img src="<?= base_url('uploads/produk/') ?>${encodeURIComponent(imgFile)}" onerror="this.src='<?= base_url('assets/img/default.jpg') ?>'" style="width: 32px; height: 32px; object-fit: cover;" class="rounded border">
                                 </td>
                                 <td>
                                     <div class="fw-bold">${escapeHtml(it.produk_name)}</div>
@@ -334,7 +303,6 @@
                 }
                 $('#listItemsBody').html(itemsHtml);
 
-                $('#sectionTambah').hide();
                 $('#sectionDetail').show();
                 $('#btnSimpan').text('Simpan Perubahan Pesanan');
 
@@ -460,7 +428,7 @@
             let id = btn.data('id');
             if (!id) return;
 
-            if (confirm('Hapus data pesanan ini? Seluruh detail produk dan riwayat transaksi terkait akan ikut terhapus.')) {
+            if (confirm('Hapus pesanan ini? Hanya pesanan yang belum dibayar atau sudah dibatalkan yang bisa dihapus. Stok pesanan pending dikembalikan.')) {
                 btn.prop('disabled', true);
                 $.ajax({
                     url: "<?= base_url('admin/pesanan/delete') ?>",

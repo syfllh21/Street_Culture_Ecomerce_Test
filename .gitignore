@@ -142,3 +142,8 @@ public/uploads/*/*
 
 # Salinan proyek versi lama (sebelum perbaikan keamanan) - jangan ikut ter-deploy
 /Street_Culture_Ecomerce/
+
+#-------------------------
+# Local Issues (jangan di-push)
+#-------------------------
+/issues/

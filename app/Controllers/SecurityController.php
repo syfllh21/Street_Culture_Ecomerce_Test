@@ -59,7 +59,7 @@ class SecurityController extends BaseController
             'totpEnabled'   => $totpEnabled,
             'pendingSecret' => $pendingSecret,
             'otpAuthUri'    => $otpAuthUri,
-            'enforced'      => (bool) env('security.enforceAdmin2FA', false),
+            'enforced'      => TotpService::enforcedForAdmins(),
         ]);
     }
 
@@ -75,6 +75,11 @@ class SecurityController extends BaseController
                 ->with('error', 'Sesi penyiapan 2FA tidak ditemukan. Silakan muat ulang halaman.');
         }
 
+        if (\Config\Services::throttler()->check('security_2fa_enable_' . $userId, 10, 300) === false) {
+            return redirect()->to($ctx['prefix'] . '/security/2fa')
+                ->with('error', 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.');
+        }
+
         $totp = new TotpService();
         if (!$totp->verifyCode($pendingSecret, $code)) {
             return redirect()->to($ctx['prefix'] . '/security/2fa')
@@ -83,7 +88,7 @@ class SecurityController extends BaseController
 
         $userModel = new UserModel();
         $userModel->update($userId, [
-            'totp_secret'  => $pendingSecret,
+            'totp_secret'  => $totp->protect($pendingSecret),
             'totp_enabled' => 1,
             'updated_at'   => date('Y-m-d H:i:s'),
         ]);
@@ -100,9 +105,14 @@ class SecurityController extends BaseController
         $ctx    = $this->resolveContext();
         $userId = (int) session()->get('user_id');
 
-        if ((bool) env('security.enforceAdmin2FA', false)) {
+        if (TotpService::enforcedForAdmins()) {
             return redirect()->to($ctx['prefix'] . '/security/2fa')
                 ->with('error', 'Kebijakan sistem mewajibkan 2FA aktif untuk akun Admin/Owner.');
+        }
+
+        if (\Config\Services::throttler()->check('security_2fa_disable_' . $userId, 5, 300) === false) {
+            return redirect()->to($ctx['prefix'] . '/security/2fa')
+                ->with('error', 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.');
         }
 
         $userModel = new UserModel();
@@ -120,7 +130,7 @@ class SecurityController extends BaseController
         }
 
         $totp = new TotpService();
-        if (!$totp->verifyCode((string) $user['totp_secret'], $code)) {
+        if (!$totp->verifyCode($totp->reveal((string) $user['totp_secret']), $code)) {
             return redirect()->to($ctx['prefix'] . '/security/2fa')
                 ->with('error', 'Kode 6 digit tidak valid.');
         }

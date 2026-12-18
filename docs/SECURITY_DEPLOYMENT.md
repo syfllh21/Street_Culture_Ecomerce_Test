@@ -85,15 +85,39 @@ Catatan otomatis saat `CI_ENVIRONMENT = production`:
 Skema SQL bersih tidak lagi memuat akun demo berpassword lemah (`admin@gmail.com`, dll.).
 
 ```bash
-# Jalankan migrasi skema
+# 1) Database kosong: impor skema dasar dulu (migrasi hanya MENAMBAH kolom/index di atas tabel yang sudah ada)
+mysql -u USER -p NAMA_DB < Database/street_culture.sql
+
+# 2) Database lama (sudah berisi data): jalankan migrasi untuk kolom/index baru
 php spark migrate
 
 # Buat akun Owner/Admin dengan password acak kuat (atau interaktif)
 php spark app:create-admin --role=owner --email=owner@domain-anda.com --name="Owner Street Culture"
 
+# Perangkat autentikator 2FA hilang? Reset 2FA akun (tidak ada kode pemulihan)
+php spark app:reset-2fa email@domain-anda.com
+
 # (Khusus environment demo/dev) Pulihkan gambar demo katalog
 php spark app:restore-demo-assets
 ```
+
+---
+
+## 4b. Kunci Enkripsi, Reverse Proxy, dan Pesanan Kedaluwarsa
+
+1. **Kunci enkripsi** (secret 2FA TOTP disimpan terenkripsi). Jalankan sekali, simpan di `.env`, dan jangan diubah/hilangkan (kehilangan kunci berarti semua 2FA harus direset):
+   ```bash
+   php spark key:generate
+   ```
+2. **Reverse proxy / Cloudflare / hosting bersama:** isi `Config\App::$proxyIPs` dengan IP proxy tepercaya. Tanpa ini semua pengunjung terlihat sebagai satu IP sehingga pembatasan login per IP bisa mengunci seluruh pengguna.
+3. **Pesanan kedaluwarsa:** pesanan `pending` yang tidak dibayar dalam 24 jam dibatalkan dan stoknya dikembalikan oleh command berikut. Jadwalkan lewat cron:
+   ```cron
+   */15 * * * * cd /var/www/street-culture && php spark orders:expire >> writable/logs/expire.log 2>&1
+   ```
+   Cek dulu tanpa mengubah data: `php spark orders:expire --dry-run`.
+4. **Pembayaran yang perlu ditinjau:** pesanan dengan penanda merah di menu Pesanan admin (dana masuk ke pesanan yang sudah dibatalkan, refund, chargeback) harus ditangani lewat Dashboard Midtrans; sistem sengaja tidak menghidupkan kembali pesanan batal.
+5. **Zona waktu aplikasi** kini `Asia/Jakarta`. Data lama yang tersimpan dalam UTC akan tampak bergeser 7 jam.
+6. **CI:** `.github/workflows/tests.yml` menjalankan PHPUnit di MySQL 8.4 pada setiap push/PR. Secara lokal gunakan `vendor/bin/phpunit --no-coverage` (tanpa driver coverage, PHPUnit mengembalikan exit code 1 karena `failOnWarning`).
 
 ---
 

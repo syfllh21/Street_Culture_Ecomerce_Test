@@ -29,65 +29,6 @@ class ProdukUpsellModel extends Model
     protected $updatedField = 'updated_at';
 
     /**
-     * Mengambil daftar konfigurasi upselling lengkap dengan detail produk asal dan produk tujuan.
-     */
-    public function getWithProductDetails()
-    {
-        return $this->select('
-                produk_upsell.*,
-                pa.nama_produk as nama_produk_asal,
-                pa.gambar as gambar_asal,
-                pa.harga as harga_asal,
-                pa.bahan as bahan_asal,
-                pa.tingkatan as tingkatan_asal_db,
-                ka.nama_kategori as kategori_asal,
-                pt.nama_produk as nama_produk_tujuan,
-                pt.gambar as gambar_tujuan,
-                pt.harga as harga_tujuan,
-                pt.bahan as bahan_tujuan,
-                pt.tingkatan as tingkatan_tujuan_db,
-                pt.stok as stok_tujuan,
-                kt.nama_kategori as kategori_tujuan
-            ')
-            ->join('produk pa', 'pa.id = produk_upsell.produk_id_asal', 'inner')
-            ->join('kategori ka', 'ka.id = pa.id_kategori', 'left')
-            ->join('produk pt', 'pt.id = produk_upsell.produk_id_tujuan', 'inner')
-            ->join('kategori kt', 'kt.id = pt.id_kategori', 'left')
-            ->orderBy('produk_upsell.id', 'DESC')
-            ->findAll();
-    }
-
-    /**
-     * Mencari tawaran upselling aktif untuk suatu produk asal, dengan memastikan stok produk target > 0.
-     */
-    public function findActiveUpsellForProduct(int $produkIdAsal)
-    {
-        return $this->select('
-                produk_upsell.*,
-                pa.nama_produk as nama_produk_asal,
-                pa.gambar as gambar_asal,
-                pa.harga as harga_asal,
-                pa.bahan as bahan_asal,
-                pa.tingkatan as tingkatan_asal_db,
-                pa.id_kategori as id_kategori_asal,
-                pt.id as target_id,
-                pt.nama_produk as nama_produk_tujuan,
-                pt.gambar as gambar_tujuan,
-                pt.harga as harga_tujuan,
-                pt.bahan as bahan_tujuan,
-                pt.tingkatan as tingkatan_tujuan_db,
-                pt.stok as stok_tujuan,
-                pt.id_kategori as id_kategori_tujuan
-            ')
-            ->join('produk pa', 'pa.id = produk_upsell.produk_id_asal', 'inner')
-            ->join('produk pt', 'pt.id = produk_upsell.produk_id_tujuan', 'inner')
-            ->where('produk_upsell.produk_id_asal', $produkIdAsal)
-            ->where('produk_upsell.is_active', 1)
-            ->where('pt.stok >', 0)
-            ->first();
-    }
-
-    /**
      * Mengambil rekomendasi upselling dinamis & personal untuk seorang pelanggan:
      * 1. Prioritas Utama: Cari relasi aktif di tabel produk_upsell berdasarkan produk yang pernah dibeli
      *    pelanggan pada pesanan berstatus Selesai / Lunas.

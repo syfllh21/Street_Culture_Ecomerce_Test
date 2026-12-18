@@ -104,6 +104,28 @@ class MidtransService
     }
 
     /**
+     * Batalkan transaksi di Midtrans agar Snap token / VA / QRIS lama tidak bisa dibayar lagi.
+     * Best effort: mengembalikan false bila transaksi belum terbentuk (pelanggan belum memilih metode bayar),
+     * sudah final, atau Midtrans belum dikonfigurasi. Tidak pernah melempar exception.
+     */
+    public function cancel(string $midtransOrderId): bool
+    {
+        if ($midtransOrderId === '' || empty($this->config->serverKey)) {
+            return false;
+        }
+
+        try {
+            Transaction::cancel($midtransOrderId);
+
+            return true;
+        } catch (\Throwable $e) {
+            log_message('info', "Midtrans cancel dilewati untuk {$midtransOrderId}: " . $e->getMessage());
+
+            return false;
+        }
+    }
+
+    /**
      * Verifikasi Signature Key SHA512 dari Webhook Midtrans
      * Rumus: SHA512(order_id + status_code + gross_amount + ServerKey)
      */

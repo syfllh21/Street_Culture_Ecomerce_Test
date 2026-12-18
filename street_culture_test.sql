@@ -39,8 +39,9 @@ CREATE TABLE IF NOT EXISTS `users` (
   `password` varchar(255) DEFAULT NULL,
   `role` varchar(20) DEFAULT NULL,
   `status` enum('aktif','nonaktif') NOT NULL DEFAULT 'aktif',
-  `totp_secret` varchar(64) DEFAULT NULL,
+  `totp_secret` varchar(255) DEFAULT NULL,
   `totp_enabled` tinyint(1) NOT NULL DEFAULT 0,
+  `password_changed_at` datetime DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -143,6 +144,7 @@ CREATE TABLE IF NOT EXISTS `produk_bundle` (
   PRIMARY KEY (`id`),
   KEY `main_product_id` (`main_product_id`),
   KEY `bundle_product_id` (`bundle_product_id`),
+  UNIQUE KEY `uk_bundle_pair` (`main_product_id`,`bundle_product_id`),
   CONSTRAINT `produk_bundle_ibfk_1` FOREIGN KEY (`main_product_id`) REFERENCES `produk` (`id`) ON DELETE CASCADE,
   CONSTRAINT `produk_bundle_ibfk_2` FOREIGN KEY (`bundle_product_id`) REFERENCES `produk` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=67 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -223,6 +225,7 @@ CREATE TABLE IF NOT EXISTS `pesanan` (
   `midtrans_snap_token` varchar(255) DEFAULT NULL,
   `status` enum('pending','lunas','proses','dikirim','selesai','dibatalkan') DEFAULT 'pending',
   `stock_restored` tinyint(1) NOT NULL DEFAULT 0,
+  `payment_flag` varchar(40) DEFAULT NULL,
   `bukti_pembayaran` varchar(255) DEFAULT NULL,
   `nomor_resi` varchar(50) DEFAULT NULL,
   `created_at` datetime DEFAULT NULL,
@@ -230,7 +233,9 @@ CREATE TABLE IF NOT EXISTS `pesanan` (
   PRIMARY KEY (`id`),
   KEY `idx_pesanan_user` (`user_id`),
   KEY `idx_pesanan_status` (`status`),
-  KEY `idx_pesanan_tanggal` (`tanggal`)
+  KEY `idx_pesanan_tanggal` (`tanggal`),
+  KEY `idx_pesanan_created` (`created_at`),
+  UNIQUE KEY `uk_pesanan_midtrans_order` (`midtrans_order_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -248,6 +253,7 @@ CREATE TABLE IF NOT EXISTS `pesanan_detail` (
   `bundle_components` text DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `pesanan_id` (`pesanan_id`),
+  KEY `idx_detail_produk` (`produk_id`),
   CONSTRAINT `pesanan_detail_ibfk_1` FOREIGN KEY (`pesanan_id`) REFERENCES `pesanan` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -267,7 +273,8 @@ CREATE TABLE IF NOT EXISTS `transaksi_pembayaran` (
   `created_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `pesanan_id` (`pesanan_id`),
-  KEY `midtrans_order_id` (`midtrans_order_id`)
+  KEY `midtrans_order_id` (`midtrans_order_id`),
+  UNIQUE KEY `uk_transaksi_order_status` (`midtrans_order_id`,`transaction_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -285,6 +292,7 @@ CREATE TABLE IF NOT EXISTS `ulasan` (
   KEY `idx_ulasan_pesanan` (`pesanan_id`),
   KEY `idx_ulasan_produk` (`produk_id`),
   KEY `idx_ulasan_user` (`user_id`),
+  UNIQUE KEY `uk_ulasan_per_pesanan` (`pesanan_id`,`produk_id`,`user_id`),
   CONSTRAINT `ulasan_ibfk_1` FOREIGN KEY (`pesanan_id`) REFERENCES `pesanan` (`id`) ON DELETE CASCADE,
   CONSTRAINT `ulasan_ibfk_2` FOREIGN KEY (`produk_id`) REFERENCES `produk` (`id`) ON DELETE CASCADE,
   CONSTRAINT `ulasan_ibfk_3` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE

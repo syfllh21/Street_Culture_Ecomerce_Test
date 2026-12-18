@@ -95,9 +95,9 @@ class UlasanController extends BaseController
         }
     }
 
-    public function delete()
+    public function delete($idParam = null)
     {
-        $id = $this->request->getPost('id');
+        $id = $this->request->getPost('id') ?? $idParam;
         if (!$id) {
             return $this->response->setJSON(['status' => 'error', 'msg' => 'ID ulasan tidak ditemukan.'])->setStatusCode(400);
         }

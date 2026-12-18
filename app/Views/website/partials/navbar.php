@@ -66,7 +66,7 @@ $currentUri = uri_string();
                     </ul>
                 </div>
             <?php else: ?>
-                <a class="sc-nav-link <?= $currentUri == 'login' ? 'active' : '' ?>" href="<?= base_url('login') ?>">ACCOUNT</a>
+                <a class="sc-nav-link <?= $currentUri == 'login' ? 'active' : '' ?>" href="<?= base_url('login') ?>">LOGIN</a>
             <?php endif; ?>
 
             <!-- CART LINK (DESKTOP) -->

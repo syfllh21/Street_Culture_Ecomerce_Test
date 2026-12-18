@@ -12,6 +12,9 @@ class PesananController extends BaseController
 {
     protected $model;
 
+    /** Alasan penolakan terakhir dari applyStatusUpdate (mis. status berubah saat form dibuka). */
+    private ?string $statusConflict = null;
+
     public function __construct()
     {
         $this->model = new PesananModel();
@@ -60,6 +63,11 @@ class PesananController extends BaseController
                         break;
                 }
 
+                $flagLabel = $this->paymentFlagLabel($row['payment_flag'] ?? null);
+                if ($flagLabel !== null) {
+                    $statusBadge .= '<br><span class="badge bg-danger mt-1" title="Perlu ditinjau admin"><i class="bi bi-exclamation-triangle"></i> ' . esc($flagLabel) . '</span>';
+                }
+
                 $orderId = (int) $row['id'];
                 $result[] = [
                     'no' => $no++,
@@ -91,6 +99,38 @@ class PesananController extends BaseController
     }
 
     /**
+     * Label penanda pembayaran yang perlu ditinjau admin (payment_flag).
+     */
+    private function paymentFlagLabel(?string $flag): ?string
+    {
+        return match ($flag) {
+            PesananModel::FLAG_PAID_AFTER_CANCEL => 'Dana masuk, pesanan batal - refund',
+            PesananModel::FLAG_REFUND            => 'Refund dari gateway',
+            PesananModel::FLAG_CHARGEBACK        => 'Chargeback',
+            PesananModel::FLAG_CHALLENGE         => 'Fraud challenge',
+            PesananModel::FLAG_VOIDED_AFTER_PAID => 'Dibatalkan gateway setelah lunas',
+            default                              => null,
+        };
+    }
+
+    /**
+     * Peta transisi status yang diizinkan (dipakai saat validasi dan sekali lagi setelah baris dikunci).
+     */
+    private function transitionAllowed(string $old, string $new): bool
+    {
+        $map = [
+            'pending'    => ['pending', 'lunas', 'dibatalkan'],
+            'lunas'      => ['lunas', 'proses', 'dikirim', 'selesai'],
+            'proses'     => ['proses', 'dikirim', 'selesai'],
+            'dikirim'    => ['dikirim', 'selesai'],
+            'selesai'    => ['selesai'],
+            'dibatalkan' => ['dibatalkan'],
+        ];
+
+        return in_array($new, $map[$old] ?? [], true);
+    }
+
+    /**
      * Validasi aturan transisi status & nomor resi yang konsisten untuk store() dan updateStatus()
      * (KEPUTUSAN-RESI-01 & AC-03).
      */
@@ -106,8 +146,8 @@ class PesananController extends BaseController
 
         // Validasi Nomor Resi jika diisi (minimal 6 karakter alfanumerik)
         if ($nomorResi !== '' && $nomorResi !== '-') {
-            if (strlen($nomorResi) < 6) {
-                return ['ok' => false, 'code' => 400, 'msg' => 'Nomor resi pengiriman minimal 6 karakter alfanumerik.'];
+            if (strlen($nomorResi) < 6 || strlen($nomorResi) > 50 || !preg_match('/^[A-Za-z0-9\-]+$/', $nomorResi)) {
+                return ['ok' => false, 'code' => 400, 'msg' => 'Nomor resi harus 6-50 karakter huruf, angka, atau tanda hubung.'];
             }
 
             // AC-03: Jika admin menginput resi pada pesanan lunas/proses, otomatis berpindah menjadi 'dikirim'
@@ -140,6 +180,14 @@ class PesananController extends BaseController
             return ['ok' => false, 'code' => 400, 'msg' => 'Pesanan yang sudah lunas, diproses, dikirim, atau selesai tidak dapat dibatalkan.'];
         }
 
+        if (!$this->transitionAllowed($oldStatus, $newStatus)) {
+            return [
+                'ok'   => false,
+                'code' => 400,
+                'msg'  => 'Perubahan status dari ' . strtoupper($oldStatus) . ' ke ' . strtoupper($newStatus) . ' tidak diizinkan. Ikuti urutan: Pending > Lunas > Proses > Dikirim > Selesai.',
+            ];
+        }
+
         return [
             'ok'             => true,
             'new_status'     => $newStatus,
@@ -152,13 +200,13 @@ class PesananController extends BaseController
      */
     private function applyStatusUpdate(int $id, string $newStatus, string $effectiveResi): bool
     {
-        $db = \Config\Database::connect();
+        $db  = \Config\Database::connect();
         $now = date('Y-m-d H:i:s');
 
         $db->transBegin();
         try {
             $locked = $db->query(
-                'SELECT id, status, stock_restored FROM pesanan WHERE id = ? FOR UPDATE',
+                'SELECT id, status, stock_restored, midtrans_order_id FROM pesanan WHERE id = ? FOR UPDATE',
                 [$id]
             )->getRowArray();
 
@@ -167,15 +215,18 @@ class PesananController extends BaseController
                 return false;
             }
 
-            if ($newStatus === 'dibatalkan') {
-                $db->query(
-                    "UPDATE pesanan SET status = 'dibatalkan', nomor_resi = ?, stock_restored = 1, updated_at = ? WHERE id = ? AND stock_restored = 0 AND status NOT IN ('lunas','proses','dikirim','selesai','dibatalkan')",
-                    [$effectiveResi, $now, $id]
-                );
+            // Validasi ulang setelah baris dikunci: webhook / admin lain mungkin mengubah status sejak detail dibuka
+            $lockedStatus = strtolower((string) ($locked['status'] ?? 'pending'));
+            if (!$this->transitionAllowed($lockedStatus, $newStatus)) {
+                $db->transRollback();
+                $this->statusConflict = 'Status pesanan sudah berubah menjadi ' . strtoupper($lockedStatus) . ' sejak halaman dibuka. Muat ulang lalu coba lagi.';
+                return false;
+            }
 
-                if ($db->affectedRows() > 0) {
-                    $this->model->restockByPesananId($id);
-                } else {
+            $cancelledNow = false;
+            if ($newStatus === 'dibatalkan') {
+                $cancelledNow = $this->model->cancelAndRestock($id, $effectiveResi);
+                if (!$cancelledNow) {
                     // Tetap perbarui resi/timestamp bila pesanan memang sudah dibatalkan sebelumnya
                     $db->table('pesanan')->where('id', $id)->update([
                         'nomor_resi' => $effectiveResi,
@@ -196,6 +247,11 @@ class PesananController extends BaseController
             }
 
             $db->transCommit();
+
+            // Setelah commit: tutup tagihan di Midtrans supaya Snap token / VA lama tidak bisa dibayar lagi (F-02)
+            if ($cancelledNow && !empty($locked['midtrans_order_id'])) {
+                (new MidtransService())->cancel((string) $locked['midtrans_order_id']);
+            }
 
             audit_log('pesanan.ubah_status', 'pesanan', $id, [
                 'status' => $locked['status'] ?? null,
@@ -238,8 +294,8 @@ class PesananController extends BaseController
                 if (!$this->applyStatusUpdate($id, $check['new_status'], $check['effective_resi'])) {
                     return $this->response->setJSON([
                         'status' => 'error',
-                        'msg'    => ['Gagal memperbarui data pesanan di database.']
-                    ])->setStatusCode(500);
+                        'msg'    => [$this->statusConflict ?? 'Gagal memperbarui data pesanan di database.']
+                    ])->setStatusCode($this->statusConflict ? 409 : 500);
                 }
 
                 return $this->response->setJSON([
@@ -248,36 +304,11 @@ class PesananController extends BaseController
                 ]);
             }
 
-            // LOGIKA TAMBAH BARU (Jika ID kosong)
-            $rules = [
-                'tanggal' => 'required',
-                'total'   => 'required|numeric',
-                'status'  => 'required|in_list[pending,lunas,proses,dikirim,selesai,dibatalkan]'
-            ];
-
-            if (!$this->validate($rules)) {
-                return $this->response->setJSON([
-                    'status' => 'error',
-                    'msg'    => $this->validator->getErrors()
-                ])->setStatusCode(422);
-            }
-
-            $this->model->save([
-                'tanggal'        => $this->request->getPost('tanggal'),
-                'total'          => $this->request->getPost('total'),
-                'status'         => $status ?: 'pending',
-                'stock_restored' => ($status === 'dibatalkan') ? 1 : 0,
-                'nama_pelanggan' => 'Admin Input',
-                'nomor_resi'     => $nomorResi ?: '-'
-            ]);
-
-            audit_log('pesanan.tambah_manual', 'pesanan', $this->model->getInsertID(), null, [
-                'tanggal' => $this->request->getPost('tanggal'),
-                'total'   => $this->request->getPost('total'),
-                'status'  => $status ?: 'pending',
-            ]);
-
-            return $this->response->setJSON(['status' => 'ok', 'msg' => 'Pesanan baru berhasil disimpan']);
+            // Pesanan hanya dibuat lewat checkout pelanggan; input manual ditutup karena menembus omzet tanpa item/pembayaran (F-16)
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg'    => ['Pesanan baru hanya dapat dibuat melalui checkout pelanggan.']
+            ])->setStatusCode(400);
 
         } catch (\Exception $e) {
             return $this->response->setJSON(['status' => 'error', 'msg' => [safe_error_message($e)]])->setStatusCode(500);
@@ -307,7 +338,10 @@ class PesananController extends BaseController
             }
 
             if (!$this->applyStatusUpdate($id, $check['new_status'], $check['effective_resi'])) {
-                return $this->response->setJSON(['status' => 'error', 'msg' => 'Gagal memperbarui status pesanan.'])->setStatusCode(500);
+                return $this->response->setJSON([
+                    'status' => 'error',
+                    'msg'    => $this->statusConflict ?? 'Gagal memperbarui status pesanan.'
+                ])->setStatusCode($this->statusConflict ? 409 : 500);
             }
 
             return $this->response->setJSON([
@@ -345,7 +379,7 @@ class PesananController extends BaseController
             'status_raw'          => strtolower((string) ($data['status'] ?? 'pending')),
             'nomor_resi'          => (string) ($data['nomor_resi'] ?? ''),
             'midtrans_order_id'   => (string) ($data['midtrans_order_id'] ?? '-'),
-            'midtrans_snap_token' => (string) ($data['midtrans_snap_token'] ?? ''),
+            'payment_flag'        => $this->paymentFlagLabel($data['payment_flag'] ?? null),
             'items'               => $items
         ];
 
@@ -400,8 +434,6 @@ class PesananController extends BaseController
             $transactionStatus = strtolower((string) ($rawStatus['transaction_status'] ?? 'pending'));
             $fraudStatus       = strtolower((string) ($rawStatus['fraud_status'] ?? 'accept'));
             $grossAmount       = (float) ($rawStatus['gross_amount'] ?? 0);
-            $paymentType       = (string) ($rawStatus['payment_type'] ?? 'midtrans');
-            $transactionId     = (string) ($rawStatus['transaction_id'] ?? '');
 
             if ($apiOrderId !== '' && $apiOrderId !== $orderId) {
                 return $this->response->setJSON([
@@ -410,92 +442,45 @@ class PesananController extends BaseController
                 ])->setStatusCode(502);
             }
 
-            $transaksiModel = new TransaksiPembayaranModel();
-            $transaksiModel->insert([
-                'pesanan_id'              => $pesanan['id'],
-                'midtrans_order_id'       => $orderId,
-                'midtrans_transaction_id' => $transactionId,
-                'payment_type'            => $paymentType,
-                'gross_amount'            => $grossAmount,
-                'transaction_status'      => $transactionStatus,
-                'settlement_time'         => date('Y-m-d H:i:s'),
-                'raw_response'            => json_encode($rawStatus),
-                'created_at'              => date('Y-m-d H:i:s')
+            if (abs($grossAmount - (float) $pesanan['total']) > 0.01) {
+                return $this->response->setJSON([
+                    'status' => 'error',
+                    'msg'    => 'Nominal pembayaran di Midtrans tidak cocok dengan total pesanan.'
+                ])->setStatusCode(400);
+            }
+
+            // Log sekali per (order_id, status) dengan settlement_time dari Midtrans, bukan waktu klik sinkronisasi
+            (new TransaksiPembayaranModel())->logGatewayStatus((int) $id, $orderId, $rawStatus);
+
+            // Aturan yang sama dengan webhook: pesanan batal tidak dihidupkan lagi oleh pembayaran terlambat
+            $oldStatus = strtolower((string) ($pesanan['status'] ?? 'pending'));
+            $result    = $this->model->applyGatewayStatus((int) $id, $transactionStatus, $fraudStatus);
+
+            if ($result['outcome'] === 'not_found') {
+                return $this->response->setJSON(['status' => 'error', 'msg' => 'Data pesanan tidak ditemukan'])->setStatusCode(404);
+            }
+            if ($result['outcome'] === 'error') {
+                return $this->response->setJSON(['status' => 'error', 'msg' => 'Gagal memperbarui status pesanan di database.'])->setStatusCode(500);
+            }
+
+            $newStatus = (string) ($result['status'] ?? $oldStatus);
+
+            audit_log('pesanan.sync_payment', 'pesanan', (int) $id, [
+                'status' => $oldStatus,
+            ], [
+                'status'             => $newStatus,
+                'transaction_status' => $transactionStatus,
+                'payment_flag'       => $result['flag'],
             ]);
 
-            $db = \Config\Database::connect();
-            $paidStatuses = ['lunas', 'proses', 'dikirim', 'selesai'];
-            $newStatus = $pesanan['status'];
-
-            $db->transBegin();
-            try {
-                $lockedPesanan = $db->query(
-                    'SELECT id, status, total, stock_restored FROM pesanan WHERE id = ? FOR UPDATE',
-                    [(int) $id]
-                )->getRowArray();
-
-                if (!$lockedPesanan) {
-                    $db->transRollback();
-                    return $this->response->setJSON(['status' => 'error', 'msg' => 'Data pesanan tidak ditemukan'])->setStatusCode(404);
-                }
-
-                $currentStatus = strtolower((string) ($lockedPesanan['status'] ?? 'pending'));
-                $newStatus     = $currentStatus;
-                $now           = date('Y-m-d H:i:s');
-
-                if (in_array($currentStatus, $paidStatuses, true)) {
-                    $newStatus = $currentStatus;
-                } elseif ($transactionStatus === 'settlement' || ($transactionStatus === 'capture' && $fraudStatus === 'accept')) {
-                    if (abs($grossAmount - (float) $lockedPesanan['total']) > 0.01) {
-                        $db->transRollback();
-                        return $this->response->setJSON([
-                            'status' => 'error',
-                            'msg'    => 'Nominal pembayaran di Midtrans tidak cocok dengan total pesanan.'
-                        ])->setStatusCode(400);
-                    }
-                    $newStatus = 'lunas';
-                    $db->table('pesanan')->where('id', (int) $id)->update([
-                        'status'     => 'lunas',
-                        'updated_at' => $now
-                    ]);
-                } elseif ($transactionStatus === 'pending' && $currentStatus !== 'dibatalkan') {
-                    $newStatus = 'pending';
-                    $db->table('pesanan')->where('id', (int) $id)->update([
-                        'status'     => 'pending',
-                        'updated_at' => $now
-                    ]);
-                } elseif (in_array($transactionStatus, ['cancel', 'expire', 'deny'], true)) {
-                    $newStatus = 'dibatalkan';
-                    $db->query(
-                        "UPDATE pesanan SET status = 'dibatalkan', stock_restored = 1, updated_at = ? WHERE id = ? AND stock_restored = 0 AND status NOT IN ('lunas','proses','dikirim','selesai','dibatalkan')",
-                        [$now, (int) $id]
-                    );
-                    if ($db->affectedRows() > 0) {
-                        $this->model->restockByPesananId((int) $id);
-                    }
-                }
-
-                if ($db->transStatus() === false) {
-                    $db->transRollback();
-                    return $this->response->setJSON(['status' => 'error', 'msg' => 'Gagal memperbarui status pesanan di database.'])->setStatusCode(500);
-                }
-
-                $db->transCommit();
-
-                audit_log('pesanan.sync_payment', 'pesanan', (int) $id, [
-                    'status' => $currentStatus,
-                ], [
-                    'status'             => $newStatus,
-                    'transaction_status' => $transactionStatus,
-                ]);
-            } catch (\Throwable $txErr) {
-                $db->transRollback();
-                throw $txErr;
+            $msg = "Sinkronisasi berhasil! Status Midtrans: " . strtoupper($transactionStatus) . ". Status pesanan kini: " . strtoupper($newStatus) . ".";
+            if ($result['outcome'] === 'needs_review') {
+                $msg .= ' PERHATIAN: ' . ($this->paymentFlagLabel($result['flag']) ?? 'pembayaran perlu ditinjau') . '. Tangani lewat dashboard Midtrans.';
             }
 
             return $this->response->setJSON([
                 'status'             => 'ok',
-                'msg'                => "Sinkronisasi berhasil! Status Midtrans: " . strtoupper($transactionStatus) . ". Status pesanan kini: " . strtoupper($newStatus) . ".",
+                'msg'                => $msg,
                 'new_status'         => $newStatus,
                 'transaction_status' => $transactionStatus
             ]);
@@ -508,8 +493,8 @@ class PesananController extends BaseController
     // ================= DELETE =================
     public function delete($idParam = null)
     {
-        $id = $this->request->getPost('id') ?? $idParam;
-        if (!$id) {
+        $id = (int) ($this->request->getPost('id') ?? $idParam);
+        if ($id <= 0) {
             return $this->response->setJSON(['status' => 'error', 'msg' => 'ID pesanan tidak disertakan.'])->setStatusCode(400);
         }
 
@@ -518,32 +503,48 @@ class PesananController extends BaseController
             return $this->response->setJSON(['status' => 'error', 'msg' => 'Data pesanan tidak ditemukan atau sudah dihapus.'])->setStatusCode(404);
         }
 
+        // F-15: pesanan yang sudah dibayar adalah catatan keuangan; hanya pending/dibatalkan tanpa dana masuk yang boleh dihapus
+        $status = strtolower((string) ($order['status'] ?? 'pending'));
+        if (!in_array($status, ['pending', 'dibatalkan'], true)) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg'    => 'Pesanan yang sudah dibayar tidak boleh dihapus karena merupakan catatan keuangan.'
+            ])->setStatusCode(400);
+        }
+        if (!empty($order['payment_flag'])) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg'    => 'Pesanan ini punya pembayaran yang perlu ditinjau (refund/chargeback). Selesaikan dulu sebelum menghapus.'
+            ])->setStatusCode(400);
+        }
+
         $db = \Config\Database::connect();
         try {
             $db->transStart();
 
-            // 1. Hapus ulasan yang terhubung ke pesanan ini
+            // Pesanan pending yang dihapus harus mengembalikan stok yang ditahannya
+            $cancelledNow = $this->model->cancelAndRestock($id);
+
             if ($db->tableExists('ulasan')) {
                 $db->table('ulasan')->where('pesanan_id', $id)->delete();
             }
-
-            // 2. Hapus detail pesanan
             if ($db->tableExists('pesanan_detail')) {
                 $db->table('pesanan_detail')->where('pesanan_id', $id)->delete();
             }
-
-            // 3. Hapus log transaksi pembayaran Midtrans jika ada
             if ($db->tableExists('transaksi_pembayaran')) {
                 $db->table('transaksi_pembayaran')->where('pesanan_id', $id)->delete();
             }
 
-            // 4. Hapus pesanan utama
             $this->model->delete($id);
 
             $db->transComplete();
 
             if ($db->transStatus() === false) {
                 return $this->response->setJSON(['status' => 'error', 'msg' => 'Gagal menghapus pesanan dari database.'])->setStatusCode(500);
+            }
+
+            if ($cancelledNow && !empty($order['midtrans_order_id'])) {
+                (new MidtransService())->cancel((string) $order['midtrans_order_id']);
             }
 
             audit_log('pesanan.hapus', 'pesanan', $id, [

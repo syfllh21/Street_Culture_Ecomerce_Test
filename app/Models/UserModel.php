@@ -11,6 +11,7 @@ class UserModel extends Model
     protected $useAutoIncrement = true;
 
     protected $returnType = 'array';
+    protected $useTimestamps = true;
     protected $allowedFields = [
         'name',
         'email',
@@ -18,6 +19,7 @@ class UserModel extends Model
         'role',
         'status',
         'totp_secret',
+        'password_changed_at',
         'totp_enabled',
         'created_at',
         'updated_at'

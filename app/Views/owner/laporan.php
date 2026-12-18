@@ -119,7 +119,7 @@
                         <?= date('d/m/Y H:i') ?>
                     </p>
                     <br><br><br>
-                    <p class="fw-bold"><u>Yudhit Rahmat Yanuar</u></p>
+                    <p class="fw-bold"><u><?= esc((string) (session()->get('name') ?? 'Owner')) ?></u></p>
                     <p>Owner Street Culture</p>
                 </div>
             </div>

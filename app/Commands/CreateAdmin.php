@@ -15,18 +15,24 @@ class CreateAdmin extends BaseCommand
     protected $group       = 'Street Culture';
     protected $name        = 'app:create-admin';
     protected $description = 'Membuat akun admin/owner dengan password acak yang kuat (ditampilkan sekali).';
-    protected $usage       = 'app:create-admin [nama] [email] [role]';
+    protected $usage       = 'app:create-admin [nama] [email] [role]  atau  app:create-admin --name="..." --email=... --role=owner';
     protected $arguments   = [
         'nama'  => 'Nama lengkap akun',
         'email' => 'Email akun (unik)',
         'role'  => 'admin atau owner (default: admin)',
     ];
+    protected $options     = [
+        '--name'  => 'Nama lengkap akun (alternatif argumen pertama)',
+        '--email' => 'Email akun (alternatif argumen kedua)',
+        '--role'  => 'admin atau owner (alternatif argumen ketiga)',
+    ];
 
     public function run(array $params)
     {
-        $name  = $params[0] ?? CLI::prompt('Nama lengkap');
-        $email = strtolower(trim($params[1] ?? CLI::prompt('Email')));
-        $role  = strtolower(trim($params[2] ?? 'admin'));
+        // Opsi bernama (--role=owner) diutamakan; argumen posisi tetap didukung
+        $name  = CLI::getOption('name') ?: ($params[0] ?? CLI::prompt('Nama lengkap'));
+        $email = strtolower(trim((string) (CLI::getOption('email') ?: ($params[1] ?? CLI::prompt('Email')))));
+        $role  = strtolower(trim((string) (CLI::getOption('role') ?: ($params[2] ?? 'admin'))));
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             CLI::error('Format email tidak valid.');
