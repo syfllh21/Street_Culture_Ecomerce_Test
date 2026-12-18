@@ -97,6 +97,22 @@ class ProdukController extends BaseController
         }
     }
 
+    /**
+     * Rapikan daftar ukuran ("s, m,,XL" -> "S,M,XL"): huruf besar, tanpa duplikat, hanya karakter wajar.
+     */
+    private function normalizeSizes(string $raw): string
+    {
+        $sizes = [];
+        foreach (explode(',', $raw) as $size) {
+            $size = strtoupper(trim($size));
+            if ($size !== '' && preg_match('/^[A-Z0-9][A-Z0-9 \-\/]{0,11}$/', $size) === 1) {
+                $sizes[$size] = true;
+            }
+        }
+
+        return $sizes === [] ? 'S,M,L,XL' : implode(',', array_keys($sizes));
+    }
+
     public function getAllList()
     {
         $data = $this->produk->select('id, nama_produk, harga, gambar')->findAll();
@@ -108,8 +124,25 @@ class ProdukController extends BaseController
         $mainProductId = $this->request->getPost('main_product_id');
         $bundleIds = $this->request->getPost('bundle_ids'); // Array ID produk pasangan
 
-        if (!$mainProductId) {
+        $mainProductId = (int) $mainProductId;
+        if ($mainProductId <= 0 || !$this->produk->find($mainProductId)) {
             return json_error(422, 'Pilih produk utama terlebih dahulu.');
+        }
+
+        // Hanya ID produk yang benar-benar ada, unik, dan bukan produk utama itu sendiri
+        $bundleIds = array_values(array_unique(array_filter(
+            array_map('intval', is_array($bundleIds) ? $bundleIds : []),
+            static fn (int $id) => $id > 0
+        )));
+        $bundleIds = array_values(array_filter($bundleIds, fn (int $id) => $id !== $mainProductId));
+        if ($bundleIds !== []) {
+            $existingIds = array_map('intval', array_column(
+                $this->db->table('produk')->select('id')->whereIn('id', $bundleIds)->get()->getResultArray(),
+                'id'
+            ));
+            if (count($existingIds) !== count($bundleIds)) {
+                return json_error(422, 'Salah satu produk pendamping tidak ditemukan.');
+            }
         }
 
         // Validasi seluruh file gambar bundle sebelum menghapus relasi lama
@@ -143,6 +176,8 @@ class ProdukController extends BaseController
         }
 
         $this->db->transStart();
+        $obsoleteFiles = []; // berkas lama dihapus SETELAH transaksi berhasil (rollback tidak boleh meninggalkan DB yang menunjuk berkas hilang)
+        $newFiles      = [];
 
         // 1. Mapping gambar lama agar tidak hilang jika tidak diganti
         $oldBundles = $this->db->table('produk_bundle')
@@ -163,17 +198,13 @@ class ProdukController extends BaseController
                 if ($bId == $mainProductId)
                     continue;
 
-                // Tangkap input harga dan keterangan khusus per item bundle
-                $keterangan = $this->request->getPost("keterangan_bundle_$bId");
-                $hargaAcc = $this->request->getPost("harga_bundle_acc_$bId");
-                $hargaFull = $this->request->getPost("harga_bundle_full_$bId");
+                // Harga bundle selalu dihitung dari harga produk (+ diskon aktif); hanya keterangan & gambar yang disimpan
+                $keterangan = mb_substr(trim((string) $this->request->getPost("keterangan_bundle_$bId")), 0, 500);
 
                 $dataInsert = [
                     'main_product_id' => $mainProductId,
                     'bundle_product_id' => $bId,
                     'keterangan_bundle' => $keterangan,
-                    'harga_bundle_acc' => str_replace(['.', ','], '', $hargaAcc), // Bersihkan format ribuan jika ada
-                    'harga_bundle_full' => str_replace(['.', ','], '', $hargaFull),
                     'bundle_image' => $oldImagesMap[$bId] ?? null
                 ];
 
@@ -186,11 +217,16 @@ class ProdukController extends BaseController
                         $newName = secure_store_image($file, $path);
                     } catch (\RuntimeException $e) {
                         $this->db->transRollback();
+                        foreach ($newFiles as $nf) {
+                            safe_delete_upload($path, $nf);
+                        }
                         return json_error(422, 'Gambar bundle tidak valid atau gagal diproses. Pastikan format JPG/PNG/WEBP yang benar.', $e);
                     }
 
-                    // Hapus berkas lama hanya setelah berkas baru berhasil disimpan
-                    safe_delete_upload($path, $oldImagesMap[$bId] ?? null);
+                    $newFiles[] = $newName;
+                    if (!empty($oldImagesMap[$bId])) {
+                        $obsoleteFiles[] = $oldImagesMap[$bId];
+                    }
                     $dataInsert['bundle_image'] = $newName;
                 }
 
@@ -201,11 +237,18 @@ class ProdukController extends BaseController
         $this->db->transComplete();
 
         if ($this->db->transStatus() === false) {
+            foreach ($newFiles as $nf) {
+                safe_delete_upload(FCPATH . 'uploads/bundle/', $nf);
+            }
             return json_error(500, 'Gagal memperbarui bundle.');
         }
 
+        foreach ($obsoleteFiles as $old) {
+            safe_delete_upload(FCPATH . 'uploads/bundle/', $old);
+        }
+
         audit_log('produk.bundle_simpan', 'produk_bundle', $mainProductId, null, [
-            'bundle_ids' => is_array($bundleIds) ? array_values($bundleIds) : [],
+            'bundle_ids' => $bundleIds,
         ]);
 
         return $this->response->setJSON(['status' => 'success', 'message' => 'Konfigurasi Bundle & Harga berhasil disimpan!']);
@@ -249,7 +292,7 @@ class ProdukController extends BaseController
         $idKategori = (int) $this->request->getPost('id_kategori');
         $kategoriRow = $this->db->table('kategori')->where('id', $idKategori)->get()->getRowArray();
         $isAccessories = ($kategoriRow && stripos($kategoriRow['nama_kategori'], 'accessories') !== false);
-        $finalSizes = $isAccessories ? 'ALL SIZE' : trim($this->request->getPost('sizes') ?: 'S,M,L,XL');
+        $finalSizes = $isAccessories ? 'ALL SIZE' : $this->normalizeSizes((string) $this->request->getPost('sizes'));
 
         $newId = $this->produk->insert([
             'nama_produk'   => trim($this->request->getPost('nama_produk')),
@@ -299,7 +342,7 @@ class ProdukController extends BaseController
         $idKategori = (int) $this->request->getPost('id_kategori');
         $kategoriRow = $this->db->table('kategori')->where('id', $idKategori)->get()->getRowArray();
         $isAccessories = ($kategoriRow && stripos($kategoriRow['nama_kategori'], 'accessories') !== false);
-        $finalSizes = $isAccessories ? 'ALL SIZE' : trim($this->request->getPost('sizes') ?: 'S,M,L,XL');
+        $finalSizes = $isAccessories ? 'ALL SIZE' : $this->normalizeSizes((string) $this->request->getPost('sizes'));
 
         $data = [
             'nama_produk' => trim($this->request->getPost('nama_produk')),
@@ -315,13 +358,13 @@ class ProdukController extends BaseController
 
         $path = FCPATH . 'uploads/produk/';
         $saved = [];
+        $obsolete = [];
 
         try {
             foreach (['gambar', 'foto_belakang', 'foto_detail'] as $imgField) {
                 $newName = $this->storeProdukImage($imgField, $path, $saved);
                 if ($newName !== null) {
-                    // Hapus berkas lama hanya setelah berkas baru berhasil disimpan
-                    safe_delete_upload($path, $produkLama[$imgField] ?? null);
+                    $obsolete[] = $produkLama[$imgField] ?? null;
                     $data[$imgField] = $newName;
                 }
             }
@@ -332,7 +375,33 @@ class ProdukController extends BaseController
             return json_error(422, 'Gambar produk tidak valid atau gagal diproses. Pastikan format JPG/PNG/WEBP yang benar.', $e);
         }
 
+        // Stok diubah sebagai SELISIH terhadap stok saat form dibuka, bukan ditimpa: checkout yang terjadi
+        // saat admin mengedit tidak ikut terhapus (lost update). Tanpa `stok_awal`, perilaku lama (nilai mutlak).
+        $stokBaru = $data['stok'];
+        $stokAwalInput = $this->request->getPost('stok_awal');
+        unset($data['stok']);
+
+        $this->db->transStart();
         $this->produk->update($id, $data);
+        if ($stokAwalInput !== null && $stokAwalInput !== '' && ctype_digit((string) $stokAwalInput)) {
+            $this->db->query('UPDATE produk SET stok = GREATEST(0, stok + ?) WHERE id = ?', [$stokBaru - (int) $stokAwalInput, $id]);
+        } else {
+            $this->db->query('UPDATE produk SET stok = ? WHERE id = ?', [$stokBaru, $id]);
+        }
+        $this->db->transComplete();
+
+        if ($this->db->transStatus() === false) {
+            foreach ($saved as $savedName) {
+                safe_delete_upload($path, $savedName);
+            }
+            return json_error(500, 'Gagal memperbarui produk.');
+        }
+
+        // Berkas lama dihapus hanya setelah perubahan tersimpan
+        foreach ($obsolete as $old) {
+            safe_delete_upload($path, $old);
+        }
+        $data['stok'] = $stokBaru;
 
         audit_log('produk.ubah', 'produk', $id, [
             'nama_produk' => $produkLama['nama_produk'] ?? null,
@@ -359,18 +428,33 @@ class ProdukController extends BaseController
             return $this->response->setJSON(['status' => 'error', 'message' => 'Produk tidak ditemukan atau telah dihapus'])->setStatusCode(404);
         }
 
+        // Produk yang sudah pernah dipesan adalah bagian dari riwayat pesanan/keuangan: tidak boleh dihapus (F-15).
+        $pernahDipesan = $this->db->table('pesanan_detail')
+            ->groupStart()
+                ->where('produk_id', (int) $id)
+                ->orLike('bundle_components', '"produk_id":' . (int) $id . ',', 'both', null, false)
+                ->orLike('bundle_components', '"produk_id":' . (int) $id . '}', 'both', null, false)
+            ->groupEnd()
+            ->countAllResults() > 0;
+        if ($pernahDipesan) {
+            return $this->response->setJSON([
+                'status'  => 'error',
+                'message' => 'Produk ini sudah pernah dipesan sehingga tidak dapat dihapus. Ubah stoknya menjadi 0 agar tidak lagi dijual.'
+            ])->setStatusCode(409);
+        }
+
         try {
             $this->db->transStart();
 
-            // 1. Hapus gambar-gambar produk dari storage
-            $imageFields = ['gambar', 'foto_belakang', 'foto_detail', 'gambar2', 'gambar3', 'gambar4', 'gambar5'];
-            foreach ($imageFields as $imgCol) {
-                if (!empty($produk[$imgCol]) && file_exists(FCPATH . 'uploads/produk/' . $produk[$imgCol])) {
-                    @unlink(FCPATH . 'uploads/produk/' . $produk[$imgCol]);
+            // 1. Daftar berkas yang akan dihapus SETELAH transaksi berhasil
+            $filesToDelete = [];
+            foreach (['gambar', 'foto_belakang', 'foto_detail', 'gambar2', 'gambar3', 'gambar4', 'gambar5'] as $imgCol) {
+                if (!empty($produk[$imgCol])) {
+                    $filesToDelete[] = [FCPATH . 'uploads/produk/', $produk[$imgCol]];
                 }
             }
 
-            // 2. Bersihkan file gambar bundle terkait
+            // 2. Gambar bundle terkait
             $relatedBundles = $this->db->table('produk_bundle')
                 ->groupStart()
                     ->where('main_product_id', $id)
@@ -379,8 +463,8 @@ class ProdukController extends BaseController
                 ->get()->getResultArray();
 
             foreach ($relatedBundles as $rb) {
-                if (!empty($rb['bundle_image']) && file_exists(FCPATH . 'uploads/bundle/' . $rb['bundle_image'])) {
-                    @unlink(FCPATH . 'uploads/bundle/' . $rb['bundle_image']);
+                if (!empty($rb['bundle_image'])) {
+                    $filesToDelete[] = [FCPATH . 'uploads/bundle/', $rb['bundle_image']];
                 }
             }
 
@@ -445,6 +529,10 @@ class ProdukController extends BaseController
                 ])->setStatusCode(500);
             }
 
+            foreach ($filesToDelete as [$dir, $file]) {
+                safe_delete_upload($dir, $file);
+            }
+
             audit_log('produk.hapus', 'produk', $id, [
                 'nama_produk' => $produk['nama_produk'] ?? null,
                 'harga'       => $produk['harga'] ?? null,
@@ -495,26 +583,27 @@ class ProdukController extends BaseController
                 ]
             ],
             'harga' => [
-                'rules' => 'required|numeric|greater_than[0]',
+                'rules' => 'required|is_natural_no_zero|less_than_equal_to[100000000]',
                 'errors' => [
                     'required' => 'Harga produk wajib diisi.',
-                    'numeric' => 'Harga harus berupa angka.',
-                    'greater_than' => 'Harga harus lebih besar dari 0.'
+                    'is_natural_no_zero' => 'Harga harus berupa bilangan bulat lebih besar dari 0.',
+                    'less_than_equal_to' => 'Harga maksimal Rp100.000.000.'
                 ]
             ],
             'stok' => [
-                'rules' => 'required|numeric|greater_than_equal_to[0]',
+                'rules' => 'required|is_natural|less_than_equal_to[100000]',
                 'errors' => [
                     'required' => 'Stok produk wajib diisi.',
-                    'numeric' => 'Stok harus berupa angka.',
-                    'greater_than_equal_to' => 'Stok minimal 0.'
+                    'is_natural' => 'Stok harus berupa bilangan bulat 0 atau lebih.',
+                    'less_than_equal_to' => 'Stok maksimal 100.000.'
                 ]
             ],
             'id_kategori' => [
-                'rules' => 'required|numeric',
+                'rules' => 'required|is_natural_no_zero|is_not_unique[kategori.id]',
                 'errors' => [
                     'required' => 'Kategori produk wajib dipilih.',
-                    'numeric' => 'Pilihan kategori tidak valid.'
+                    'is_natural_no_zero' => 'Pilihan kategori tidak valid.',
+                    'is_not_unique' => 'Kategori tidak ditemukan.'
                 ]
             ],
             'tingkatan' => [

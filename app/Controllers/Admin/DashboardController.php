@@ -16,15 +16,16 @@ class DashboardController extends BaseController
         $pesananModel = new PesananModel();
 
         // Mengambil total data dengan pengecekan sederhana
-        $totalUser = $userModel->countAllResults();
+        // Hanya pelanggan; admin/owner bukan "pelanggan"
+        $totalUser = $userModel->where('role', 'user')->countAllResults();
         $totalProduk = $produkModel->countAllResults();
         $totalPesanan = $pesananModel->countAllResults();
 
-        // Mengambil total penjualan (menghindari error jika data kosong)
-        $penjualanSum = $pesananModel->selectSum('total')->first();
-        $totalPenjualan = $penjualanSum['total'] ?? 0;
+        // Omzet = pesanan berbayar saja (lunas/proses/dikirim/selesai), definisi sama dengan grafik, laporan, dan dashboard owner
+        $totalPenjualan = $pesananModel->revenueBetween();
 
         // Inisialisasi data grafik
+        $namaBulan = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
         $bulanNames = [];
         $totalBulanan = [];
 
@@ -34,7 +35,7 @@ class DashboardController extends BaseController
         if (!empty($chartData)) {
             foreach ($chartData as $row) {
                 // Konversi angka bulan menjadi nama bulan (Jan, Feb, dst)
-                $bulanNames[] = date('M', mktime(0, 0, 0, $row['bulan'], 1));
+                $bulanNames[] = $namaBulan[(int) $row['bulan']] ?? (string) $row['bulan'];
                 $totalBulanan[] = (int) $row['total'];
             }
         } else {

@@ -34,6 +34,7 @@ class DiskonController extends BaseController
     {
         try {
             $diskonList = $this->diskonModel->orderBy('id', 'DESC')->findAll();
+            $produkByDiskon = $this->diskonModel->getProdukByDiskonIds(array_map('intval', array_column($diskonList, 'id')));
             $today = date('Y-m-d');
             $data = [];
             $no = 1;
@@ -47,7 +48,7 @@ class DiskonController extends BaseController
                 }
 
                 // Produk terhubung
-                $produkItems = $this->diskonModel->getProdukByDiskonId((int) $d['id']);
+                $produkItems = $produkByDiskon[(int) $d['id']] ?? [];
                 $produkHtml = '';
                 if (!empty($produkItems)) {
                     foreach ($produkItems as $p) {
@@ -119,11 +120,11 @@ class DiskonController extends BaseController
                 ]
             ],
             'nilai_diskon' => [
-                'rules'  => 'required|numeric|greater_than[0]',
+                'rules'  => 'required|is_natural_no_zero|less_than_equal_to[100000000]',
                 'errors' => [
-                    'required'     => 'Nilai diskon wajib diisi.',
-                    'numeric'      => 'Nilai diskon harus berupa angka.',
-                    'greater_than' => 'Nilai diskon harus lebih besar dari 0.'
+                    'required'           => 'Nilai diskon wajib diisi.',
+                    'is_natural_no_zero' => 'Nilai diskon harus berupa bilangan bulat lebih besar dari 0.',
+                    'less_than_equal_to' => 'Nilai diskon terlalu besar.'
                 ]
             ],
             'tanggal_mulai' => [
@@ -162,9 +163,19 @@ class DiskonController extends BaseController
             return json_validation_error(['nilai_diskon' => 'Diskon persentase tidak boleh lebih dari 100%.']);
         }
 
-        // Validasi pemilihan produk target
+        // Validasi pemilihan produk target: hanya ID produk yang benar-benar ada
         if (empty($produkIds) || !is_array($produkIds)) {
             return json_validation_error(['produk_ids' => 'Pilih minimal satu produk untuk program promosi ini.']);
+        }
+        $produkIds  = array_values(array_unique(array_filter(array_map('intval', $produkIds), static fn (int $id) => $id > 0)));
+        $produkRows = $produkIds === [] ? [] : $this->produkModel->select('id, harga')->whereIn('id', $produkIds)->findAll();
+        if ($produkIds === [] || count($produkRows) !== count($produkIds)) {
+            return json_validation_error(['produk_ids' => 'Salah satu produk yang dipilih tidak ditemukan.']);
+        }
+
+        // Diskon nominal tidak boleh sama dengan / melebihi harga produk termurah yang dipilih
+        if ($tipe === 'nominal' && $nilai >= (int) min(array_column($produkRows, 'harga'))) {
+            return json_validation_error(['nilai_diskon' => 'Diskon nominal harus lebih kecil dari harga produk termurah yang dipilih.']);
         }
 
         $editId = $this->request->getPost('id') ? (int) $this->request->getPost('id') : null;
@@ -177,7 +188,7 @@ class DiskonController extends BaseController
             if (!empty($conflicts)) {
                 $db->transRollback();
                 $conflictDetails = array_unique(array_map(function ($c) {
-                    return esc($c['nama_produk']) . " (terdaftar di promo '" . esc($c['nama_promo']) . "' periode " . date('d/m/Y', strtotime($c['tanggal_mulai'])) . " s.d. " . date('d/m/Y', strtotime($c['tanggal_selesai'])) . ")";
+                    return $c['nama_produk'] . " (terdaftar di promo '" . $c['nama_promo'] . "' periode " . date('d/m/Y', strtotime($c['tanggal_mulai'])) . " s.d. " . date('d/m/Y', strtotime($c['tanggal_selesai'])) . ")";
                 }, $conflicts));
 
                 return json_error(409, "Gagal menyimpan promo: Produk ini sudah memiliki diskon aktif dalam periode tersebut. (" . implode(', ', $conflictDetails) . ")");
@@ -245,13 +256,13 @@ class DiskonController extends BaseController
                 if (!empty($conflicts)) {
                     $db->transRollback();
                     $conflictDetails = array_unique(array_map(function ($c) {
-                        return esc($c['nama_produk']) . " (terdaftar di promo '" . esc($c['nama_promo']) . "' periode " . date('d/m/Y', strtotime($c['tanggal_mulai'])) . " s.d. " . date('d/m/Y', strtotime($c['tanggal_selesai'])) . ")";
+                        return $c['nama_produk'] . " (terdaftar di promo '" . $c['nama_promo'] . "' periode " . date('d/m/Y', strtotime($c['tanggal_mulai'])) . " s.d. " . date('d/m/Y', strtotime($c['tanggal_selesai'])) . ")";
                     }, $conflicts));
 
                     return $this->response->setJSON([
                         'status'  => 'error',
                         'message' => "Gagal menyimpan promo: Produk ini sudah memiliki diskon aktif dalam periode tersebut. (" . implode(', ', $conflictDetails) . ")"
-                    ]);
+                    ])->setStatusCode(409);
                 }
             }
 

@@ -24,85 +24,40 @@ class DashboardController extends BaseController
 
     public function index()
     {
-        // Status pesanan yang diakui sebagai omzet sah [KEPUTUSAN-OWN-01]
-        $validStatuses = ['lunas', 'proses', 'dikirim', 'selesai'];
+        // Status pesanan yang diakui sebagai omzet sah [KEPUTUSAN-OWN-01]; satu definisi untuk semua laporan
+        $validStatuses = PesananModel::REVENUE_STATUSES;
 
-        // Pengaturan Waktu
-        $today = date('Y-m-d');
+        // Pengaturan Waktu (semua filter memakai kolom `tanggal` yang ber-index, sama dengan laporan owner)
+        $today       = date('Y-m-d');
         $startOfWeek = date('Y-m-d', strtotime('monday this week'));
-        $endOfWeek = date('Y-m-d', strtotime('sunday this week'));
-        $currentMonth = date('m');
-        $currentYear = date('Y');
+        $endOfWeek   = date('Y-m-d', strtotime('sunday this week'));
+        $startOfMonth = date('Y-m-01');
+        $endOfMonth   = date('Y-m-t');
 
         // Ringkasan Data Master
-        $totalPesanan = $this->pesananModel->countAll();
+        $totalPesanan      = $this->pesananModel->countAll();
         $totalPesananLunas = $this->pesananModel->whereIn('status', $validStatuses)->countAllResults();
-        $totalProduk = $this->produkModel->countAll();
-        $totalUser = $this->userModel->countAll();
+        $totalProduk       = $this->produkModel->countAll();
+        $totalUser         = $this->userModel->where('role', 'user')->countAllResults();
 
-        // Statistik Transaksi & Revenue (Khusus Status Sah)
+        // Statistik Transaksi & Revenue (khusus status sah)
         $totalPenjualanHariIni = $this->pesananModel
             ->whereIn('status', $validStatuses)
-            ->where('DATE(created_at)', $today)
+            ->where('tanggal', $today)
             ->countAllResults();
 
-        $totalPendapatan = (float) ($this->pesananModel
-            ->whereIn('status', $validStatuses)
-            ->selectSum('total')
-            ->first()['total'] ?? 0);
+        $totalPendapatan = $this->pesananModel->revenueBetween();
+        $harianRevenue   = $this->pesananModel->revenueBetween($today, $today);
+        $mingguanRevenue = $this->pesananModel->revenueBetween($startOfWeek, $endOfWeek);
+        $bulananRevenue  = $this->pesananModel->revenueBetween($startOfMonth, $endOfMonth);
 
-        $harianRevenue = (float) ($this->pesananModel
-            ->whereIn('status', $validStatuses)
-            ->where('DATE(created_at)', $today)
-            ->selectSum('total')
-            ->first()['total'] ?? 0);
-
-        $mingguanRevenue = (float) ($this->pesananModel
-            ->whereIn('status', $validStatuses)
-            ->where('DATE(created_at) >=', $startOfWeek)
-            ->where('DATE(created_at) <=', $endOfWeek)
-            ->selectSum('total')
-            ->first()['total'] ?? 0);
-
-        $bulananRevenue = (float) ($this->pesananModel
-            ->whereIn('status', $validStatuses)
-            ->where('MONTH(created_at)', $currentMonth)
-            ->where('YEAR(created_at)', $currentYear)
-            ->selectSum('total')
-            ->first()['total'] ?? 0);
-
-        // Metrik Efektivitas Engine Upselling (Skripsi)
-        $totalOffered = 0;
-        $totalAccepted = 0;
-        $totalRejected = 0;
-        $conversionRate = 0.0;
-        $upsellRevenue = 0.0;
-
-        if ($this->db->tableExists('upsell_log')) {
-            $totalOffered = $this->db->table('upsell_log')->countAllResults();
-            $totalAccepted = $this->db->table('upsell_log')->where('status', 'accepted')->countAllResults();
-            $totalRejected = $this->db->table('upsell_log')->where('status', 'rejected')->countAllResults();
-            $conversionRate = ($totalOffered > 0) ? round(($totalAccepted / $totalOffered) * 100, 1) : 0.0;
-
-            // Omzet tambahan khusus dari pesanan upselling yang statusnya sah
-            $revenueQuery = $this->db->table('upsell_log ul')
-                ->join('pesanan p', 'p.id = ul.pesanan_baru_id')
-                ->where('ul.status', 'accepted')
-                ->whereIn('p.status', $validStatuses)
-                ->selectSum('p.total')
-                ->get()
-                ->getRowArray();
-
-            $upsellRevenue = (float) ($revenueQuery['total'] ?? 0);
-        }
-
-        // Logika Chart Tren Omzet (30 Hari Terakhir - Hanya Status Sah)
-        $startDate = date('Y-m-d', strtotime('-29 days'));
+        // Chart tren omzet 30 hari terakhir (hanya status sah)
+        $startDate    = date('Y-m-d', strtotime('-29 days'));
         $rawChartData = $this->pesananModel
-            ->select("DATE(created_at) as tanggal, SUM(total) as total")
+            ->select('tanggal, SUM(total) as total')
             ->whereIn('status', $validStatuses)
-            ->where('DATE(created_at) >=', $startDate)
-            ->groupBy('DATE(created_at)')
+            ->where('tanggal >=', $startDate)
+            ->groupBy('tanggal')
             ->findAll();
 
         $chartMap = [];
@@ -129,11 +84,6 @@ class DashboardController extends BaseController
             'harianRevenue'         => $harianRevenue,
             'mingguanRevenue'       => $mingguanRevenue,
             'bulananRevenue'        => $bulananRevenue,
-            'totalOffered'          => $totalOffered,
-            'totalAccepted'         => $totalAccepted,
-            'totalRejected'         => $totalRejected,
-            'conversionRate'        => $conversionRate,
-            'upsellRevenue'         => $upsellRevenue,
             'chartLabels'           => json_encode($chartLabels),
             'chartData'             => json_encode($chartData),
         ]);

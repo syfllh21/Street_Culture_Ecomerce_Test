@@ -205,6 +205,10 @@
             <i class="bi bi-percent me-2"></i> Diskon Promo
         </a>
 
+        <a href="<?= base_url('admin/upselling') ?>" class="<?= str_starts_with(uri_string(), 'admin/upselling') ? 'active' : '' ?>">
+            <i class="bi bi-graph-up-arrow me-2"></i> Upselling
+        </a>
+
         <a href="<?= base_url('admin/pesanan') ?>" class="<?= uri_string() == 'admin/pesanan' ? 'active' : '' ?>">
             <i class="bi bi-cart-check me-2"></i> Pesanan
         </a>

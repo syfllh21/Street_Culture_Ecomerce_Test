@@ -1805,6 +1805,14 @@ class DashboardController extends BaseController
             ])->setStatusCode(403);
         }
 
+        // Tawaran peningkatan hanya berlaku untuk pesanan yang sudah dibayar
+        if (!in_array(strtolower((string) ($pesanan['status'] ?? '')), PesananModel::PAID_STATUSES, true)) {
+            return $this->response->setJSON([
+                'status'  => 'error',
+                'message' => 'Tawaran peningkatan hanya tersedia untuk pesanan yang sudah dibayar.'
+            ])->setStatusCode(400);
+        }
+
         $existingLog = $this->upsellLogModel->getLogByPesanan($pesananId);
         if (!$existingLog) {
             return $this->response->setJSON([
@@ -1881,9 +1889,19 @@ class DashboardController extends BaseController
 
             // Kunci baris produk tujuan (SELECT ... FOR UPDATE) & kurangi stok secara atomik
             $targetProduct = $this->db->query(
-                'SELECT id, nama_produk, gambar, harga, stok FROM produk WHERE id = ? FOR UPDATE',
+                'SELECT id, nama_produk, gambar, harga, stok, sizes FROM produk WHERE id = ? FOR UPDATE',
                 [$targetProductId]
             )->getRowArray();
+
+            $resolvedUpsellSize = $targetProduct ? $this->resolveProductSize($targetProduct, $size) : null;
+            if ($targetProduct && $resolvedUpsellSize === null) {
+                $this->db->transRollback();
+                return $this->response->setJSON([
+                    'status'  => 'error',
+                    'message' => $this->sizeErrorMessage($targetProduct)
+                ])->setStatusCode(400);
+            }
+            $size = (string) $resolvedUpsellSize;
 
             if (!$targetProduct || (int) $targetProduct['stok'] < 1) {
                 $this->db->transRollback();
@@ -1908,7 +1926,7 @@ class DashboardController extends BaseController
 
             $upgradeAmount = ((int) $upsell['selisih_harga'] > 0)
                 ? (int) $upsell['selisih_harga']
-                : (int) $targetProduct['harga'];
+                : (int) $this->produkModel->getHargaFinal($targetProduct['id'], $targetProduct['harga'])['harga_final'];
 
             $this->pesananModel->insert([
                 'user_id'            => $pesanan['user_id'],
@@ -1981,6 +1999,7 @@ class DashboardController extends BaseController
                 'email'      => $pesanan['email_pelanggan'] ?: 'customer@streetculture.test',
                 'phone'      => $pesanan['nomor_telepon'],
             ],
+            'expiry'    => $this->snapExpiry(),
             'callbacks' => [
                 'finish'   => base_url('payment/finish'),
                 'unfinish' => base_url('dashboard/riwayat?status=pending'),

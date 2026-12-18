@@ -35,6 +35,33 @@ class DiskonModel extends Model
     }
 
     /**
+     * Produk terhubung untuk banyak diskon sekaligus (satu query), dikelompokkan per diskon_id.
+     *
+     * @param list<int> $diskonIds
+     * @return array<int, list<array<string, mixed>>>
+     */
+    public function getProdukByDiskonIds(array $diskonIds): array
+    {
+        if ($diskonIds === []) {
+            return [];
+        }
+
+        $rows = $this->db->table('diskon_produk dp')
+            ->select('dp.diskon_id, p.id, p.nama_produk, p.harga, p.gambar')
+            ->join('produk p', 'p.id = dp.produk_id')
+            ->whereIn('dp.diskon_id', $diskonIds)
+            ->get()
+            ->getResultArray();
+
+        $grouped = [];
+        foreach ($rows as $row) {
+            $grouped[(int) $row['diskon_id']][] = $row;
+        }
+
+        return $grouped;
+    }
+
+    /**
      * Hubungkan daftar produk ke diskon
      */
     public function syncProduk(int $diskonId, array $produkIds): void

@@ -63,6 +63,7 @@
                                 <div class="col-md-6">
                                     <label class="fw-bold small text-uppercase">Stok <span class="text-danger">*</span></label>
                                     <input type="number" name="stok" id="stok" class="form-control rounded-0" min="0" placeholder="10" required>
+                                    <input type="hidden" name="stok_awal" id="stok_awal">
                                 </div>
                             </div>
                             <div class="row g-2 mb-3">
@@ -353,6 +354,7 @@
                 $('#nama_produk').val(res.nama_produk);
                 $('#harga').val(res.harga);
                 $('#stok').val(res.stok);
+                $('#stok_awal').val(res.stok);
                 $('#id_kategori').val(res.id_kategori);
                 $('#tingkatan').val(res.tingkatan || 'reguler');
                 $('#kategori_bahan').val(res.kategori_bahan || 'Sedang');

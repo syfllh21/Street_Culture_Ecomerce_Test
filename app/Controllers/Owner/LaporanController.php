@@ -10,7 +10,7 @@ class LaporanController extends BaseController
     protected $pesananModel;
 
     // Status pesanan yang sah untuk dihitung dalam laporan penjualan [KEPUTUSAN-OWN-01]
-    protected array $validStatuses = ['lunas', 'proses', 'dikirim', 'selesai'];
+    protected array $validStatuses = PesananModel::REVENUE_STATUSES;
 
     public function __construct()
     {
@@ -56,9 +56,12 @@ class LaporanController extends BaseController
         $builder->whereIn('status', $this->validStatuses);
         $builder->orderBy('tanggal', 'DESC');
 
-        if (!empty($start) && !empty($end)) {
-            $builder->where('tanggal >=', $start)
-                    ->where('tanggal <=', $end);
+        // Batas awal dan/atau akhir boleh diisi sendiri-sendiri
+        if (!empty($start)) {
+            $builder->where('tanggal >=', $start);
+        }
+        if (!empty($end)) {
+            $builder->where('tanggal <=', $end);
         }
 
         $pesanan = $builder->get()->getResultArray();
@@ -86,9 +89,12 @@ class LaporanController extends BaseController
         $builder->whereIn('status', $this->validStatuses);
         $builder->orderBy('tanggal', 'ASC'); // Urutkan dari terlama ke terbaru untuk cetak fisik
 
-        if (!empty($start) && !empty($end)) {
-            $builder->where('tanggal >=', $start)
-                    ->where('tanggal <=', $end);
+        // Batas awal dan/atau akhir boleh diisi sendiri-sendiri
+        if (!empty($start)) {
+            $builder->where('tanggal >=', $start);
+        }
+        if (!empty($end)) {
+            $builder->where('tanggal <=', $end);
         }
 
         $pesanan = $builder->get()->getResultArray();

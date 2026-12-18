@@ -30,11 +30,18 @@ class KategoriController extends BaseController
     {
         try {
             $categories = $this->kategoriModel->orderBy('id', 'ASC')->findAll();
+
+            // Jumlah produk per kategori dalam satu query (bukan satu query per kategori)
+            $counts = [];
+            foreach ($this->produkModel->select('id_kategori, COUNT(*) AS total')->groupBy('id_kategori')->findAll() as $row) {
+                $counts[(int) $row['id_kategori']] = (int) $row['total'];
+            }
+
             $data = [];
             $no = 1;
 
             foreach ($categories as $k) {
-                $totalProduk = $this->produkModel->where('id_kategori', $k['id'])->countAllResults();
+                $totalProduk = $counts[(int) $k['id']] ?? 0;
                 $data[] = [
                     'no' => $no++,
                     'nama_kategori' => '<span class="fw-bold text-dark">' . esc($k['nama_kategori']) . '</span>',
