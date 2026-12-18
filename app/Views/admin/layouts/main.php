@@ -9,21 +9,40 @@
     <meta name="csrf-header" content="<?= config('Security')->headerName ?>">
 
     <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
 
     <!-- Bootstrap Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" integrity="sha384-tViUnnbYAV00FLIhhi3v/dWt3Jxw4gZQcNoSCxCIFNJVCx7/D55/wXsrNIRANwdD" crossorigin="anonymous">
 
     <!-- DataTables CSS -->
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" integrity="sha384-5oFfLntNy8kuC2TaebWZbaHTqdh3Q+7PwYbB490gupK0YtTAB7mBJGv4bQl9g9rK" crossorigin="anonymous">
 
     <!-- jQuery -->
-    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js" integrity="sha384-NXgwF8Kv9SSAr+jemKKcbvQsz+teULH/a5UNJvZc6kP47hZgl62M1vGnw6gHQhb1" crossorigin="anonymous"></script>
     <script>
+        // Escape HTML untuk data apa pun yang disisipkan lewat .html() / template string (anti XSS)
+        function escapeHtml(value) {
+            return String(value === null || value === undefined ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Format pesan error server (string / array / objek) menjadi HTML aman
+        function formatErrorList(payload) {
+            if (!payload) return 'Terjadi kesalahan sistem';
+            let msg = (payload.msg !== undefined && payload.msg !== null) ? payload.msg : payload.message;
+            if (msg && typeof msg === 'object' && !Array.isArray(msg)) msg = Object.values(msg);
+            if (Array.isArray(msg)) return msg.map(escapeHtml).join('<br>');
+            return escapeHtml(msg || payload.message || 'Terjadi kesalahan sistem');
+        }
+
         function getCsrfCookie() {
-            let name = '<?= config('Security')->cookieName ?>';
-            let match = document.cookie.match(new RegExp('(^|;\\s*)(' + name + ')=([^;]*)'));
-            return match ? decodeURIComponent(match[3]) : '<?= csrf_hash() ?>';
+            // Dengan tokenRandomize=true, meta[name="csrf-token"] menyimpan token teracak yang valid
+            // (cookie menyimpan raw hash yang tidak boleh dikirim langsung sebagai token).
+            return $('meta[name="csrf-token"]').attr('content') || '<?= csrf_hash() ?>';
         }
 
         $.ajaxSetup({
@@ -58,11 +77,11 @@
     </script>
 
     <!-- Bootstrap JS Bundle -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
 
     <!-- DataTables JS -->
-    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js" integrity="sha384-k5vbMeKHbxEZ0AEBTSdR7UjAgWCcUfrS8c0c5b2AfIh7olfhNkyCZYwOfzOQhauK" crossorigin="anonymous"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js" integrity="sha384-PgPBH0hy6DTJwu7pTf6bkRqPlf/+pjUBExpr/eIfzszlGYFlF9Wi9VTAJODPhgCO" crossorigin="anonymous"></script>
 
     <style>
         body {
@@ -99,6 +118,24 @@
 
         .sidebar a.active {
             background: #0d6efd;
+            color: #fff;
+        }
+
+        .sidebar .logout-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: 0;
+            color: #c2c7d0;
+            padding: 12px 20px;
+            font-weight: 500;
+            transition: .2s;
+            cursor: pointer;
+        }
+
+        .sidebar .logout-btn:hover {
+            background: #495057;
             color: #fff;
         }
 
@@ -184,9 +221,16 @@
             <i class="bi bi-gear me-2"></i> Pengaturan
         </a>
 
-        <a href="<?= base_url('logout') ?>">
-            <i class="bi bi-box-arrow-right me-2"></i> Logout
+        <a href="<?= base_url('admin/security/2fa') ?>" class="<?= str_starts_with(uri_string(), 'admin/security/2fa') ? 'active' : '' ?>">
+            <i class="bi bi-shield-lock me-2"></i> Keamanan 2FA
         </a>
+
+        <form method="post" action="<?= base_url('logout') ?>" class="m-0">
+            <?= csrf_field() ?>
+            <button type="submit" class="logout-btn">
+                <i class="bi bi-box-arrow-right me-2"></i> Logout
+            </button>
+        </form>
     </div>
 
     <!-- CONTENT -->
@@ -194,15 +238,12 @@
 
         <!-- TOPBAR -->
         <div class="topbar shadow-sm">
-            <h5 class="mb-0"><?= $title ?? 'Dashboard' ?></h5>
+            <h5 class="mb-0"><?= esc($title ?? 'Dashboard') ?></h5>
         </div>
 
         <?= $this->renderSection('content') ?>
 
     </div>
-
-    <!-- Chart JS -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 </body>
 

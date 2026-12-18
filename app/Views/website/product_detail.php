@@ -2,9 +2,11 @@
 <?= $this->section('content') ?>
 
 <?php
-function rupiah($angka)
-{
-    return 'Rp ' . number_format($angka ?? 0, 0, ',', '.');
+if (!function_exists('rupiah')) {
+    function rupiah($angka)
+    {
+        return 'Rp ' . number_format($angka ?? 0, 0, ',', '.');
+    }
 }
 
 $cleanBundleDeals = [];
@@ -59,7 +61,7 @@ $mainImgSrc = $gallery[0]['src'];
                 <span class="breadcrumb-separator">/</span>
                 <li class="breadcrumb-item">
                     <?php if (!empty($kategori)): ?>
-                        <a href="<?= base_url('category/' . strtolower($kategori)) ?>"><?= esc($kategori) ?></a>
+                        <a href="<?= esc(base_url('category/' . strtolower($kategori)), 'attr') ?>"><?= esc($kategori) ?></a>
                     <?php else: ?>
                         <a href="<?= base_url('catalog') ?>">Catalog</a>
                     <?php endif; ?>
@@ -85,7 +87,7 @@ $mainImgSrc = $gallery[0]['src'];
                         </div>
                     <?php endif; ?>
                     <img id="activeProductImg" 
-                         src="<?= $mainImgSrc ?>" 
+                         src="<?= esc($mainImgSrc, 'attr') ?>" 
                          alt="<?= esc($title) ?>" 
                          class="img-fluid <?= $isOutOfStock ? 'opacity-50 grayscale' : '' ?>" 
                          style="<?= $isOutOfStock ? 'filter: grayscale(100%); opacity: 0.5;' : '' ?>"
@@ -98,9 +100,9 @@ $mainImgSrc = $gallery[0]['src'];
                         <div class="col-4">
                             <button type="button" 
                                     class="thumbnail-slot <?= $idx === 0 ? 'active-thumb' : '' ?>" 
-                                    onclick="switchThumbnail('<?= $thumb['src'] ?>', this)">
+                                    onclick="switchThumbnail('<?= esc($thumb['src'], 'js') ?>', this)">
                                 <div class="thumbnail-img-box">
-                                    <img src="<?= $thumb['src'] ?>" 
+                                    <img src="<?= esc($thumb['src'], 'attr') ?>" 
                                          alt="<?= esc($thumb['label']) ?>" 
                                          onerror="this.onerror=null;this.src='<?= base_url('assets/img/brand-link1.png') ?>';">
                                 </div>
@@ -299,7 +301,7 @@ $mainImgSrc = $gallery[0]['src'];
                                     ? base_url('uploads/bundle/' . $cleanBundleDeals[0]['bundle_image'])
                                     : base_url('uploads/produk/' . (!empty($cleanBundleDeals[0]['gambar_asli_produk']) ? $cleanBundleDeals[0]['gambar_asli_produk'] : $bImg));
                                 ?>
-                                <img src="<?= $bImgUrl ?>" 
+                                <img src="<?= esc($bImgUrl, 'attr') ?>" 
                                      alt="Preview Bundle" 
                                      onerror="this.onerror=null;this.src='<?= base_url('assets/img/brand-link1.png') ?>';">
                             </div>
@@ -538,11 +540,11 @@ $mainImgSrc = $gallery[0]['src'];
                             $rawName = trim((string)($u['user_name'] ?? 'Pelanggan'));
                             $parts = explode(' ', $rawName);
                             if (count($parts) > 1) {
-                                $maskedName = $parts[0] . ' ' . strtoupper(substr($parts[1], 0, 1)) . '.';
+                                $maskedName = $parts[0] . ' ' . mb_strtoupper(mb_substr($parts[1], 0, 1)) . '.';
                             } else {
                                 $maskedName = $rawName;
                             }
-                            $initial = strtoupper(substr($rawName, 0, 1));
+                            $initial = mb_strtoupper(mb_substr($rawName, 0, 1));
                         ?>
                         <div class="col-12 col-md-6">
                             <div class="p-3 border h-100 d-flex flex-column justify-content-between" style="border-color: #E5E7EB; background: #FFFFFF;">

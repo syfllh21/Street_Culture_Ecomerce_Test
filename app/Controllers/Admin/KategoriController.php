@@ -54,7 +54,7 @@ class KategoriController extends BaseController
 
             return $this->response->setJSON(['data' => $data]);
         } catch (\Exception $e) {
-            return $this->response->setJSON(['status' => 500, 'msg' => $e->getMessage()])->setStatusCode(500);
+            return $this->response->setJSON(['status' => 500, 'msg' => safe_error_message($e)])->setStatusCode(500);
         }
     }
 
@@ -74,15 +74,15 @@ class KategoriController extends BaseController
         ];
 
         if (!$this->validate($rules)) {
-            return $this->response->setJSON([
-                'status' => 'error',
-                'msg' => $this->validator->getErrors()
-            ]);
+            return json_validation_error($this->validator->getErrors());
         }
 
-        $this->kategoriModel->insert([
-            'nama_kategori' => trim($this->request->getPost('nama_kategori'))
+        $namaBaru = trim($this->request->getPost('nama_kategori'));
+        $newId = $this->kategoriModel->insert([
+            'nama_kategori' => $namaBaru
         ]);
+
+        audit_log('kategori.tambah', 'kategori', $newId, null, ['nama_kategori' => $namaBaru]);
 
         return $this->response->setJSON(['status' => 'success', 'message' => 'Kategori berhasil ditambahkan']);
     }
@@ -92,7 +92,7 @@ class KategoriController extends BaseController
     {
         $data = $this->kategoriModel->find($id);
         if (!$data) {
-            return $this->response->setJSON(['status' => 'error', 'message' => 'Kategori tidak ditemukan'], 404);
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Kategori tidak ditemukan'])->setStatusCode(404);
         }
         return $this->response->setJSON($data);
     }
@@ -103,7 +103,7 @@ class KategoriController extends BaseController
         $id = $id ?: $this->request->getPost('id');
         $kategoriLama = $this->kategoriModel->find($id);
         if (!$kategoriLama) {
-            return $this->response->setJSON(['status' => 'error', 'message' => 'Kategori tidak ditemukan'], 404);
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Kategori tidak ditemukan'])->setStatusCode(404);
         }
 
         $rules = [
@@ -119,15 +119,15 @@ class KategoriController extends BaseController
         ];
 
         if (!$this->validate($rules)) {
-            return $this->response->setJSON([
-                'status' => 'error',
-                'msg' => $this->validator->getErrors()
-            ]);
+            return json_validation_error($this->validator->getErrors());
         }
 
+        $namaBaru = trim($this->request->getPost('nama_kategori'));
         $this->kategoriModel->update($id, [
-            'nama_kategori' => trim($this->request->getPost('nama_kategori'))
+            'nama_kategori' => $namaBaru
         ]);
+
+        audit_log('kategori.ubah', 'kategori', $id, ['nama_kategori' => $kategoriLama['nama_kategori'] ?? null], ['nama_kategori' => $namaBaru]);
 
         return $this->response->setJSON(['status' => 'success', 'message' => 'Kategori berhasil diperbarui']);
     }
@@ -137,12 +137,12 @@ class KategoriController extends BaseController
     {
         $id = $id ?: $this->request->getPost('id');
         if (!$id) {
-            return $this->response->setJSON(['status' => 'error', 'message' => 'ID kategori tidak ditemukan'], 400);
+            return $this->response->setJSON(['status' => 'error', 'message' => 'ID kategori tidak ditemukan'])->setStatusCode(400);
         }
 
         $kategori = $this->kategoriModel->find($id);
         if (!$kategori) {
-            return $this->response->setJSON(['status' => 'error', 'message' => 'Kategori tidak ditemukan atau sudah dihapus'], 404);
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Kategori tidak ditemukan atau sudah dihapus'])->setStatusCode(404);
         }
 
         $db = \Config\Database::connect();
@@ -159,13 +159,15 @@ class KategoriController extends BaseController
             $db->transComplete();
 
             if ($db->transStatus() === false) {
-                return $this->response->setJSON(['status' => 'error', 'message' => 'Gagal menghapus kategori dari database.'], 500);
+                return $this->response->setJSON(['status' => 'error', 'message' => 'Gagal menghapus kategori dari database.'])->setStatusCode(500);
             }
+
+            audit_log('kategori.hapus', 'kategori', $id, ['nama_kategori' => $kategori['nama_kategori'] ?? null], null);
 
             return $this->response->setJSON(['status' => 'success', 'message' => 'Kategori berhasil dihapus. Produk terkait dialihkan menjadi Tanpa Kategori.']);
         } catch (\Throwable $e) {
             $db->transRollback();
-            return $this->response->setJSON(['status' => 'error', 'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage()], 500);
+            return $this->response->setJSON(['status' => 'error', 'message' => safe_error_message($e)])->setStatusCode(500);
         }
     }
 }

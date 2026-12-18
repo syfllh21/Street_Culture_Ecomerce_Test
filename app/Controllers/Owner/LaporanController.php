@@ -17,10 +17,39 @@ class LaporanController extends BaseController
         $this->pesananModel = new PesananModel();
     }
 
+    /**
+     * Validasi parameter tanggal dari query string (format Y-m-d yang benar-benar ada di kalender).
+     * Nilai tidak valid diabaikan (null) agar tidak pernah sampai ke query maupun view.
+     */
+    private function validDate($value): ?string
+    {
+        if (!is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            return null;
+        }
+
+        $dt = \DateTime::createFromFormat('Y-m-d', $value);
+
+        return ($dt && $dt->format('Y-m-d') === $value) ? $value : null;
+    }
+
+    /**
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function dateRange(): array
+    {
+        $start = $this->validDate($this->request->getGet('start_date'));
+        $end   = $this->validDate($this->request->getGet('end_date'));
+
+        if ($start !== null && $end !== null && $start > $end) {
+            [$start, $end] = [$end, $start];
+        }
+
+        return [$start, $end];
+    }
+
     public function index()
     {
-        $start = $this->request->getGet('start_date');
-        $end = $this->request->getGet('end_date');
+        [$start, $end] = $this->dateRange();
 
         // Query builder pesanan hanya berstatus sah
         $builder = $this->pesananModel->builder();
@@ -51,8 +80,7 @@ class LaporanController extends BaseController
 
     public function print()
     {
-        $start = $this->request->getGet('start_date');
-        $end = $this->request->getGet('end_date');
+        [$start, $end] = $this->dateRange();
 
         $builder = $this->pesananModel->builder();
         $builder->whereIn('status', $this->validStatuses);

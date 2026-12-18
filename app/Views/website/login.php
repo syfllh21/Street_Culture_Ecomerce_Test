@@ -53,7 +53,7 @@
                     <line x1="12" y1="8" x2="12" y2="12"></line>
                     <line x1="12" y1="16" x2="12.01" y2="16"></line>
                 </svg>
-                <span><?= session()->getFlashdata('error') ?></span>
+                <span><?= esc(session()->getFlashdata('error')) ?></span>
             </div>
         <?php endif; ?>
 
@@ -63,7 +63,7 @@
                 <svg class="w-4 h-4 text-black shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <polyline points="20 6 9 17 4 12"></polyline>
                 </svg>
-                <span><?= session()->getFlashdata('success') ?></span>
+                <span><?= esc(session()->getFlashdata('success')) ?></span>
             </div>
         <?php endif; ?>
 
@@ -87,7 +87,7 @@
                         type="email" 
                         id="email" 
                         name="email" 
-                        value="<?= old('email') ?>" 
+                        value="<?= esc(old('email'), 'attr') ?>" 
                         required 
                         placeholder="email@example.com"
                         class="w-full pl-11 pr-4 py-3 bg-white border border-neutral-300 rounded-md text-sm text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-colors"
@@ -97,9 +97,14 @@
 
             <!-- Input 2: Password -->
             <div class="mb-6">
-                <label for="password" class="block text-xs font-medium uppercase tracking-wider text-neutral-500 mb-2">
-                    Password
-                </label>
+                <div class="flex items-center justify-between mb-2">
+                    <label for="password" class="block text-xs font-medium uppercase tracking-wider text-neutral-500">
+                        Password
+                    </label>
+                    <a href="<?= base_url('forgot-password') ?>" class="text-xs text-neutral-500 underline hover:text-black transition-colors">
+                        Lupa password?
+                    </a>
+                </div>
                 <div class="relative">
                     <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
                         <!-- Lock Outline Icon -->

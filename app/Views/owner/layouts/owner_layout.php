@@ -3,14 +3,14 @@
 
 <head>
     <meta charset="UTF-8">
-    <title><?= $title ?? 'Owner Panel' ?></title>
+    <title><?= esc($title ?? 'Owner Panel') ?></title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <!-- Bootstrap -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
 
     <!-- Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" integrity="sha384-tViUnnbYAV00FLIhhi3v/dWt3Jxw4gZQcNoSCxCIFNJVCx7/D55/wXsrNIRANwdD" crossorigin="anonymous">
 
     <!-- Google Font -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -118,16 +118,27 @@
             <i class="bi bi-bar-chart-line me-2"></i> Laporan
         </a>
 
-        <a href="<?= base_url('logout') ?>">
-            <i class="bi bi-box-arrow-right me-2"></i> Logout
+        <a href="<?= base_url('owner/security/2fa') ?>" class="<?= str_starts_with(uri_string(), 'owner/security/2fa') ? 'active' : '' ?>">
+            <i class="bi bi-shield-lock me-2"></i> Keamanan 2FA
         </a>
+
+        <style>
+            .sidebar .logout-btn { display: block; width: 100%; text-align: left; background: none; border: 0; color: #c2c7d0; padding: 12px 20px; font-weight: 500; cursor: pointer; transition: .2s; }
+            .sidebar .logout-btn:hover { background: #495057; color: #fff; }
+        </style>
+        <form method="post" action="<?= base_url('logout') ?>" class="m-0">
+            <?= csrf_field() ?>
+            <button type="submit" class="logout-btn">
+                <i class="bi bi-box-arrow-right me-2"></i> Logout
+            </button>
+        </form>
     </div>
 
     <!-- CONTENT -->
     <div class="content">
 
         <div class="topbar">
-            <h5><?= $title ?? 'Dashboard Owner' ?></h5>
+            <h5><?= esc($title ?? 'Dashboard Owner') ?></h5>
 
             <div class="d-flex align-items-center gap-3">
                 <span class="text-muted small">Welcome, Owner</span>

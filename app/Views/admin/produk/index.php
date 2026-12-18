@@ -328,16 +328,14 @@
                 url: url, type: "POST", data: formData, contentType: false, processData: false,
                 success: function (res) {
                     if (res.status == 'error') {
-                        let msg = typeof res.msg === 'object' ? Object.values(res.msg).join('<br>') : res.msg;
-                        $('#errorBox').removeClass('d-none').html(msg);
+                        $('#errorBox').removeClass('d-none').html(formatErrorList(res));
                     } else {
                         modalProduk.hide();
                         table.ajax.reload();
                     }
                 },
                 error: function (xhr) {
-                    let errMsg = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Terjadi kesalahan sistem';
-                    $('#errorBox').removeClass('d-none').html(errMsg);
+                    $('#errorBox').removeClass('d-none').html(formatErrorList(xhr.responseJSON));
                 },
                 complete: () => $('#btnSubmitProduk').prop('disabled', false).text('Simpan Produk')
             });
@@ -365,19 +363,19 @@
 
                 // Preview 3 Foto
                 if (res.gambar) {
-                    $('#previewGambar').html(`<img src="<?= base_url('uploads/produk/') ?>${res.gambar}" class="img-fluid border shadow-sm" style="max-height: 100px; object-fit: contain;">`);
+                    $('#previewGambar').html(`<img src="<?= base_url('uploads/produk/') ?>${encodeURIComponent(res.gambar)}" class="img-fluid border shadow-sm" style="max-height: 100px; object-fit: contain;">`);
                 } else {
                     $('#previewGambar').html('<div class="border rounded-0 p-2 text-muted bg-light small">Tidak ada gambar</div>');
                 }
 
                 if (res.foto_belakang) {
-                    $('#previewFotoBelakang').html(`<img src="<?= base_url('uploads/produk/') ?>${res.foto_belakang}" class="img-fluid border shadow-sm" style="max-height: 100px; object-fit: contain;">`);
+                    $('#previewFotoBelakang').html(`<img src="<?= base_url('uploads/produk/') ?>${encodeURIComponent(res.foto_belakang)}" class="img-fluid border shadow-sm" style="max-height: 100px; object-fit: contain;">`);
                 } else {
                     $('#previewFotoBelakang').html('<div class="border rounded-0 p-2 text-muted bg-light small">Tidak ada foto belakang</div>');
                 }
 
                 if (res.foto_detail) {
-                    $('#previewFotoDetail').html(`<img src="<?= base_url('uploads/produk/') ?>${res.foto_detail}" class="img-fluid border shadow-sm" style="max-height: 100px; object-fit: contain;">`);
+                    $('#previewFotoDetail').html(`<img src="<?= base_url('uploads/produk/') ?>${encodeURIComponent(res.foto_detail)}" class="img-fluid border shadow-sm" style="max-height: 100px; object-fit: contain;">`);
                 } else {
                     $('#previewFotoDetail').html('<div class="border rounded-0 p-2 text-muted bg-light small">Tidak ada foto detail</div>');
                 }
@@ -405,27 +403,29 @@
                 let options = '<option value="">-- Cari & Pilih Produk --</option>';
                 let listHtml = '';
                 res.forEach(v => {
-                    options += `<option value="${v.id}">${v.nama_produk}</option>`;
+                    const vid = parseInt(v.id, 10);
+                    const vnama = escapeHtml(v.nama_produk);
+                    options += `<option value="${vid}">${vnama}</option>`;
                     listHtml += `
-                        <div class="card mb-2 bundle-item-row shadow-sm border-0" id="itemRow${v.id}" data-id="${v.id}" data-nama="${v.nama_produk.toLowerCase()}">
+                        <div class="card mb-2 bundle-item-row shadow-sm border-0" id="itemRow${vid}" data-id="${vid}" data-nama="${escapeHtml(String(v.nama_produk).toLowerCase())}">
                             <div class="card-body p-2">
                                 <div class="d-flex align-items-center">
                                     <div class="form-check flex-grow-1">
-                                        <input class="form-check-input bundle-check" type="checkbox" name="bundle_ids[]" value="${v.id}" id="chk${v.id}">
-                                        <label class="form-check-label fw-bold pointer" for="chk${v.id}">${v.nama_produk}</label>
+                                        <input class="form-check-input bundle-check" type="checkbox" name="bundle_ids[]" value="${vid}" id="chk${vid}">
+                                        <label class="form-check-label fw-bold pointer" for="chk${vid}">${vnama}</label>
                                     </div>
                                     <div class="badge bg-light text-dark border">Rp ${parseInt(v.harga).toLocaleString('id-ID')}</div>
                                 </div>
-                                <div class="mt-2 bundle-detail-section" id="section${v.id}" style="display:none; border-top: 1px dashed #ddd; padding-top: 10px;">
+                                <div class="mt-2 bundle-detail-section" id="section${vid}" style="display:none; border-top: 1px dashed #ddd; padding-top: 10px;">
                                     <div class="row g-2">
                                         <div class="col-md-6">
                                             <label class="small fw-bold text-primary"><i class="bi bi-image"></i> Slide Foto Bundle:</label>
-                                            <input type="file" name="bundle_image_${v.id}" class="form-control form-control-sm">
-                                            <div id="prevExist${v.id}" class="mt-1"></div>
+                                            <input type="file" name="bundle_image_${vid}" class="form-control form-control-sm">
+                                            <div id="prevExist${vid}" class="mt-1"></div>
                                         </div>
                                         <div class="col-md-6">
                                             <label class="small fw-bold text-success"><i class="bi bi-tag"></i> Label Promo:</label>
-                                            <input type="text" name="keterangan_bundle_${v.id}" id="ket${v.id}" class="form-control form-control-sm" placeholder="Contoh: Hemat 15rb">
+                                            <input type="text" name="keterangan_bundle_${vid}" id="ket${vid}" class="form-control form-control-sm" placeholder="Contoh: Hemat 15rb">
                                         </div>
                                     </div>
                                 </div>
@@ -477,7 +477,7 @@
                             if (item.bundle_image) {
                                 $(`#prevExist${bId}`).html(`
                                     <div class="d-flex align-items-center">
-                                        <img src="<?= base_url('uploads/bundle/') ?>${item.bundle_image}" class="rounded border me-2" style="width:30px;height:30px;object-fit:cover">
+                                        <img src="<?= base_url('uploads/bundle/') ?>${encodeURIComponent(item.bundle_image)}" class="rounded border me-2" style="width:30px;height:30px;object-fit:cover">
                                         <small class="text-primary">Terpasang</small>
                                     </div>`);
                             }
@@ -504,6 +504,9 @@
                 success: function (res) {
                     alert(res.message);
                     if (res.status == 'success') modalBundle.hide();
+                },
+                error: function (xhr) {
+                    alert((xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Gagal menyimpan konfigurasi bundle (' + xhr.status + ').');
                 },
                 complete: () => $('#btnSubmitBundle').prop('disabled', false).text('Simpan Konfigurasi Bundle')
             });

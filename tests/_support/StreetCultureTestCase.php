@@ -41,6 +41,10 @@ abstract class StreetCultureTestCase extends CIUnitTestCase
             self::$schemaChecked = true;
         }
 
+        // Bersihkan bucket throttler (login/register/payment) dan ikat ulang ke cache segar agar antar tes terisolasi
+        cache()->clean();
+        \Config\Services::injectMock('throttler', new \CodeIgniter\Throttle\Throttler(cache()));
+
         $this->resetTables();
         $this->injectMidtransConfig('', '');
         $this->seedBaseFixtures();
@@ -74,12 +78,23 @@ abstract class StreetCultureTestCase extends CIUnitTestCase
      */
     protected function postWithCsrf(string $uri, array $params = [], array $session = [], array $headers = [])
     {
-        $csrfHash = csrf_hash();
-        $cookieName = config('Security')->cookieName;
-        $_COOKIE[$cookieName] = $csrfHash;
+        $csrfToken  = csrf_hash();
+        $secConfig  = config('Security');
+        $cookieName = $secConfig->cookieName;
 
-        $params[csrf_token()] = $csrfHash;
-        $headers['X-CSRF-TOKEN'] = $csrfHash;
+        // Cookie CSRF selalu menyimpan raw hash (tanpa randomisasi), sedangkan form/header
+        // mengirim token teracak bila $tokenRandomize = true.
+        $cookieHash = $csrfToken;
+        if ($secConfig->tokenRandomize && strlen($csrfToken) === 64 && ctype_xdigit($csrfToken)) {
+            $key        = substr($csrfToken, -32);
+            $value      = substr($csrfToken, 0, 32);
+            $cookieHash = bin2hex((string) hex2bin($value) ^ (string) hex2bin($key));
+        }
+
+        $_COOKIE[$cookieName] = $cookieHash;
+
+        $params[csrf_token()] = $csrfToken;
+        $headers['X-CSRF-TOKEN'] = $csrfToken;
 
         $test = $this;
         if (!empty($session)) {
@@ -118,11 +133,31 @@ abstract class StreetCultureTestCase extends CIUnitTestCase
         return $this->buyerSession('admin');
     }
 
+    /**
+     * Sisipkan akun admin tambahan langsung ke DB dan kembalikan ID-nya.
+     */
+    protected function createExtraUser(string $email, string $role = 'admin', string $status = 'aktif'): int
+    {
+        $now = date('Y-m-d H:i:s');
+        $this->db->table('users')->insert([
+            'name'       => 'Extra ' . $role,
+            'email'      => $email,
+            'password'   => password_hash('password123', PASSWORD_DEFAULT),
+            'role'       => $role,
+            'status'     => $status,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return (int) $this->db->insertID();
+    }
+
     protected function ensureSchemaImported(): void
     {
         if ($this->db->tableExists('pesanan') && $this->db->tableExists('pesanan_detail') && $this->db->tableExists('upsell_log')) {
             // Pastikan kolom size pada DB testing sudah varchar(255) mengikuti migration terbaru
             $this->db->query('ALTER TABLE `pesanan_detail` MODIFY `size` VARCHAR(255) DEFAULT NULL');
+            $this->ensureAuditAndStatusSchema();
             return;
         }
 
@@ -152,9 +187,58 @@ abstract class StreetCultureTestCase extends CIUnitTestCase
         }
     }
 
+    /**
+     * Mirror migration AddAuditLogAndUserStatus untuk DB testing yang sudah ada (idempoten).
+     */
+    protected function ensureAuditAndStatusSchema(): void
+    {
+        $this->db->query(
+            "CREATE TABLE IF NOT EXISTS `audit_log` (
+                `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                `user_id` int(11) DEFAULT NULL,
+                `role` varchar(20) DEFAULT NULL,
+                `aksi` varchar(60) NOT NULL,
+                `entitas` varchar(60) NOT NULL,
+                `entitas_id` varchar(64) DEFAULT NULL,
+                `sebelum` mediumtext DEFAULT NULL,
+                `sesudah` mediumtext DEFAULT NULL,
+                `ip` varchar(45) DEFAULT NULL,
+                `waktu` datetime NOT NULL,
+                PRIMARY KEY (`id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci"
+        );
+
+        $cols = array_map('strtolower', $this->db->getFieldNames('users'));
+        if (!in_array('status', $cols, true)) {
+            $this->db->query("ALTER TABLE `users` ADD COLUMN `status` ENUM('aktif','nonaktif') NOT NULL DEFAULT 'aktif' AFTER `role`");
+        }
+        if (!in_array('totp_secret', $cols, true)) {
+            $this->db->query("ALTER TABLE `users` ADD COLUMN `totp_secret` VARCHAR(64) DEFAULT NULL AFTER `status`");
+        }
+        if (!in_array('totp_enabled', $cols, true)) {
+            $this->db->query("ALTER TABLE `users` ADD COLUMN `totp_enabled` TINYINT(1) NOT NULL DEFAULT 0 AFTER `totp_secret`");
+        }
+
+        $this->db->query(
+            "CREATE TABLE IF NOT EXISTS `password_resets` (
+                `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                `email` varchar(100) NOT NULL,
+                `token_hash` varchar(64) NOT NULL,
+                `expires_at` datetime NOT NULL,
+                `used_at` datetime DEFAULT NULL,
+                `created_at` datetime NOT NULL,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `uniq_reset_token_hash` (`token_hash`),
+                KEY `idx_reset_email` (`email`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci"
+        );
+    }
+
     protected function resetTables(): void
     {
         $tables = [
+            'password_resets',
+            'audit_log',
             'upsell_log',
             'produk_upsell',
             'transaksi_pembayaran',

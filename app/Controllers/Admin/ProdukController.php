@@ -93,7 +93,7 @@ class ProdukController extends BaseController
 
             return $this->response->setJSON(['data' => $data]);
         } catch (\Exception $e) {
-            return $this->response->setJSON(['status' => 500, 'msg' => $e->getMessage()])->setStatusCode(500);
+            return $this->response->setJSON(['status' => 500, 'msg' => safe_error_message($e)])->setStatusCode(500);
         }
     }
 
@@ -109,7 +109,7 @@ class ProdukController extends BaseController
         $bundleIds = $this->request->getPost('bundle_ids'); // Array ID produk pasangan
 
         if (!$mainProductId) {
-            return $this->response->setJSON(['status' => 'error', 'message' => 'Pilih produk utama terlebih dahulu.']);
+            return json_error(422, 'Pilih produk utama terlebih dahulu.');
         }
 
         // Validasi seluruh file gambar bundle sebelum menghapus relasi lama
@@ -181,18 +181,16 @@ class ProdukController extends BaseController
                 $file = $this->request->getFile("bundle_image_$bId");
                 if ($file && $file->isValid() && !$file->hasMoved()) {
                     $path = FCPATH . 'uploads/bundle/';
-                    if (!is_dir($path))
-                        mkdir($path, 0755, true);
 
-                    if (!empty($oldImagesMap[$bId])) {
-                        $oldFile = $path . basename((string) $oldImagesMap[$bId]);
-                        if (is_file($oldFile)) {
-                            @unlink($oldFile);
-                        }
+                    try {
+                        $newName = secure_store_image($file, $path);
+                    } catch (\RuntimeException $e) {
+                        $this->db->transRollback();
+                        return json_error(422, 'Gambar bundle tidak valid atau gagal diproses. Pastikan format JPG/PNG/WEBP yang benar.', $e);
                     }
 
-                    $newName = $file->getRandomName();
-                    $file->move($path, $newName);
+                    // Hapus berkas lama hanya setelah berkas baru berhasil disimpan
+                    safe_delete_upload($path, $oldImagesMap[$bId] ?? null);
                     $dataInsert['bundle_image'] = $newName;
                 }
 
@@ -203,8 +201,12 @@ class ProdukController extends BaseController
         $this->db->transComplete();
 
         if ($this->db->transStatus() === false) {
-            return $this->response->setJSON(['status' => 'error', 'message' => 'Gagal memperbarui bundle.']);
+            return json_error(500, 'Gagal memperbarui bundle.');
         }
+
+        audit_log('produk.bundle_simpan', 'produk_bundle', $mainProductId, null, [
+            'bundle_ids' => is_array($bundleIds) ? array_values($bundleIds) : [],
+        ]);
 
         return $this->response->setJSON(['status' => 'success', 'message' => 'Konfigurasi Bundle & Harga berhasil disimpan!']);
     }
@@ -225,36 +227,22 @@ class ProdukController extends BaseController
     public function store()
     {
         if (!$this->validate($this->produkRules(false))) {
-            return $this->response->setJSON(['status' => 'error', 'msg' => $this->validator->getErrors()]);
+            return json_validation_error($this->validator->getErrors());
         }
 
         $path = FCPATH . 'uploads/produk/';
-        if (!is_dir($path)) {
-            mkdir($path, 0777, true);
-        }
+        $saved = [];
 
-        // 1. Gambar Utama
-        $file = $this->request->getFile('gambar');
-        $namaGambar = null;
-        if ($file && $file->isValid() && !$file->hasMoved()) {
-            $namaGambar = $file->getRandomName();
-            $file->move($path, $namaGambar);
-        }
-
-        // 2. Foto Tampak Belakang
-        $fileBelakang = $this->request->getFile('foto_belakang');
-        $namaBelakang = null;
-        if ($fileBelakang && $fileBelakang->isValid() && !$fileBelakang->hasMoved()) {
-            $namaBelakang = $fileBelakang->getRandomName();
-            $fileBelakang->move($path, $namaBelakang);
-        }
-
-        // 3. Foto Detail/Bahan
-        $fileDetail = $this->request->getFile('foto_detail');
-        $namaDetail = null;
-        if ($fileDetail && $fileDetail->isValid() && !$fileDetail->hasMoved()) {
-            $namaDetail = $fileDetail->getRandomName();
-            $fileDetail->move($path, $namaDetail);
+        try {
+            // 1. Gambar Utama, 2. Foto Tampak Belakang, 3. Foto Detail/Bahan (re-encode & nama acak)
+            $namaGambar  = $this->storeProdukImage('gambar', $path, $saved);
+            $namaBelakang = $this->storeProdukImage('foto_belakang', $path, $saved);
+            $namaDetail  = $this->storeProdukImage('foto_detail', $path, $saved);
+        } catch (\RuntimeException $e) {
+            foreach ($saved as $savedName) {
+                safe_delete_upload($path, $savedName);
+            }
+            return json_error(422, 'Gambar produk tidak valid atau gagal diproses. Pastikan format JPG/PNG/WEBP yang benar.', $e);
         }
 
         // Otomatisasi ukuran: jika kategori Accessories, set mutlak ke 'ALL SIZE'
@@ -263,7 +251,7 @@ class ProdukController extends BaseController
         $isAccessories = ($kategoriRow && stripos($kategoriRow['nama_kategori'], 'accessories') !== false);
         $finalSizes = $isAccessories ? 'ALL SIZE' : trim($this->request->getPost('sizes') ?: 'S,M,L,XL');
 
-        $this->produk->insert([
+        $newId = $this->produk->insert([
             'nama_produk'   => trim($this->request->getPost('nama_produk')),
             'harga'         => (int) $this->request->getPost('harga'),
             'stok'          => (int) $this->request->getPost('stok'),
@@ -278,6 +266,12 @@ class ProdukController extends BaseController
             'deskripsi'      => trim($this->request->getPost('deskripsi') ?? '')
         ]);
 
+        audit_log('produk.tambah', 'produk', $newId, null, [
+            'nama_produk' => trim($this->request->getPost('nama_produk')),
+            'harga'       => (int) $this->request->getPost('harga'),
+            'stok'        => (int) $this->request->getPost('stok'),
+        ]);
+
         return $this->response->setJSON(['status' => 'success', 'message' => 'Produk baru berhasil ditambahkan']);
     }
 
@@ -285,7 +279,7 @@ class ProdukController extends BaseController
     {
         $data = $this->produk->find($id);
         if (!$data) {
-            return $this->response->setJSON(['status' => 'error', 'message' => 'Produk tidak ditemukan'], 404);
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Produk tidak ditemukan'])->setStatusCode(404);
         }
         return $this->response->setJSON($data);
     }
@@ -293,13 +287,13 @@ class ProdukController extends BaseController
     public function update()
     {
         if (!$this->validate($this->produkRules(true))) {
-            return $this->response->setJSON(['status' => 'error', 'msg' => $this->validator->getErrors()]);
+            return json_validation_error($this->validator->getErrors());
         }
 
         $id = $this->request->getPost('id');
         $produkLama = $this->produk->find($id);
         if (!$produkLama) {
-            return $this->response->setJSON(['status' => 'error', 'message' => 'Produk tidak ditemukan'], 404);
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Produk tidak ditemukan'])->setStatusCode(404);
         }
 
         $idKategori = (int) $this->request->getPost('id_kategori');
@@ -320,47 +314,36 @@ class ProdukController extends BaseController
         ];
 
         $path = FCPATH . 'uploads/produk/';
-        if (!is_dir($path)) {
-            mkdir($path, 0777, true);
-        }
+        $saved = [];
 
-        // 1. Gambar Utama
-        $file = $this->request->getFile('gambar');
-        if ($file && $file->isValid() && !$file->hasMoved()) {
-            if (!empty($produkLama['gambar']) && file_exists($path . $produkLama['gambar'])) {
-                unlink($path . $produkLama['gambar']);
+        try {
+            foreach (['gambar', 'foto_belakang', 'foto_detail'] as $imgField) {
+                $newName = $this->storeProdukImage($imgField, $path, $saved);
+                if ($newName !== null) {
+                    // Hapus berkas lama hanya setelah berkas baru berhasil disimpan
+                    safe_delete_upload($path, $produkLama[$imgField] ?? null);
+                    $data[$imgField] = $newName;
+                }
             }
-
-            $namaGambar = $file->getRandomName();
-            $file->move($path, $namaGambar);
-            $data['gambar'] = $namaGambar;
-        }
-
-        // 2. Foto Tampak Belakang
-        $fileBelakang = $this->request->getFile('foto_belakang');
-        if ($fileBelakang && $fileBelakang->isValid() && !$fileBelakang->hasMoved()) {
-            if (!empty($produkLama['foto_belakang']) && file_exists($path . $produkLama['foto_belakang'])) {
-                unlink($path . $produkLama['foto_belakang']);
+        } catch (\RuntimeException $e) {
+            foreach ($saved as $savedName) {
+                safe_delete_upload($path, $savedName);
             }
-
-            $namaBelakang = $fileBelakang->getRandomName();
-            $fileBelakang->move($path, $namaBelakang);
-            $data['foto_belakang'] = $namaBelakang;
-        }
-
-        // 3. Foto Detail/Bahan
-        $fileDetail = $this->request->getFile('foto_detail');
-        if ($fileDetail && $fileDetail->isValid() && !$fileDetail->hasMoved()) {
-            if (!empty($produkLama['foto_detail']) && file_exists($path . $produkLama['foto_detail'])) {
-                unlink($path . $produkLama['foto_detail']);
-            }
-
-            $namaDetail = $fileDetail->getRandomName();
-            $fileDetail->move($path, $namaDetail);
-            $data['foto_detail'] = $namaDetail;
+            return json_error(422, 'Gambar produk tidak valid atau gagal diproses. Pastikan format JPG/PNG/WEBP yang benar.', $e);
         }
 
         $this->produk->update($id, $data);
+
+        audit_log('produk.ubah', 'produk', $id, [
+            'nama_produk' => $produkLama['nama_produk'] ?? null,
+            'harga'       => $produkLama['harga'] ?? null,
+            'stok'        => $produkLama['stok'] ?? null,
+        ], [
+            'nama_produk' => $data['nama_produk'],
+            'harga'       => $data['harga'],
+            'stok'        => $data['stok'],
+        ]);
+
         return $this->response->setJSON(['status' => 'success', 'message' => 'Data produk berhasil diperbarui']);
     }
 
@@ -368,12 +351,12 @@ class ProdukController extends BaseController
     {
         $id = $this->request->getPost('id') ?? $idParam;
         if (empty($id)) {
-            return $this->response->setJSON(['status' => 'error', 'message' => 'ID produk tidak disertakan'], 400);
+            return $this->response->setJSON(['status' => 'error', 'message' => 'ID produk tidak disertakan'])->setStatusCode(400);
         }
 
         $produk = $this->produk->find($id);
         if (!$produk) {
-            return $this->response->setJSON(['status' => 'error', 'message' => 'Produk tidak ditemukan atau telah dihapus'], 404);
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Produk tidak ditemukan atau telah dihapus'])->setStatusCode(404);
         }
 
         try {
@@ -459,8 +442,14 @@ class ProdukController extends BaseController
                 return $this->response->setJSON([
                     'status' => 'error',
                     'message' => 'Gagal menghapus produk karena kendala integritas database.'
-                ], 500);
+                ])->setStatusCode(500);
             }
+
+            audit_log('produk.hapus', 'produk', $id, [
+                'nama_produk' => $produk['nama_produk'] ?? null,
+                'harga'       => $produk['harga'] ?? null,
+                'stok'        => $produk['stok'] ?? null,
+            ], null);
 
             return $this->response->setJSON([
                 'status' => 'success',
@@ -470,9 +459,28 @@ class ProdukController extends BaseController
             $this->db->transRollback();
             return $this->response->setJSON([
                 'status' => 'error',
-                'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage()
-            ], 500);
+                'message' => safe_error_message($e)
+            ])->setStatusCode(500);
         }
+    }
+
+    /**
+     * Menyimpan satu field gambar produk secara aman (re-encode + nama acak).
+     *
+     * @param list<string> $saved daftar nama file baru (untuk rollback bila field berikutnya gagal)
+     * @throws \RuntimeException
+     */
+    private function storeProdukImage(string $field, string $path, array &$saved): ?string
+    {
+        $file = $this->request->getFile($field);
+        if (!$file || $file->getError() === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+
+        $name    = secure_store_image($file, $path);
+        $saved[] = $name;
+
+        return $name;
     }
 
     private function produkRules($isUpdate = false)
@@ -536,7 +544,7 @@ class ProdukController extends BaseController
 
         if (!$isUpdate) {
             $rules['gambar'] = [
-                'rules' => 'uploaded[gambar]|is_image[gambar]|mime_in[gambar,image/jpg,image/jpeg,image/png,image/webp]|max_size[gambar,2048]',
+                'rules' => 'uploaded[gambar]|is_image[gambar]|mime_in[gambar,image/jpg,image/jpeg,image/png,image/webp]|ext_in[gambar,jpg,jpeg,png,webp]|max_size[gambar,2048]',
                 'errors' => [
                     'uploaded' => 'Gambar utama produk wajib diunggah.',
                     'is_image' => 'File yang diunggah harus berupa gambar.',
@@ -546,7 +554,7 @@ class ProdukController extends BaseController
             ];
         } else {
             $rules['gambar'] = [
-                'rules' => 'permit_empty|is_image[gambar]|mime_in[gambar,image/jpg,image/jpeg,image/png,image/webp]|max_size[gambar,2048]',
+                'rules' => 'permit_empty|is_image[gambar]|mime_in[gambar,image/jpg,image/jpeg,image/png,image/webp]|ext_in[gambar,jpg,jpeg,png,webp]|max_size[gambar,2048]',
                 'errors' => [
                     'is_image' => 'File yang diunggah harus berupa gambar.',
                     'mime_in' => 'Format gambar harus JPG, JPEG, PNG, atau WEBP.',
@@ -556,7 +564,7 @@ class ProdukController extends BaseController
         }
 
         $rules['foto_belakang'] = [
-            'rules' => 'permit_empty|is_image[foto_belakang]|mime_in[foto_belakang,image/jpg,image/jpeg,image/png,image/webp]|max_size[foto_belakang,2048]',
+            'rules' => 'permit_empty|is_image[foto_belakang]|mime_in[foto_belakang,image/jpg,image/jpeg,image/png,image/webp]|ext_in[foto_belakang,jpg,jpeg,png,webp]|max_size[foto_belakang,2048]',
             'errors' => [
                 'is_image' => 'File foto tampak belakang harus berupa gambar.',
                 'mime_in' => 'Format foto tampak belakang harus JPG, JPEG, PNG, atau WEBP.',
@@ -565,7 +573,7 @@ class ProdukController extends BaseController
         ];
 
         $rules['foto_detail'] = [
-            'rules' => 'permit_empty|is_image[foto_detail]|mime_in[foto_detail,image/jpg,image/jpeg,image/png,image/webp]|max_size[foto_detail,2048]',
+            'rules' => 'permit_empty|is_image[foto_detail]|mime_in[foto_detail,image/jpg,image/jpeg,image/png,image/webp]|ext_in[foto_detail,jpg,jpeg,png,webp]|max_size[foto_detail,2048]',
             'errors' => [
                 'is_image' => 'File foto detail harus berupa gambar.',
                 'mime_in' => 'Format foto detail harus JPG, JPEG, PNG, atau WEBP.',

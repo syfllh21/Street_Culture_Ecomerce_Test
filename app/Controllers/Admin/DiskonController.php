@@ -96,7 +96,7 @@ class DiskonController extends BaseController
 
             return $this->response->setJSON(['data' => $data]);
         } catch (\Exception $e) {
-            return $this->response->setJSON(['status' => 500, 'msg' => $e->getMessage()])->setStatusCode(500);
+            return $this->response->setJSON(['status' => 500, 'msg' => safe_error_message($e)])->setStatusCode(500);
         }
     }
 
@@ -143,10 +143,7 @@ class DiskonController extends BaseController
         ];
 
         if (!$this->validate($rules)) {
-            return $this->response->setJSON([
-                'status' => 'error',
-                'msg'    => $this->validator->getErrors()
-            ]);
+            return json_validation_error($this->validator->getErrors());
         }
 
         $tipe = $this->request->getPost('tipe_diskon');
@@ -157,26 +154,17 @@ class DiskonController extends BaseController
 
         // Validasi kustom rentang tanggal
         if ($tglSelesai < $tglMulai) {
-            return $this->response->setJSON([
-                'status' => 'error',
-                'msg'    => ['tanggal_selesai' => 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.']
-            ]);
+            return json_validation_error(['tanggal_selesai' => 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.']);
         }
 
         // Validasi kustom persentase
         if ($tipe === 'persen' && $nilai > 100) {
-            return $this->response->setJSON([
-                'status' => 'error',
-                'msg'    => ['nilai_diskon' => 'Diskon persentase tidak boleh lebih dari 100%.']
-            ]);
+            return json_validation_error(['nilai_diskon' => 'Diskon persentase tidak boleh lebih dari 100%.']);
         }
 
         // Validasi pemilihan produk target
         if (empty($produkIds) || !is_array($produkIds)) {
-            return $this->response->setJSON([
-                'status' => 'error',
-                'msg'    => ['produk_ids' => 'Pilih minimal satu produk untuk program promosi ini.']
-            ]);
+            return json_validation_error(['produk_ids' => 'Pilih minimal satu produk untuk program promosi ini.']);
         }
 
         $editId = $this->request->getPost('id') ? (int) $this->request->getPost('id') : null;
@@ -192,10 +180,7 @@ class DiskonController extends BaseController
                     return esc($c['nama_produk']) . " (terdaftar di promo '" . esc($c['nama_promo']) . "' periode " . date('d/m/Y', strtotime($c['tanggal_mulai'])) . " s.d. " . date('d/m/Y', strtotime($c['tanggal_selesai'])) . ")";
                 }, $conflicts));
 
-                return $this->response->setJSON([
-                    'status' => 'error',
-                    'msg'    => "Gagal menyimpan promo: Produk ini sudah memiliki diskon aktif dalam periode tersebut. (" . implode(', ', $conflictDetails) . ")"
-                ]);
+                return json_error(409, "Gagal menyimpan promo: Produk ini sudah memiliki diskon aktif dalam periode tersebut. (" . implode(', ', $conflictDetails) . ")");
             }
 
             $dataPayload = [
@@ -218,16 +203,15 @@ class DiskonController extends BaseController
 
             $db->transCommit();
 
+            audit_log($editId ? 'diskon.ubah' : 'diskon.tambah', 'diskon', $diskonId, null, $dataPayload + ['produk_ids' => array_values($produkIds)]);
+
             return $this->response->setJSON([
                 'status'  => 'success',
                 'message' => 'Program promo diskon berhasil disimpan dan dihubungkan ke produk.'
             ]);
         } catch (\Exception $e) {
             $db->transRollback();
-            return $this->response->setJSON([
-                'status' => 'error',
-                'msg'    => 'Gagal menyimpan promo: ' . $e->getMessage()
-            ]);
+            return json_error(500, 'Gagal menyimpan promo. Silakan coba lagi.', $e);
         }
     }
 
@@ -237,7 +221,7 @@ class DiskonController extends BaseController
         $diskon = $this->diskonModel->find($id);
 
         if (!$diskon) {
-            return $this->response->setJSON(['status' => 'error', 'message' => 'Promo diskon tidak ditemukan.'], 404);
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Promo diskon tidak ditemukan.'])->setStatusCode(404);
         }
 
         $db = \Config\Database::connect();
@@ -275,13 +259,14 @@ class DiskonController extends BaseController
             $db->transCommit();
 
             $statusLabel = $newStatus === 1 ? 'diaktifkan' : 'dinonaktifkan';
+            audit_log('diskon.toggle', 'diskon', $id, ['is_active' => (int) $diskon['is_active']], ['is_active' => $newStatus]);
             return $this->response->setJSON([
                 'status'  => 'success',
                 'message' => "Program promo berhasil {$statusLabel}."
             ]);
         } catch (\Exception $e) {
             $db->transRollback();
-            return $this->response->setJSON(['status' => 'error', 'message' => 'Gagal mengubah status promo: ' . $e->getMessage()], 500);
+            return $this->response->setJSON(['status' => 'error', 'message' => safe_error_message($e)])->setStatusCode(500);
         }
     }
 
@@ -289,12 +274,12 @@ class DiskonController extends BaseController
     {
         $id = $id ?: $this->request->getPost('id');
         if (!$id) {
-            return $this->response->setJSON(['status' => 'error', 'message' => 'ID promo tidak ditemukan.'], 400);
+            return $this->response->setJSON(['status' => 'error', 'message' => 'ID promo tidak ditemukan.'])->setStatusCode(400);
         }
 
         $diskon = $this->diskonModel->find($id);
         if (!$diskon) {
-            return $this->response->setJSON(['status' => 'error', 'message' => 'Promo diskon tidak ditemukan.'], 404);
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Promo diskon tidak ditemukan.'])->setStatusCode(404);
         }
 
         $db = \Config\Database::connect();
@@ -311,8 +296,10 @@ class DiskonController extends BaseController
             $db->transComplete();
 
             if ($db->transStatus() === false) {
-                return $this->response->setJSON(['status' => 'error', 'message' => 'Gagal menghapus program promo dari database.'], 500);
+                return $this->response->setJSON(['status' => 'error', 'message' => 'Gagal menghapus program promo dari database.'])->setStatusCode(500);
             }
+
+            audit_log('diskon.hapus', 'diskon', $id, ['nama_promo' => $diskon['nama_promo'] ?? null], null);
 
             return $this->response->setJSON([
                 'status'  => 'success',
@@ -320,7 +307,7 @@ class DiskonController extends BaseController
             ]);
         } catch (\Throwable $e) {
             $db->transRollback();
-            return $this->response->setJSON(['status' => 'error', 'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage()], 500);
+            return $this->response->setJSON(['status' => 'error', 'message' => safe_error_message($e)])->setStatusCode(500);
         }
     }
 }

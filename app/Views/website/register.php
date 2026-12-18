@@ -51,7 +51,7 @@
                     <line x1="12" y1="8" x2="12" y2="12"></line>
                     <line x1="12" y1="16" x2="12.01" y2="16"></line>
                 </svg>
-                <span><?= session()->getFlashdata('error') ?></span>
+                <span><?= esc(session()->getFlashdata('error')) ?></span>
             </div>
         <?php endif; ?>
 
@@ -61,7 +61,7 @@
                 <svg class="w-4 h-4 text-black shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <polyline points="20 6 9 17 4 12"></polyline>
                 </svg>
-                <span><?= session()->getFlashdata('success') ?></span>
+                <span><?= esc(session()->getFlashdata('success')) ?></span>
             </div>
         <?php endif; ?>
 
@@ -85,7 +85,7 @@
                         type="text" 
                         id="name" 
                         name="name" 
-                        value="<?= old('name') ?>" 
+                        value="<?= esc(old('name'), 'attr') ?>" 
                         required 
                         placeholder="Your Name"
                         class="w-full pl-11 pr-4 py-3 bg-white border border-neutral-300 rounded-md text-sm text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-colors"
@@ -109,7 +109,7 @@
                         type="email" 
                         id="email" 
                         name="email" 
-                        value="<?= old('email') ?>" 
+                        value="<?= esc(old('email'), 'attr') ?>" 
                         required 
                         placeholder="Email@example.com"
                         class="w-full pl-11 pr-4 py-3 bg-white border border-neutral-300 rounded-md text-sm text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-colors"
@@ -133,8 +133,9 @@
                         type="password" 
                         id="password" 
                         name="password" 
+                        minlength="8"
                         required 
-                        placeholder="******"
+                        placeholder="Minimal 8 karakter"
                         class="w-full pl-11 pr-4 py-3 bg-white border border-neutral-300 rounded-md text-sm text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-colors"
                     >
                 </div>

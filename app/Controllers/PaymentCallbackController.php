@@ -229,6 +229,20 @@ class PaymentCallbackController extends BaseController
             return redirect()->to(base_url('login'))->with('error', 'Silakan login terlebih dahulu.');
         }
 
+        // 1b. Batasi frekuensi sinkronisasi (setiap pemanggilan dapat memicu panggilan API Midtrans)
+        $throttler = \Config\Services::throttler();
+        if ($throttler->check('payment_finish_' . $userId, 20, 60) === false) {
+            if ($isAjaxOrPost) {
+                return $this->response->setJSON([
+                    'success'      => false,
+                    'status'       => 'too_many_requests',
+                    'message'      => 'Terlalu banyak permintaan. Coba lagi sebentar lagi.',
+                    'redirect_url' => base_url('dashboard/riwayat')
+                ])->setStatusCode(429);
+            }
+            return redirect()->to(base_url('dashboard/riwayat'))->with('error', 'Terlalu banyak permintaan. Coba lagi sebentar lagi.');
+        }
+
         // 2. Ambil hanya identifier order (order_id / pesanan_id); jangan percaya status dari klien
         $payload = [];
         try {

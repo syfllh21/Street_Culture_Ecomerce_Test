@@ -56,6 +56,17 @@ class Cookie extends BaseConfig
      */
     public bool $secure = false;
 
+    public function __construct()
+    {
+        // Di production cookie (sesi & CSRF) hanya dikirim lewat HTTPS.
+        // Bisa dioverride lewat .env: cookie.secure = false (mis. staging tanpa HTTPS).
+        if (ENVIRONMENT === 'production') {
+            $this->secure = true;
+        }
+
+        parent::__construct();
+    }
+
     /**
      * --------------------------------------------------------------------------
      * Cookie HTTPOnly

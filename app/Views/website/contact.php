@@ -9,13 +9,13 @@
         <div class="d-flex flex-column align-items-center gap-4">
 
             <!-- WhatsApp -->
-            <a href="https://wa.me/6281394712689" target="_blank" class="contact-btn whatsapp-btn">
+            <a href="https://wa.me/6281394712689" target="_blank" rel="noopener noreferrer" class="contact-btn whatsapp-btn">
                 <img src="<?= base_url('assets/img/whatsap-ico.png') ?>" alt="WhatsApp">
                 <span>Chat Wit Us</span>
             </a>
 
             <!-- Instagram -->
-            <a href="https://instagram.com/streetculture.sb" target="_blank" class="contact-btn instagram-btn">
+            <a href="https://instagram.com/streetculture.sb" target="_blank" rel="noopener noreferrer" class="contact-btn instagram-btn">
                 <img src="<?= base_url('assets/img/instagram-ico.png') ?>" alt="Instagram">
                 <span>Instagram</span>
             </a>

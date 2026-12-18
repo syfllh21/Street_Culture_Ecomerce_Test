@@ -215,8 +215,8 @@
                                                         $availableSizes[] = $currSize;
                                                     }
                                                     foreach ($availableSizes as $sz): ?>
-                                                        <option value="<?= $sz ?>" <?= ($currSize === $sz) ? 'selected' : '' ?>>
-                                                            <?= $sz ?>
+                                                        <option value="<?= esc($sz, 'attr') ?>" <?= ($currSize === $sz) ? 'selected' : '' ?>>
+                                                            <?= esc($sz) ?>
                                                         </option>
                                                     <?php endforeach; ?>
                                                 </select>
