@@ -27,25 +27,39 @@ $isAccessories = (
     (isset($product['sizes']) && strtoupper(trim($product['sizes'])) === 'ALL SIZE')
 );
 
-// Siapkan galeri 3 slot thumbnail (Utama, Tampak lain, Detail)
-$imgUtama = !empty($foto_utama) ? $foto_utama : (!empty($product['gambar']) ? $product['gambar'] : ($images[0] ?? 'default.png'));
-$imgBelakang = !empty($foto_belakang) ? $foto_belakang : (!empty($product['foto_belakang']) ? $product['foto_belakang'] : (!empty($product['gambar2']) ? $product['gambar2'] : $imgUtama));
-$imgDetail = !empty($foto_detail) ? $foto_detail : (!empty($product['foto_detail']) ? $product['foto_detail'] : (!empty($product['gambar3']) ? $product['gambar3'] : $imgUtama));
+// Siapkan galeri thumbnail secara dinamis sesuai foto yang benar-benar ada di halaman Admin
+$imgUtama = basename(trim((string) (!empty($foto_utama) ? $foto_utama : (!empty($product['gambar']) ? $product['gambar'] : ($images[0] ?? 'default.png')))));
+if ($imgUtama === '') {
+    $imgUtama = 'default.png';
+}
+
+$imgBelakangRaw = basename(trim((string) (!empty($foto_belakang) ? $foto_belakang : (!empty($product['foto_belakang']) ? $product['foto_belakang'] : (!empty($product['gambar2']) ? $product['gambar2'] : '')))));
+$imgDetailRaw   = basename(trim((string) (!empty($foto_detail) ? $foto_detail : (!empty($product['foto_detail']) ? $product['foto_detail'] : (!empty($product['gambar3']) ? $product['gambar3'] : '')))));
 
 $gallery = [
     [
         'label' => 'Utama',
-        'src'   => base_url('uploads/produk/' . $imgUtama)
+        'src'   => base_url('uploads/produk/' . $imgUtama),
     ],
-    [
-        'label' => 'Tampak lain',
-        'src'   => base_url('uploads/produk/' . $imgBelakang)
-    ],
-    [
-        'label' => 'Detail',
-        'src'   => base_url('uploads/produk/' . $imgDetail)
-    ]
 ];
+$seenFiles = [$imgUtama];
+
+if ($imgBelakangRaw !== '' && !in_array($imgBelakangRaw, $seenFiles, true) && is_file(FCPATH . 'uploads/produk/' . $imgBelakangRaw)) {
+    $gallery[] = [
+        'label' => 'Tampak lain',
+        'src'   => base_url('uploads/produk/' . $imgBelakangRaw),
+    ];
+    $seenFiles[] = $imgBelakangRaw;
+}
+
+if ($imgDetailRaw !== '' && !in_array($imgDetailRaw, $seenFiles, true) && is_file(FCPATH . 'uploads/produk/' . $imgDetailRaw)) {
+    $gallery[] = [
+        'label' => 'Detail',
+        'src'   => base_url('uploads/produk/' . $imgDetailRaw),
+    ];
+    $seenFiles[] = $imgDetailRaw;
+}
+
 $mainImgSrc = $gallery[0]['src'];
 ?>
 
@@ -94,25 +108,27 @@ $mainImgSrc = $gallery[0]['src'];
                          onerror="this.onerror=null;this.src='<?= base_url('assets/img/brand-link1.png') ?>';">
                 </div>
 
-                <!-- 3 Thumbnail di Bawah Foto Utama (Utama, Tampak lain, Detail) -->
-                <div class="row g-2">
-                    <?php foreach ($gallery as $idx => $thumb): ?>
-                        <div class="col-4">
-                            <button type="button" 
-                                    class="thumbnail-slot <?= $idx === 0 ? 'active-thumb' : '' ?>" 
-                                    onclick="switchThumbnail('<?= esc($thumb['src'], 'js') ?>', this)">
-                                <div class="thumbnail-img-box">
-                                    <img src="<?= esc($thumb['src'], 'attr') ?>" 
-                                         alt="<?= esc($thumb['label']) ?>" 
-                                         onerror="this.onerror=null;this.src='<?= base_url('assets/img/brand-link1.png') ?>';">
-                                </div>
-                                <div class="thumbnail-label">
-                                    <?= esc($thumb['label']) ?>
-                                </div>
-                            </button>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
+                <!-- Thumbnail di Bawah Foto Utama: hanya tampil sesuai foto yang tersedia di Admin -->
+                <?php if (count($gallery) > 1): ?>
+                    <div class="row g-2">
+                        <?php foreach ($gallery as $idx => $thumb): ?>
+                            <div class="col-4">
+                                <button type="button" 
+                                        class="thumbnail-slot <?= $idx === 0 ? 'active-thumb' : '' ?>" 
+                                        onclick="switchThumbnail('<?= esc($thumb['src'], 'js') ?>', this)">
+                                    <div class="thumbnail-img-box">
+                                        <img src="<?= esc($thumb['src'], 'attr') ?>" 
+                                             alt="<?= esc($thumb['label']) ?>" 
+                                             onerror="this.onerror=null;this.src='<?= base_url('assets/img/brand-link1.png') ?>';">
+                                    </div>
+                                    <div class="thumbnail-label">
+                                        <?= esc($thumb['label']) ?>
+                                    </div>
+                                </button>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <!-- 3. INFORMASI PRODUK & FORMULIR PEMBELIAN (KOLOM KANAN) -->
@@ -428,8 +444,8 @@ $mainImgSrc = $gallery[0]['src'];
                         <?php $csSoldOut = (int)($cs['stok'] ?? 0) <= 0; ?>
                         <div class="col-12 col-sm-6 col-md-4">
                             <a href="<?= base_url('detail/' . $cs['id']) ?>" class="text-decoration-none text-dark d-block h-100">
-                                <div class="border h-100 d-flex flex-column" style="border-color: #E5E7EB; background: #FFFFFF; transition: transform 0.2s, box-shadow 0.2s;">
-                                    <div style="background: #FAFAFA; position: relative; overflow: hidden; padding-top: 100%;">
+                                <div class="border h-100 d-flex flex-column sc-card-hover-trigger" style="border-color: #E5E7EB; background: #FFFFFF; transition: transform 0.2s, box-shadow 0.2s;">
+                                    <div class="position-relative">
                                         <?php if ($csSoldOut): ?>
                                             <span class="badge bg-black text-white rounded-0 position-absolute top-0 start-0 m-2 px-2 py-1 text-uppercase fw-bold font-monospace" style="font-size: 10px; letter-spacing: 1.5px; z-index: 5; border: 1px solid rgba(255,255,255,0.4);">
                                                 SOLD OUT
@@ -439,13 +455,13 @@ $mainImgSrc = $gallery[0]['src'];
                                                 <?= esc($cs['diskon']['badge_text'] ?? 'PROMO') ?>
                                             </span>
                                         <?php endif; ?>
-                                        <img src="<?= base_url('uploads/produk/' . (!empty($cs['gambar']) ? $cs['gambar'] : 'default.jpg')) ?>" 
-                                             alt="<?= esc($cs['nama_produk']) ?>" 
-                                             class="<?= $csSoldOut ? 'opacity-50 grayscale' : '' ?>"
-                                             style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; padding: 16px; <?= $csSoldOut ? 'filter: grayscale(100%); opacity: 0.5;' : '' ?>"
-                                             onerror="this.onerror=null;this.src='<?= base_url('assets/img/brand-link1.png') ?>';">
+                                        <?= view('website/partials/product_media_hover', [
+                                            'product'      => $cs,
+                                            'isSoldOut'    => $csSoldOut,
+                                            'wrapperClass' => '',
+                                        ]) ?>
                                         <?php if (!empty($cs['nama_kategori'])): ?>
-                                            <span class="position-absolute bottom-0 start-0 m-2 px-2 py-1 bg-white border text-muted fw-bold" style="font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; border-color: #E5E7EB;">
+                                            <span class="position-absolute bottom-0 start-0 m-2 px-2 py-1 bg-white border text-muted fw-bold" style="font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; border-color: #E5E7EB; z-index: 5;">
                                                 <?= esc($cs['nama_kategori']) ?>
                                             </span>
                                         <?php endif; ?>

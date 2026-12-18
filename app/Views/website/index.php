@@ -54,7 +54,7 @@
                 <a href="<?= base_url('category/tshirt') ?>" class="text-decoration-none text-dark d-block h-100">
                     <div class="product-card h-100 d-flex flex-column align-items-center justify-content-between">
                         <div class="category-image-wrapper">
-                            <img src="<?= base_url('assets/img/brand-link1.png') ?>" class="img-fluid" alt="T-Shirt">
+                            <img src="<?= base_url('assets/img/category-tshirt.jpg') ?>" class="img-fluid" alt="T-Shirt">
                         </div>
                         <h3 class="mt-4 mb-0 fw-bold text-uppercase" style="font-size: 16px; letter-spacing: 0.1em;">
                             T-SHIRT
@@ -68,7 +68,7 @@
                 <a href="<?= base_url('category/pants') ?>" class="text-decoration-none text-dark d-block h-100">
                     <div class="product-card h-100 d-flex flex-column align-items-center justify-content-between">
                         <div class="category-image-wrapper">
-                            <img src="<?= base_url('assets/img/brand-link2.png') ?>" class="img-fluid" alt="Pants">
+                            <img src="<?= base_url('assets/img/category-pants.jpg') ?>" class="img-fluid" alt="Pants">
                         </div>
                         <h3 class="mt-4 mb-0 fw-bold text-uppercase" style="font-size: 16px; letter-spacing: 0.1em;">
                             PANTS
@@ -82,7 +82,7 @@
                 <a href="<?= base_url('category/accessories') ?>" class="text-decoration-none text-dark d-block h-100">
                     <div class="product-card h-100 d-flex flex-column align-items-center justify-content-between">
                         <div class="category-image-wrapper">
-                            <img src="<?= base_url('assets/img/brand-link3.png') ?>" class="img-fluid" alt="Accessories">
+                            <img src="<?= base_url('assets/img/category-accessories.jpg') ?>" class="img-fluid" alt="Accessories">
                         </div>
                         <h3 class="mt-4 mb-0 fw-bold text-uppercase" style="font-size: 16px; letter-spacing: 0.1em;">
                             ACCESSORIES
@@ -123,14 +123,12 @@
                                 </div>
                             <?php endif; ?>
 
-                            <!-- Foto Produk -->
-                            <div class="mb-3 text-center position-relative" style="background: #FAFAFA; padding: 15px; aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center; overflow: hidden;">
-                                <img src="<?= esc($imgPath, 'attr') ?>" 
-                                     alt="<?= esc($p['nama_produk']) ?>" 
-                                     class="img-fluid <?= $isSoldOut ? 'opacity-50 grayscale' : '' ?>" 
-                                     style="max-height: 200px; width: 100%; object-fit: contain; <?= $isSoldOut ? 'filter: grayscale(100%); opacity: 0.5;' : '' ?>"
-                                     onerror="this.onerror=null;this.src='<?= base_url('assets/img/brand-link1.png') ?>';">
-                            </div>
+                            <!-- Foto Produk: tukar ke foto belakang saat hover bila tersedia -->
+                            <?= view('website/partials/product_media_hover', [
+                                'product'      => $p,
+                                'isSoldOut'    => $isSoldOut,
+                                'wrapperClass' => 'mb-3',
+                            ]) ?>
 
                             <!-- Info Produk -->
                             <div class="text-center pt-2">

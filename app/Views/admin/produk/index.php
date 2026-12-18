@@ -592,6 +592,117 @@
         background: #ccc;
         border-radius: 10px;
     }
+
+    /* Warna pembeda badge Tingkatan */
+    .sc-badge-tier-reguler {
+        background-color: #f1f5f9 !important;
+        color: #334155 !important;
+        border: 1px solid #94a3b8;
+        letter-spacing: 0.9px;
+        font-size: 10px;
+        font-weight: 700;
+    }
+    .sc-badge-tier-premium {
+        background-color: #1d4ed8 !important;
+        color: #ffffff !important;
+        border: 1px solid #1e40af;
+        letter-spacing: 0.9px;
+        font-size: 10px;
+        font-weight: 700;
+    }
+    .sc-badge-tier-eksklusif {
+        background-color: #111111 !important;
+        color: #f5c542 !important;
+        border: 1px solid #d4a017;
+        letter-spacing: 0.9px;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    /* Warna pembeda badge Kualitas Bahan */
+    .sc-badge-mat-tipis {
+        background-color: #e0f2fe !important;
+        color: #0369a1 !important;
+        border: 1px solid #7dd3fc;
+        font-size: 9px;
+        letter-spacing: 0.6px;
+        font-weight: 700;
+    }
+    .sc-badge-mat-sedang {
+        background-color: #dcfce7 !important;
+        color: #15803d !important;
+        border: 1px solid #86efac;
+        font-size: 9px;
+        letter-spacing: 0.6px;
+        font-weight: 700;
+    }
+    .sc-badge-mat-tebal {
+        background-color: #ffedd5 !important;
+        color: #c2410c !important;
+        border: 1px solid #fb923c;
+        font-size: 9px;
+        letter-spacing: 0.6px;
+        font-weight: 700;
+    }
+    .sc-badge-mat-eksklusif {
+        background-color: #f3e8ff !important;
+        color: #6b21a8 !important;
+        border: 1px solid #c084fc;
+        font-size: 9px;
+        letter-spacing: 0.6px;
+        font-weight: 700;
+    }
+
+    /* Warna pembeda badge Kategori */
+    .sc-badge-cat-tshirt {
+        background-color: #eef2ff !important;
+        color: #3730a3 !important;
+        border: 1px solid #818cf8;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .sc-badge-cat-pants {
+        background-color: #ecfdf5 !important;
+        color: #065f46 !important;
+        border: 1px solid #34d399;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .sc-badge-cat-accessories {
+        background-color: #fffbeb !important;
+        color: #92400e !important;
+        border: 1px solid #f59e0b;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .sc-badge-cat-outer {
+        background-color: #f5f3ff !important;
+        color: #5b21b6 !important;
+        border: 1px solid #a78bfa;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .sc-badge-cat-extra-1 {
+        background-color: #ecfeff !important;
+        color: #155e75 !important;
+        border: 1px solid #22d3ee;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .sc-badge-cat-extra-2 {
+        background-color: #fff1f2 !important;
+        color: #9f1239 !important;
+        border: 1px solid #fb7185;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .sc-badge-cat-extra-3 {
+        background-color: #fdf4ff !important;
+        color: #86198f !important;
+        border: 1px solid #e879f9;
+        font-size: 11px;
+        font-weight: 600;
+    }
 </style>
 
 <?= $this->endSection() ?>

@@ -138,14 +138,12 @@
                                     </div>
                                 <?php endif; ?>
 
-                                <!-- Foto Produk dengan efek redup/grayscale jika Sold Out -->
-                                <div class="mb-3 text-center position-relative overflow-hidden" style="background: #FAFAFA; padding: 20px;">
-                                    <img src="<?= esc($imgPath, 'attr') ?>" 
-                                         alt="<?= esc($p['nama_produk']) ?>" 
-                                         class="img-fluid <?= $isSoldOut ? 'opacity-50 grayscale' : '' ?>" 
-                                         style="max-height: 280px; object-fit: contain; <?= $isSoldOut ? 'filter: grayscale(100%); opacity: 0.5;' : '' ?>"
-                                         onerror="this.onerror=null;this.src='<?= base_url('assets/img/brand-link1.png') ?>';">
-                                </div>
+                                <!-- Foto Produk: tukar ke foto belakang saat hover bila tersedia -->
+                                <?= view('website/partials/product_media_hover', [
+                                    'product'      => $p,
+                                    'isSoldOut'    => $isSoldOut,
+                                    'wrapperClass' => 'mb-3',
+                                ]) ?>
                                 <div class="text-center pt-2">
                                     <span class="sc-eyebrow d-block mb-1"><?= esc($p['nama_kategori'] ?? 'STREET CULTURE') ?></span>
                                     <h3 class="product-name fw-bold text-uppercase" style="font-size: 14px; letter-spacing: 0.08em; min-height: 38px;">

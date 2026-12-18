@@ -861,3 +861,67 @@ section {
     max-width: 420px;
     width: 100%;
 }
+
+/* ================= PRODUCT CARD HOVER SWAP (FRONT -> BACK IMAGE) ================= */
+.sc-product-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: #FAFAFA;
+    overflow: hidden;
+}
+
+.sc-product-media .sc-product-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 16px;
+    transition: opacity 0.22s ease;
+    pointer-events: none;
+}
+
+.sc-product-media .sc-img-front {
+    opacity: 1;
+    z-index: 1;
+}
+
+.sc-product-media .sc-img-back {
+    opacity: 0;
+    z-index: 2;
+}
+
+/* Tukar gambar hanya jika kartu punya foto belakang/kedua (.has-hover-swap) */
+.sc-product-media.has-hover-swap:hover .sc-img-front,
+.product-card:hover .sc-product-media.has-hover-swap .sc-img-front,
+.sc-card-hover-trigger:hover .sc-product-media.has-hover-swap .sc-img-front {
+    opacity: 0;
+}
+
+.sc-product-media.has-hover-swap:hover .sc-img-back,
+.product-card:hover .sc-product-media.has-hover-swap .sc-img-back,
+.sc-card-hover-trigger:hover .sc-product-media.has-hover-swap .sc-img-back {
+    opacity: 1;
+}
+
+/* Status Sold Out: tetap grayscale & redup baik normal maupun saat hover */
+.sc-product-media.sc-is-soldout .sc-product-img {
+    filter: grayscale(100%);
+}
+
+.sc-product-media.sc-is-soldout .sc-img-front {
+    opacity: 0.5;
+}
+
+.sc-product-media.sc-is-soldout.has-hover-swap:hover .sc-img-front,
+.product-card:hover .sc-product-media.sc-is-soldout.has-hover-swap .sc-img-front,
+.sc-card-hover-trigger:hover .sc-product-media.sc-is-soldout.has-hover-swap .sc-img-front {
+    opacity: 0;
+}
+
+.sc-product-media.sc-is-soldout.has-hover-swap:hover .sc-img-back,
+.product-card:hover .sc-product-media.sc-is-soldout.has-hover-swap .sc-img-back,
+.sc-card-hover-trigger:hover .sc-product-media.sc-is-soldout.has-hover-swap .sc-img-back {
+    opacity: 0.5;
+}

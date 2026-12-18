@@ -39,14 +39,14 @@ class ProdukController extends BaseController
 
             $data = [];
             foreach ($dataProduk as $no => $p) {
-                // Formatting tingkatan badge monokrom brutalist
+                // Badge Tingkatan dengan warna pembeda tegas (Reguler, Premium, Eksklusif)
                 $tingkatan = strtolower($p['tingkatan'] ?? 'reguler');
                 if ($tingkatan === 'eksklusif') {
-                    $badgeTingkatan = '<span class="badge bg-black text-white border border-dark rounded-0 px-2 py-1 text-uppercase" style="letter-spacing:1px;font-size:10px;">Eksklusif</span>';
+                    $badgeTingkatan = '<span class="badge rounded-0 px-2 py-1 text-uppercase sc-badge-tier-eksklusif">Eksklusif</span>';
                 } elseif ($tingkatan === 'premium') {
-                    $badgeTingkatan = '<span class="badge bg-dark text-white rounded-0 px-2 py-1 text-uppercase" style="letter-spacing:1px;font-size:10px;">Premium</span>';
+                    $badgeTingkatan = '<span class="badge rounded-0 px-2 py-1 text-uppercase sc-badge-tier-premium">Premium</span>';
                 } else {
-                    $badgeTingkatan = '<span class="badge bg-light text-dark border border-secondary rounded-0 px-2 py-1 text-uppercase" style="letter-spacing:1px;font-size:10px;">Reguler</span>';
+                    $badgeTingkatan = '<span class="badge rounded-0 px-2 py-1 text-uppercase sc-badge-tier-reguler">Reguler</span>';
                 }
 
                 $imgFile = !empty($p['gambar']) ? basename((string) $p['gambar']) : '';
@@ -58,8 +58,37 @@ class ProdukController extends BaseController
                     <img src="' . esc($imgUrl) . '" alt="' . esc($p['nama_produk']) . '" style="width:100%;height:100%;object-fit:cover;">
                 </div>';
 
-                $kualitas = $p['kategori_bahan'] ?? 'Sedang';
-                $badgeKualitas = '<span class="badge bg-secondary text-white rounded-0 px-1 py-0 me-1" style="font-size:9px;">' . strtoupper(esc($kualitas)) . '</span>';
+                // Badge Kualitas Bahan (Tipis, Sedang, Tebal, Eksklusif)
+                $kualitas    = (string) ($p['kategori_bahan'] ?? 'Sedang');
+                $kualitasKey = strtolower($kualitas);
+                $matClassMap = [
+                    'tipis'     => 'sc-badge-mat-tipis',
+                    'sedang'    => 'sc-badge-mat-sedang',
+                    'tebal'     => 'sc-badge-mat-tebal',
+                    'eksklusif' => 'sc-badge-mat-eksklusif',
+                ];
+                $matClass      = $matClassMap[$kualitasKey] ?? 'sc-badge-mat-sedang';
+                $badgeKualitas = '<span class="badge rounded-0 px-2 py-1 me-1 text-uppercase ' . $matClass . '">' . esc($kualitas) . '</span>';
+
+                // Badge Kategori dengan warna berbeda tiap kategori
+                $kategoriHtml = '<span class="text-muted small">Tanpa Kategori</span>';
+                if (!empty($p['nama_kategori'])) {
+                    $katLower = strtolower(trim((string) $p['nama_kategori']));
+                    if (str_contains($katLower, 'tshirt') || str_contains($katLower, 't-shirt') || str_contains($katLower, 'kaos')) {
+                        $catClass = 'sc-badge-cat-tshirt';
+                    } elseif (str_contains($katLower, 'pant') || str_contains($katLower, 'celana') || str_contains($katLower, 'short')) {
+                        $catClass = 'sc-badge-cat-pants';
+                    } elseif (str_contains($katLower, 'accessor') || str_contains($katLower, 'aksesoris')) {
+                        $catClass = 'sc-badge-cat-accessories';
+                    } elseif (str_contains($katLower, 'hoodie') || str_contains($katLower, 'jacket') || str_contains($katLower, 'outer')) {
+                        $catClass = 'sc-badge-cat-outer';
+                    } else {
+                        $fallbackPalette = ['sc-badge-cat-extra-1', 'sc-badge-cat-extra-2', 'sc-badge-cat-extra-3'];
+                        $catClass = $fallbackPalette[abs(crc32($katLower)) % count($fallbackPalette)];
+                    }
+                    $kategoriHtml = '<span class="badge rounded-0 px-2 py-1 ' . $catClass . '">' . esc($p['nama_kategori']) . '</span>';
+                }
+
                 $prodId = (int) $p['prod_id'];
                 $stokInt = (int) $p['stok'];
 
@@ -67,7 +96,7 @@ class ProdukController extends BaseController
                     'no' => $no + 1,
                     'foto' => $foto,
                     'nama' => '<span class="fw-bold text-dark">' . esc($p['nama_produk']) . '</span>',
-                    'kategori' => !empty($p['nama_kategori']) ? '<span class="badge bg-light text-dark border border-secondary rounded-0">' . esc($p['nama_kategori']) . '</span>' : '<span class="text-muted small">Tanpa Kategori</span>',
+                    'kategori' => $kategoriHtml,
                     'tingkatan' => $badgeTingkatan,
                     'bahan' => $badgeKualitas . (!empty($p['bahan']) ? '<span class="small font-monospace">' . esc($p['bahan']) . '</span>' : '<span class="text-muted small">-</span>'),
                     'harga' => '<span class="fw-bold">Rp ' . number_format($p['harga'], 0, ',', '.') . '</span>',
