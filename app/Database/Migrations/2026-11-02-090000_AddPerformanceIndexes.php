@@ -6,23 +6,35 @@ use CodeIgniter\Database\Migration;
 
 class AddPerformanceIndexes extends Migration
 {
+    /** @var array<int, array{0: string, 1: string, 2: string}> tabel, nama index, kolom */
+    private array $indexes = [
+        ['produk', 'idx_produk_nama', 'nama_produk'],
+        ['pesanan', 'idx_pesanan_user', 'user_id'],
+        ['pesanan', 'idx_pesanan_status', 'status'],
+        ['pesanan', 'idx_pesanan_tanggal', 'tanggal'],
+    ];
+
     public function up()
     {
-        // 1. Index pada tabel produk (nama_produk) untuk optimasi pencarian katalog
-        $this->db->query("CREATE INDEX IF NOT EXISTS idx_produk_nama ON produk (nama_produk)");
-
-        // 2. Index pada tabel pesanan (user_id, status, tanggal) untuk optimasi query dashboard & riwayat
-        $this->db->query("CREATE INDEX IF NOT EXISTS idx_pesanan_user ON pesanan (user_id)");
-        $this->db->query("CREATE INDEX IF NOT EXISTS idx_pesanan_status ON pesanan (status)");
-        $this->db->query("CREATE INDEX IF NOT EXISTS idx_pesanan_tanggal ON pesanan (tanggal)");
+        // `CREATE INDEX IF NOT EXISTS` hanya ada di MariaDB; cek manual agar jalan di MySQL 8 juga.
+        foreach ($this->indexes as [$table, $name, $column]) {
+            if ($this->db->tableExists($table) && !$this->indexExists($table, $name)) {
+                $this->db->query("CREATE INDEX {$name} ON {$table} ({$column})");
+            }
+        }
     }
 
     public function down()
     {
-        $this->db->query("DROP INDEX IF EXISTS idx_produk_nama ON produk");
-        $this->db->query("DROP INDEX IF EXISTS idx_pesanan_user ON pesanan");
-        $this->db->query("DROP INDEX IF EXISTS idx_pesanan_status ON pesanan");
-        $this->db->query("DROP INDEX IF EXISTS idx_pesanan_tanggal ON pesanan");
+        foreach ($this->indexes as [$table, $name]) {
+            if ($this->db->tableExists($table) && $this->indexExists($table, $name)) {
+                $this->db->query("DROP INDEX {$name} ON {$table}");
+            }
+        }
+    }
+
+    private function indexExists(string $table, string $index): bool
+    {
+        return !empty($this->db->query("SHOW INDEX FROM `{$table}` WHERE Key_name = ?", [$index])->getResultArray());
     }
 }
-

@@ -216,7 +216,7 @@
                             <img src="<?= base_url('uploads/produk/' . basename($item['gambar'] ?? 'default.png')) ?>" 
                                  alt="<?= esc($item['produk_name']) ?>" 
                                  style="width: 100%; height: 100%; object-fit: cover;"
-                                 onerror="this.src='<?= base_url('assets/img/default-product.png') ?>'">
+                                 onerror="this.src='<?= base_url('assets/img/default.jpg') ?>'">
                         </div>
                         <div style="flex-grow: 1;">
                             <div style="font-size: 13px; font-weight: 700; color: #111; text-transform: uppercase;"><?= esc($item['produk_name']) ?></div>
@@ -231,7 +231,7 @@
                 <div class="product-preview">
                     <img src="<?= base_url('uploads/produk/' . basename($pesanan['gambar'] ?? 'default.png')) ?>" 
                          alt="<?= esc($pesanan['produk_name'] ?? 'Produk') ?>"
-                         onerror="this.src='<?= base_url('assets/img/default-product.png') ?>'">
+                         onerror="this.src='<?= base_url('assets/img/default.jpg') ?>'">
                 </div>
                 <div style="text-align: center; font-weight: 700; text-transform: uppercase;">
                     <?= esc($pesanan['produk_name'] ?? 'Detail Produk') ?>

@@ -58,9 +58,6 @@ class PaymentCallbackController extends BaseController
         $signatureKey      = (string) ($payload['signature_key'] ?? '');
         $transactionStatus = strtolower((string) ($payload['transaction_status'] ?? ''));
         $fraudStatus       = strtolower((string) ($payload['fraud_status'] ?? 'accept'));
-        $paymentType       = (string) ($payload['payment_type'] ?? 'midtrans');
-        $transactionId     = (string) ($payload['transaction_id'] ?? '');
-        $settlementTime    = $payload['settlement_time'] ?? date('Y-m-d H:i:s');
 
         // 1. Verifikasi Signature Key SHA512 (Wajib tanpa bypass)
         if ($orderId === '' || $statusCode === '' || $grossAmount === '' || $signatureKey === '') {
@@ -107,95 +104,33 @@ class PaymentCallbackController extends BaseController
             ])->setStatusCode(400);
         }
 
-        $pesananId     = (int) $pesanan['id'];
-        $currentStatus = strtolower((string) ($pesanan['status'] ?? 'pending'));
+        $pesananId = (int) $pesanan['id'];
 
-        // 3. Audit Log ke tabel transaksi_pembayaran
-        $this->transaksiModel->insert([
-            'pesanan_id'              => $pesananId,
-            'midtrans_order_id'       => $orderId,
-            'midtrans_transaction_id' => $transactionId,
-            'payment_type'            => $paymentType,
-            'gross_amount'            => (float) $grossAmount,
-            'transaction_status'      => $transactionStatus,
-            'settlement_time'         => $settlementTime ? date('Y-m-d H:i:s', strtotime($settlementTime)) : null,
-            'raw_response'            => json_encode($payload),
-            'created_at'              => date('Y-m-d H:i:s')
-        ]);
+        // 3. Audit log ke tabel transaksi_pembayaran (satu baris per order_id + status; notifikasi ulang diabaikan)
+        $this->transaksiModel->logGatewayStatus($pesananId, $orderId, $payload);
 
-        // 4. Penanganan Status Transaksi secara atomik dengan penguncian baris (SELECT ... FOR UPDATE)
-        $paidStatuses = ['lunas', 'proses', 'dikirim', 'selesai'];
-        $this->db->transBegin();
+        // 4. Terapkan status secara atomik dengan penguncian baris (aturan sama dengan finish() & sinkronisasi admin)
+        $result = $this->pesananModel->applyGatewayStatus($pesananId, $transactionStatus, $fraudStatus);
 
-        try {
-            $lockedOrder = $this->db->query(
-                'SELECT id, status, stock_restored FROM pesanan WHERE id = ? FOR UPDATE',
-                [$pesananId]
-            )->getRowArray();
+        if ($result['outcome'] === 'not_found') {
+            return $this->response->setJSON([
+                'status'  => 'error',
+                'message' => "Order {$orderId} not found"
+            ])->setStatusCode(404);
+        }
 
-            if (!$lockedOrder) {
-                $this->db->transRollback();
-                return $this->response->setJSON([
-                    'status'  => 'error',
-                    'message' => "Order {$orderId} not found"
-                ])->setStatusCode(404);
-            }
-
-            $lockedStatus = strtolower((string) ($lockedOrder['status'] ?? 'pending'));
-
-            // Idempotensi (AC-05): Jangan ubah status bila pesanan sudah lunas / diproses / dikirim / selesai
-            if (in_array($lockedStatus, $paidStatuses, true)) {
-                $this->db->transCommit();
-                return $this->response->setJSON([
-                    'status'  => 'success',
-                    'message' => 'Order already processed as paid (idempotent)'
-                ]);
-            }
-
-            $now = date('Y-m-d H:i:s');
-
-            if ($transactionStatus === 'settlement' || ($transactionStatus === 'capture' && $fraudStatus === 'accept')) {
-                // AC-02: Pembayaran Lunas
-                $this->db->table('pesanan')->where('id', $pesananId)->update([
-                    'status'     => 'lunas',
-                    'updated_at' => $now
-                ]);
-            } elseif ($transactionStatus === 'pending') {
-                // AC-03: Tetap pending
-                if ($lockedStatus !== 'dibatalkan') {
-                    $this->db->table('pesanan')->where('id', $pesananId)->update([
-                        'status'     => 'pending',
-                        'updated_at' => $now
-                    ]);
-                }
-            } elseif (in_array($transactionStatus, ['cancel', 'expire', 'deny'], true)) {
-                // AC-04: Dibatalkan & Restock idempoten (klaim stock_restored = 1 tepat satu kali)
-                $this->db->query(
-                    "UPDATE pesanan SET status = 'dibatalkan', stock_restored = 1, updated_at = ? WHERE id = ? AND stock_restored = 0 AND status NOT IN ('lunas','proses','dikirim','selesai','dibatalkan')",
-                    [$now, $pesananId]
-                );
-
-                if ($this->db->affectedRows() > 0) {
-                    $this->pesananModel->restockByPesananId($pesananId);
-                }
-            }
-
-            if ($this->db->transStatus() === false) {
-                $this->db->transRollback();
-                return $this->response->setJSON([
-                    'status'  => 'error',
-                    'message' => 'Database transaction failed during status update'
-                ])->setStatusCode(500);
-            }
-
-            $this->db->transCommit();
-        } catch (\Throwable $e) {
-            $this->db->transRollback();
-            log_message('error', "Midtrans Webhook transaction error for order {$pesananId}: " . $e->getMessage());
+        if ($result['outcome'] === 'error') {
             return $this->response->setJSON([
                 'status'  => 'error',
                 'message' => 'Database transaction failed during status update'
             ])->setStatusCode(500);
+        }
+
+        if ($result['outcome'] === 'already_paid') {
+            return $this->response->setJSON([
+                'status'  => 'success',
+                'message' => 'Order already processed as paid (idempotent)'
+            ]);
         }
 
         return $this->response->setJSON([
@@ -305,8 +240,7 @@ class PaymentCallbackController extends BaseController
 
         $pesananId     = (int) $pesanan['id'];
         $currentStatus = strtolower((string) ($pesanan['status'] ?? 'pending'));
-        $paidStatuses  = ['lunas', 'proses', 'dikirim', 'selesai'];
-        $isPaid        = in_array($currentStatus, $paidStatuses, true);
+        $isPaid        = in_array($currentStatus, PesananModel::PAID_STATUSES, true);
 
         // 5. Sinkronisasi status HANYA dari API resmi Midtrans (jika belum berstatus lunas/selesai)
         if (!$isPaid && !empty($pesanan['midtrans_order_id'])) {
@@ -314,46 +248,19 @@ class PaymentCallbackController extends BaseController
                 $statusResult = $this->midtransService->getStatus($pesanan['midtrans_order_id']);
                 $st = is_object($statusResult) ? (array) $statusResult : (is_array($statusResult) ? $statusResult : []);
 
-                $apiOrderId       = (string) ($st['order_id'] ?? '');
-                $apiStatus        = strtolower((string) ($st['transaction_status'] ?? ''));
-                $apiFraudStatus   = strtolower((string) ($st['fraud_status'] ?? 'accept'));
-                $apiGrossAmount   = (float) ($st['gross_amount'] ?? 0);
-                $apiPaymentType   = (string) ($st['payment_type'] ?? 'midtrans');
-                $apiTransactionId = (string) ($st['transaction_id'] ?? '');
-                $apiSettleTime    = !empty($st['settlement_time']) ? date('Y-m-d H:i:s', strtotime((string) $st['settlement_time'])) : date('Y-m-d H:i:s');
+                $apiStatus      = strtolower((string) ($st['transaction_status'] ?? ''));
+                $apiFraudStatus = strtolower((string) ($st['fraud_status'] ?? 'accept'));
+                $orderMatches   = ((string) ($st['order_id'] ?? '') === (string) $pesanan['midtrans_order_id']);
+                $amountMatches  = (abs((float) ($st['gross_amount'] ?? 0) - (float) $pesanan['total']) <= 0.01);
 
-                $orderMatches  = ($apiOrderId === (string) $pesanan['midtrans_order_id']);
-                $amountMatches = (abs($apiGrossAmount - (float) $pesanan['total']) <= 0.01);
+                if ($orderMatches && $amountMatches && $apiStatus !== '') {
+                    $this->transaksiModel->logGatewayStatus($pesananId, (string) $pesanan['midtrans_order_id'], $st);
 
-                if ($orderMatches && $amountMatches && ($apiStatus === 'settlement' || ($apiStatus === 'capture' && $apiFraudStatus === 'accept'))) {
-                    $this->db->transStart();
-                    $this->pesananModel->update($pesananId, [
-                        'status'     => 'lunas',
-                        'updated_at' => date('Y-m-d H:i:s')
-                    ]);
-
-                    $existingTx = $this->transaksiModel
-                        ->where('pesanan_id', $pesananId)
-                        ->where('transaction_status', $apiStatus)
-                        ->first();
-                    if (!$existingTx) {
-                        $this->transaksiModel->insert([
-                            'pesanan_id'              => $pesananId,
-                            'midtrans_order_id'       => $apiOrderId,
-                            'midtrans_transaction_id' => $apiTransactionId,
-                            'payment_type'            => $apiPaymentType,
-                            'gross_amount'            => $apiGrossAmount,
-                            'transaction_status'      => $apiStatus,
-                            'settlement_time'         => $apiSettleTime,
-                            'raw_response'            => json_encode($st),
-                            'created_at'              => date('Y-m-d H:i:s')
-                        ]);
-                    }
-                    $this->db->transComplete();
-
-                    if ($this->db->transStatus() !== false) {
-                        $isPaid        = true;
-                        $currentStatus = 'lunas';
+                    // Penguncian baris + guard status yang sama dengan webhook (tidak menghidupkan pesanan batal)
+                    $result = $this->pesananModel->applyGatewayStatus($pesananId, $apiStatus, $apiFraudStatus);
+                    if (!empty($result['status'])) {
+                        $currentStatus = $result['status'];
+                        $isPaid        = in_array($currentStatus, PesananModel::PAID_STATUSES, true);
                     }
                 }
             } catch (\Throwable $e) {

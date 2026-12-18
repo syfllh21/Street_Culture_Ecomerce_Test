@@ -154,6 +154,8 @@ abstract class StreetCultureTestCase extends CIUnitTestCase
 
     protected function ensureSchemaImported(): void
     {
+        $this->dropOutdatedTestSchema();
+
         if ($this->db->tableExists('pesanan') && $this->db->tableExists('pesanan_detail') && $this->db->tableExists('upsell_log')) {
             // Pastikan kolom size pada DB testing sudah varchar(255) mengikuti migration terbaru
             $this->db->query('ALTER TABLE `pesanan_detail` MODIFY `size` VARCHAR(255) DEFAULT NULL');
@@ -185,6 +187,29 @@ abstract class StreetCultureTestCase extends CIUnitTestCase
         if ($conn->errno) {
             $this->fail('Error impor skema testing: ' . $conn->error);
         }
+    }
+
+    /**
+     * DB testing dari versi skema lama (tanpa payment_flag / unique key terbaru) dibuang lalu diimpor ulang
+     * dari street_culture_test.sql supaya tes selalu berjalan di atas skema yang sama dengan aplikasi.
+     */
+    protected function dropOutdatedTestSchema(): void
+    {
+        if (!$this->db->tableExists('pesanan')) {
+            return;
+        }
+
+        $cols = array_map('strtolower', $this->db->getFieldNames('pesanan'));
+        if (in_array('payment_flag', $cols, true)) {
+            return;
+        }
+
+        $this->db->query('SET FOREIGN_KEY_CHECKS = 0');
+        foreach ($this->db->listTables() as $table) {
+            $this->db->query("DROP TABLE IF EXISTS `{$table}`");
+        }
+        $this->db->query('SET FOREIGN_KEY_CHECKS = 1');
+        $this->db->resetDataCache();
     }
 
     /**

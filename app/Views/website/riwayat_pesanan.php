@@ -204,7 +204,7 @@
                                         <img src="<?= esc(base_url('uploads/' . $folder . '/' . basename($ship['foto_produk'] ?? 'default.png')), 'attr') ?>" 
                                              alt="<?= esc($ship['produk_name'], 'attr') ?>" 
                                              class="w-full h-full object-cover"
-                                             onerror="this.src='<?= esc(base_url('assets/img/default-product.png'), 'js') ?>'">
+                                             onerror="this.src='<?= esc(base_url('assets/img/default.jpg'), 'js') ?>'">
                                     </div>
                                     <div>
                                         <h3 class="text-sm font-bold text-neutral-900 uppercase m-0"><?= esc($ship['produk_name']) ?></h3>
@@ -280,7 +280,7 @@
                                         <img src="<?= base_url('uploads/' . $folder . '/' . basename($rev['foto_produk'] ?? 'default.png')) ?>" 
                                              alt="<?= esc($rev['produk_name']) ?>" 
                                              class="w-full h-full object-cover"
-                                             onerror="this.src='<?= base_url('assets/img/default-product.png') ?>'">
+                                             onerror="this.src='<?= base_url('assets/img/default.jpg') ?>'">
                                     </div>
                                     <div>
                                         <h3 class="text-sm font-bold text-neutral-900 uppercase m-0"><?= esc($rev['produk_name']) ?></h3>
@@ -375,7 +375,7 @@
                                         <img src="<?= esc(base_url('uploads/' . $folder . '/' . basename($row['foto_produk'] ?? 'default.png')), 'attr') ?>" 
                                              alt="<?= esc($row['produk_name'], 'attr') ?>" 
                                              class="w-full h-full object-cover"
-                                             onerror="this.src='<?= esc(base_url('assets/img/default-product.png'), 'js') ?>'">
+                                             onerror="this.src='<?= esc(base_url('assets/img/default.jpg'), 'js') ?>'">
                                     </div>
                                     <div>
                                         <h3 class="text-sm font-bold text-neutral-900 uppercase m-0"><?= esc($row['produk_name']) ?></h3>

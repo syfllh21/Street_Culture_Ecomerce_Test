@@ -163,7 +163,12 @@ final class PaymentAndAuditTest extends StreetCultureTestCase
         $this->assertStringContainsString('pending', (string) $row['sebelum']);
         $this->assertStringContainsString('lunas', (string) $row['sesudah']);
 
-        $this->postWithCsrf('admin/pesanan/delete', ['id' => $id], $admin, $ajax)->assertStatus(200);
+        // Pesanan yang sudah dibayar adalah catatan keuangan: tidak boleh dihapus
+        $this->postWithCsrf('admin/pesanan/delete', ['id' => $id], $admin, $ajax)->assertStatus(400);
+        $this->assertNotNull($this->db->table('pesanan')->where('id', $id)->get()->getRowArray());
+
+        $pendingId = $this->createPendingOrder($this->fixtures['buyer1'], 'T2', 'SC-83-2', date('Y-m-d H:i:s'));
+        $this->postWithCsrf('admin/pesanan/delete', ['id' => $pendingId], $admin, $ajax)->assertStatus(200);
         $this->assertNotNull($this->db->table('audit_log')->where('aksi', 'pesanan.hapus')->get()->getRowArray());
     }
 

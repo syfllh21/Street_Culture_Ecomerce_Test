@@ -52,7 +52,7 @@ class ProdukController extends BaseController
                 $imgFile = !empty($p['gambar']) ? basename((string) $p['gambar']) : '';
                 $imgUrl = !empty($imgFile) && is_file(FCPATH . 'uploads/produk/' . $imgFile)
                     ? base_url('uploads/produk/' . $imgFile)
-                    : base_url('assets/img/hero-image.webp');
+                    : base_url('assets/img/default.jpg');
 
                 $foto = '<div style="width:48px;height:48px;background:#f0f0f0;overflow:hidden;border:1px solid #111;" class="d-flex align-items-center justify-content-center">
                     <img src="' . esc($imgUrl) . '" alt="' . esc($p['nama_produk']) . '" style="width:100%;height:100%;object-fit:cover;">
