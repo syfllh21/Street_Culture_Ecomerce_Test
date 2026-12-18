@@ -317,6 +317,17 @@
         setupFilePreview('#foto_belakang', '#previewFotoBelakang', 'Belum ada foto belakang');
         setupFilePreview('#foto_detail', '#previewFotoDetail', 'Belum ada foto detail');
 
+        function resetProdukFileInputs() {
+            $('#gambar, #foto_belakang, #foto_detail').val('');
+        }
+
+        $('#modalProduk').on('hidden.bs.modal', function () {
+            $('#formProduk')[0].reset();
+            $('#idProduk').val('');
+            $('#stok_awal').val('');
+            resetProdukFileInputs();
+        });
+
         $('#formProduk').submit(function (e) {
             e.preventDefault();
             let id = $('#idProduk').val();
@@ -331,6 +342,8 @@
                     if (res.status == 'error') {
                         $('#errorBox').removeClass('d-none').html(formatErrorList(res));
                     } else {
+                        $('#formProduk')[0].reset();
+                        resetProdukFileInputs();
                         modalProduk.hide();
                         table.ajax.reload();
                     }
@@ -344,6 +357,9 @@
 
         $(document).on('click', '.btnEdit', function () {
             let id = $(this).data('id');
+            // Reset form & seluruh input file agar file dari produk sebelumnya tidak ikut terkirim ulang
+            $('#formProduk')[0].reset();
+            resetProdukFileInputs();
             $('.modal-title').text('Edit Data Produk');
             $('#errorBox').addClass('d-none');
             $('#btnSubmitProduk').prop('disabled', false).text('Simpan Produk');
@@ -465,6 +481,7 @@
             $('.bundle-detail-section').hide();
             $('[id^=prevExist]').html('');
             $('[id^=ket]').val('');
+            $('#bundleListContainer input[type="file"]').val('');
 
             refreshBundleList();
 

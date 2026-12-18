@@ -155,5 +155,46 @@ final class SecurityHardeningTest extends StreetCultureTestCase
         // Produk tanpa data wajib
         $this->postWithCsrf('admin/produk/store', ['nama_produk' => ''], $admin, $ajax)->assertStatus(422);
     }
+
+    public function testProductUpdatePreservesExistingImageAndDeleteKeepsSharedImage(): void
+    {
+        $admin = $this->adminSession();
+        $ajax  = ['X-Requested-With' => 'XMLHttpRequest'];
+
+        $uploadDir  = FCPATH . 'uploads' . DIRECTORY_SEPARATOR . 'produk' . DIRECTORY_SEPARATOR;
+        $sharedFile = 'test_shared_' . bin2hex(random_bytes(4)) . '.png';
+        file_put_contents($uploadDir . $sharedFile, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
+
+        try {
+            // Pasang nama file gambar yang sama ke dua produk berbeda
+            $this->db->table('produk')->where('id', $this->fixtures['regular'])->update(['gambar' => $sharedFile]);
+            $this->db->table('produk')->where('id', $this->fixtures['premium'])->update(['gambar' => $sharedFile]);
+
+            // 1. Update produk tanpa mengirim file baru -> gambar lama tetap terjaga
+            $upd = $this->postWithCsrf('admin/produk/update', [
+                'id'             => $this->fixtures['regular'],
+                'nama_produk'    => 'Regular Tee Edited',
+                'harga'          => 135000,
+                'stok'           => 8,
+                'id_kategori'    => $this->fixtures['kat_tshirt'],
+                'tingkatan'      => 'reguler',
+                'kategori_bahan' => 'Sedang',
+                'bahan'          => 'Cotton 24s',
+                'sizes'          => 'S,M,L,XL',
+                'deskripsi'      => 'Updated tanpa ganti gambar',
+            ], $admin, $ajax);
+            $upd->assertStatus(200);
+
+            $regularRow = $this->db->table('produk')->where('id', $this->fixtures['regular'])->get()->getRowArray();
+            $this->assertSame($sharedFile, $regularRow['gambar']);
+
+            // 2. Hapus produk regular -> file fisik TIDAK boleh terhapus karena masih dipakai produk premium
+            $del = $this->postWithCsrf('admin/produk/delete', ['id' => $this->fixtures['regular']], $admin, $ajax);
+            $del->assertStatus(200);
+            $this->assertFileExists($uploadDir . $sharedFile);
+        } finally {
+            @unlink($uploadDir . $sharedFile);
+        }
+    }
 }
 

@@ -225,7 +225,7 @@ class ProdukController extends BaseController
 
                     $newFiles[] = $newName;
                     if (!empty($oldImagesMap[$bId])) {
-                        $obsoleteFiles[] = $oldImagesMap[$bId];
+                        $obsoleteFiles[] = (string) $oldImagesMap[$bId];
                     }
                     $dataInsert['bundle_image'] = $newName;
                 }
@@ -243,8 +243,8 @@ class ProdukController extends BaseController
             return json_error(500, 'Gagal memperbarui bundle.');
         }
 
-        foreach ($obsoleteFiles as $old) {
-            safe_delete_upload(FCPATH . 'uploads/bundle/', $old);
+        foreach (array_unique($obsoleteFiles) as $oldBundleImg) {
+            $this->deleteBundleImageIfUnused(FCPATH . 'uploads/bundle/', $oldBundleImg);
         }
 
         audit_log('produk.bundle_simpan', 'produk_bundle', $mainProductId, null, [
@@ -364,7 +364,9 @@ class ProdukController extends BaseController
             foreach (['gambar', 'foto_belakang', 'foto_detail'] as $imgField) {
                 $newName = $this->storeProdukImage($imgField, $path, $saved);
                 if ($newName !== null) {
-                    $obsolete[] = $produkLama[$imgField] ?? null;
+                    if (!empty($produkLama[$imgField])) {
+                        $obsolete[] = (string) $produkLama[$imgField];
+                    }
                     $data[$imgField] = $newName;
                 }
             }
@@ -397,9 +399,9 @@ class ProdukController extends BaseController
             return json_error(500, 'Gagal memperbarui produk.');
         }
 
-        // Berkas lama dihapus hanya setelah perubahan tersimpan
-        foreach ($obsolete as $old) {
-            safe_delete_upload($path, $old);
+        // Berkas lama dihapus HANYA setelah DB terupdate dan dipastikan tidak dipakai produk/kolom lain
+        foreach (array_unique($obsolete) as $oldFile) {
+            $this->deleteProdukImageIfUnused($path, $oldFile);
         }
         $data['stok'] = $stokBaru;
 
@@ -446,11 +448,11 @@ class ProdukController extends BaseController
         try {
             $this->db->transStart();
 
-            // 1. Daftar berkas yang akan dihapus SETELAH transaksi berhasil
-            $filesToDelete = [];
+            // 1. Kumpulkan daftar gambar produk untuk dibersihkan SETELAH transaksi berhasil
+            $produkImagesToCleanup = [];
             foreach (['gambar', 'foto_belakang', 'foto_detail', 'gambar2', 'gambar3', 'gambar4', 'gambar5'] as $imgCol) {
                 if (!empty($produk[$imgCol])) {
-                    $filesToDelete[] = [FCPATH . 'uploads/produk/', $produk[$imgCol]];
+                    $produkImagesToCleanup[] = (string) $produk[$imgCol];
                 }
             }
 
@@ -462,9 +464,10 @@ class ProdukController extends BaseController
                 ->groupEnd()
                 ->get()->getResultArray();
 
+            $bundleImagesToCleanup = [];
             foreach ($relatedBundles as $rb) {
                 if (!empty($rb['bundle_image'])) {
-                    $filesToDelete[] = [FCPATH . 'uploads/bundle/', $rb['bundle_image']];
+                    $bundleImagesToCleanup[] = (string) $rb['bundle_image'];
                 }
             }
 
@@ -529,8 +532,12 @@ class ProdukController extends BaseController
                 ])->setStatusCode(500);
             }
 
-            foreach ($filesToDelete as [$dir, $file]) {
-                safe_delete_upload($dir, $file);
+            // Hapus file fisik setelah transaksi DB sukses dan dipastikan tidak dipakai record lain
+            foreach (array_unique($produkImagesToCleanup) as $imgFile) {
+                $this->deleteProdukImageIfUnused(FCPATH . 'uploads/produk/', $imgFile);
+            }
+            foreach (array_unique($bundleImagesToCleanup) as $bundleImg) {
+                $this->deleteBundleImageIfUnused(FCPATH . 'uploads/bundle/', $bundleImg);
             }
 
             audit_log('produk.hapus', 'produk', $id, [
@@ -569,6 +576,64 @@ class ProdukController extends BaseController
         $saved[] = $name;
 
         return $name;
+    }
+
+    /**
+     * Hapus gambar produk lama hanya bila bukan placeholder default dan tidak lagi
+     * direferensikan oleh produk atau kolom foto lain di database.
+     */
+    private function deleteProdukImageIfUnused(string $path, ?string $filename): void
+    {
+        $clean = basename(trim((string) $filename));
+        if ($clean === '' || in_array(strtolower($clean), ['default.png', 'default.jpg', 'default.webp'], true)) {
+            return;
+        }
+
+        $fields = array_intersect(
+            ['gambar', 'foto_belakang', 'foto_detail', 'gambar2', 'gambar3', 'gambar4', 'gambar5'],
+            $this->db->getFieldNames('produk')
+        );
+
+        if (!empty($fields)) {
+            $builder = $this->db->table('produk')->groupStart();
+            foreach ($fields as $i => $col) {
+                if ($i === 0) {
+                    $builder->where($col, $clean);
+                } else {
+                    $builder->orWhere($col, $clean);
+                }
+            }
+            $builder->groupEnd();
+
+            if ($builder->countAllResults() > 0) {
+                return;
+            }
+        }
+
+        safe_delete_upload($path, $clean);
+    }
+
+    /**
+     * Hapus gambar bundle lama hanya bila tidak lagi dipakai oleh relasi bundle lain.
+     */
+    private function deleteBundleImageIfUnused(string $path, ?string $filename, ?int $excludeMainProductId = null): void
+    {
+        $clean = basename(trim((string) $filename));
+        if ($clean === '' || in_array(strtolower($clean), ['default.png', 'default.jpg', 'default.webp'], true)) {
+            return;
+        }
+
+        if ($this->db->tableExists('produk_bundle')) {
+            $builder = $this->db->table('produk_bundle')->where('bundle_image', $clean);
+            if ($excludeMainProductId !== null) {
+                $builder->where('main_product_id !=', $excludeMainProductId);
+            }
+            if ($builder->countAllResults() > 0) {
+                return;
+            }
+        }
+
+        safe_delete_upload($path, $clean);
     }
 
     private function produkRules($isUpdate = false)
