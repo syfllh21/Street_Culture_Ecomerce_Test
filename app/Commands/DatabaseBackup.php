@@ -79,10 +79,30 @@ class DatabaseBackup extends BaseCommand
 
         if ($mysqldumpPath) {
             CLI::write("Menggunakan mysqldump binary: {$mysqldumpPath}", 'cyan');
-            $passParam = !empty($password) ? " -p" . escapeshellarg($password) : "";
-            $cmd = escapeshellarg($mysqldumpPath) . " -h " . escapeshellarg($hostname) . " -P " . escapeshellarg((string)$port) . " -u " . escapeshellarg($username) . "{$passParam} " . escapeshellarg($dbName) . " > " . escapeshellarg($filePath);
 
-            system($cmd, $returnVar);
+            // Password TIDAK dikirim sebagai argumen (-p...) karena terlihat di daftar proses (ps / Task Manager).
+            // Gunakan file opsi sementara (--defaults-extra-file) yang langsung dihapus setelah dump selesai.
+            $cnfPath = null;
+            $authOpt = '';
+            if (!empty($password)) {
+                $cnfPath = tempnam(sys_get_temp_dir(), 'scdb');
+                if ($cnfPath !== false) {
+                    @chmod($cnfPath, 0600);
+                    file_put_contents($cnfPath, "[client]\npassword=\"" . addcslashes((string) $password, "\\\"") . "\"\n");
+                    $authOpt = ' --defaults-extra-file=' . escapeshellarg($cnfPath);
+                }
+            }
+
+            // --defaults-extra-file wajib menjadi opsi pertama setelah nama program
+            $cmd = escapeshellarg($mysqldumpPath) . $authOpt . " -h " . escapeshellarg($hostname) . " -P " . escapeshellarg((string)$port) . " -u " . escapeshellarg($username) . " " . escapeshellarg($dbName) . " > " . escapeshellarg($filePath);
+
+            try {
+                system($cmd, $returnVar);
+            } finally {
+                if ($cnfPath && is_file($cnfPath)) {
+                    @unlink($cnfPath);
+                }
+            }
             if ($returnVar === 0 && file_exists($filePath) && filesize($filePath) > 0) {
                 $success = true;
             }

@@ -21,6 +21,7 @@ class Filters extends BaseFilters
         'honeypot' => Honeypot::class,
         'invalidchars' => InvalidChars::class,
         'secureheaders' => SecureHeaders::class,
+        'securityheaders' => \App\Filters\SecurityHeaders::class,
         'cors' => Cors::class,
         'forcehttps' => ForceHTTPS::class,
         'pagecache' => PageCache::class,
@@ -54,27 +55,14 @@ class Filters extends BaseFilters
             ],
         ],
         'after' => [
-            // 'secureheaders',
+            'secureheaders',
+            'securityheaders',
         ],
     ];
 
     public array $methods = [];
 
     public array $filters = [
-
-        /*
-        |--------------------------------------------------------------------------
-        | USER HARUS LOGIN
-        |--------------------------------------------------------------------------
-        */
-        'auth' => [
-            'before' => [
-                'account',
-                'account/*',
-                'buy',
-                'buy/*',
-            ],
-        ],
 
         /*
         |--------------------------------------------------------------------------

@@ -86,7 +86,7 @@ class PesananController extends BaseController
 
             return $this->response->setJSON(['data' => $result]);
         } catch (\Exception $e) {
-            return $this->response->setJSON(['error' => $e->getMessage()])->setStatusCode(500);
+            return $this->response->setJSON(['error' => safe_error_message($e)])->setStatusCode(500);
         }
     }
 
@@ -196,6 +196,14 @@ class PesananController extends BaseController
             }
 
             $db->transCommit();
+
+            audit_log('pesanan.ubah_status', 'pesanan', $id, [
+                'status' => $locked['status'] ?? null,
+            ], [
+                'status'     => $newStatus,
+                'nomor_resi' => $effectiveResi,
+            ]);
+
             return true;
         } catch (\Throwable $e) {
             $db->transRollback();
@@ -263,10 +271,16 @@ class PesananController extends BaseController
                 'nomor_resi'     => $nomorResi ?: '-'
             ]);
 
+            audit_log('pesanan.tambah_manual', 'pesanan', $this->model->getInsertID(), null, [
+                'tanggal' => $this->request->getPost('tanggal'),
+                'total'   => $this->request->getPost('total'),
+                'status'  => $status ?: 'pending',
+            ]);
+
             return $this->response->setJSON(['status' => 'ok', 'msg' => 'Pesanan baru berhasil disimpan']);
 
         } catch (\Exception $e) {
-            return $this->response->setJSON(['status' => 'error', 'msg' => [$e->getMessage()]])->setStatusCode(500);
+            return $this->response->setJSON(['status' => 'error', 'msg' => [safe_error_message($e)]])->setStatusCode(500);
         }
     }
 
@@ -301,7 +315,7 @@ class PesananController extends BaseController
                 'msg'    => 'Status pesanan #ORD' . str_pad((string) $id, 3, '0', STR_PAD_LEFT) . ' berhasil diubah menjadi ' . strtoupper($check['new_status'])
             ]);
         } catch (\Exception $e) {
-            return $this->response->setJSON(['status' => 'error', 'msg' => $e->getMessage()])->setStatusCode(500);
+            return $this->response->setJSON(['status' => 'error', 'msg' => safe_error_message($e)])->setStatusCode(500);
         }
     }
 
@@ -377,7 +391,7 @@ class PesananController extends BaseController
                 } else {
                     return $this->response->setJSON([
                         'status' => 'error',
-                        'msg'    => 'Gagal mengecek status ke Midtrans: ' . $e->getMessage()
+                        'msg'    => safe_error_message($e)
                     ])->setStatusCode(502);
                 }
             }
@@ -467,6 +481,13 @@ class PesananController extends BaseController
                 }
 
                 $db->transCommit();
+
+                audit_log('pesanan.sync_payment', 'pesanan', (int) $id, [
+                    'status' => $currentStatus,
+                ], [
+                    'status'             => $newStatus,
+                    'transaction_status' => $transactionStatus,
+                ]);
             } catch (\Throwable $txErr) {
                 $db->transRollback();
                 throw $txErr;
@@ -480,7 +501,7 @@ class PesananController extends BaseController
             ]);
 
         } catch (\Exception $e) {
-            return $this->response->setJSON(['status' => 'error', 'msg' => $e->getMessage()])->setStatusCode(500);
+            return $this->response->setJSON(['status' => 'error', 'msg' => safe_error_message($e)])->setStatusCode(500);
         }
     }
 
@@ -489,12 +510,12 @@ class PesananController extends BaseController
     {
         $id = $this->request->getPost('id') ?? $idParam;
         if (!$id) {
-            return $this->response->setJSON(['status' => 'error', 'msg' => 'ID pesanan tidak disertakan.'], 400);
+            return $this->response->setJSON(['status' => 'error', 'msg' => 'ID pesanan tidak disertakan.'])->setStatusCode(400);
         }
 
         $order = $this->model->find($id);
         if (!$order) {
-            return $this->response->setJSON(['status' => 'error', 'msg' => 'Data pesanan tidak ditemukan atau sudah dihapus.'], 404);
+            return $this->response->setJSON(['status' => 'error', 'msg' => 'Data pesanan tidak ditemukan atau sudah dihapus.'])->setStatusCode(404);
         }
 
         $db = \Config\Database::connect();
@@ -522,13 +543,18 @@ class PesananController extends BaseController
             $db->transComplete();
 
             if ($db->transStatus() === false) {
-                return $this->response->setJSON(['status' => 'error', 'msg' => 'Gagal menghapus pesanan dari database.'], 500);
+                return $this->response->setJSON(['status' => 'error', 'msg' => 'Gagal menghapus pesanan dari database.'])->setStatusCode(500);
             }
+
+            audit_log('pesanan.hapus', 'pesanan', $id, [
+                'status' => $order['status'] ?? null,
+                'total'  => $order['total'] ?? null,
+            ], null);
 
             return $this->response->setJSON(['status' => 'ok', 'msg' => 'Pesanan dan seluruh data terkait berhasil dihapus.']);
         } catch (\Throwable $e) {
             $db->transRollback();
-            return $this->response->setJSON(['status' => 'error', 'msg' => 'Terjadi kesalahan sistem: ' . $e->getMessage()], 500);
+            return $this->response->setJSON(['status' => 'error', 'msg' => safe_error_message($e)])->setStatusCode(500);
         }
     }
 }

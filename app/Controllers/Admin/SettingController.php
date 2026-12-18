@@ -45,22 +45,20 @@ class SettingController extends BaseController
 
         if ($file && $file->isValid() && !$file->hasMoved()) {
             $uploadDir = FCPATH . 'uploads/bg/';
-            if (!is_dir($uploadDir)) {
-                mkdir($uploadDir, 0755, true);
+
+            try {
+                $newName = secure_store_image($file, $uploadDir);
+            } catch (\RuntimeException $e) {
+                log_message('warning', 'Upload background ditolak: ' . $e->getMessage());
+                return redirect()->back()->with('error', 'Gambar background tidak valid atau gagal diproses. Pastikan format JPG/PNG/WEBP yang benar.');
             }
 
-            // Ambil data lama untuk dihapus filenya
+            // Ambil data lama untuk dihapus filenya (setelah berkas baru berhasil disimpan)
             $oldData = $this->setting->where('parameter', 'site_background')->first();
             $oldNilai = (string) ($oldData['nilai'] ?? '');
             if ($oldNilai !== '' && $oldNilai !== 'default_bg.jpg') {
-                $oldFile = $uploadDir . basename($oldNilai);
-                if (is_file($oldFile)) {
-                    @unlink($oldFile);
-                }
+                safe_delete_upload($uploadDir, $oldNilai);
             }
-
-            $newName = $file->getRandomName();
-            $file->move($uploadDir, $newName);
 
             if ($oldData) {
                 $this->setting->where('parameter', 'site_background')
@@ -72,6 +70,8 @@ class SettingController extends BaseController
                     'nilai'     => $newName,
                 ]);
             }
+
+            audit_log('setting.background_ubah', 'settings', 'site_background', ['nilai' => $oldNilai], ['nilai' => $newName]);
 
             return redirect()->back()->with('success', 'Background website berhasil diperbarui!');
         }

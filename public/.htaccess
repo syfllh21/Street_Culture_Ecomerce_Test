@@ -21,10 +21,18 @@ Options -Indexes
 	RewriteCond %{REQUEST_URI} (.+)/$
 	RewriteRule ^ %1 [L,R=301]
 
-	# Rewrite "www.example.com -> example.com"
-	RewriteCond %{HTTPS} !=on
+	# Rewrite "www.domain -> domain" dengan mempertahankan skema HTTP/HTTPS
 	RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+	RewriteCond %{HTTPS} =on
+	RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+
+	RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+	RewriteCond %{HTTPS} !=on
 	RewriteRule ^ http://%1%{REQUEST_URI} [R=301,L]
+
+	# Untuk produksi HTTPS penuh, aktifkan blok berikut di server produksi:
+	# RewriteCond %{HTTPS} !=on
+	# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 
 	# Checks to see if the user is attempting to access a valid file,
 	# such as an image or css document, if this isn't true it sends the
@@ -47,3 +55,11 @@ Options -Indexes
 # Disable server signature start
 ServerSignature Off
 # Disable server signature end
+
+# Fallback header keamanan tingkat web server (melengkapi Filter SecurityHeaders / SecureHeaders)
+<IfModule mod_headers.c>
+	Header always set X-Content-Type-Options "nosniff"
+	Header always set X-Frame-Options "SAMEORIGIN"
+	Header always set Referrer-Policy "strict-origin-when-cross-origin"
+	Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(self), usb=()"
+</IfModule>

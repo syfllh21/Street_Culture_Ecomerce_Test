@@ -6,11 +6,11 @@
         <form action="" method="get" class="row g-3 align-items-end">
             <div class="col-md-4">
                 <label class="form-label small fw-bold">Dari Tanggal</label>
-                <input type="date" name="start_date" class="form-control" value="<?= $start ?>">
+                <input type="date" name="start_date" class="form-control" value="<?= esc((string) $start, 'attr') ?>">
             </div>
             <div class="col-md-4">
                 <label class="form-label small fw-bold">Sampai Tanggal</label>
-                <input type="date" name="end_date" class="form-control" value="<?= $end ?>">
+                <input type="date" name="end_date" class="form-control" value="<?= esc((string) $end, 'attr') ?>">
             </div>
             <div class="col-md-4">
                 <button type="submit" class="btn btn-primary">Filter Laporan</button>
@@ -32,11 +32,11 @@
                     <?= $end ? date('d/m/Y', strtotime($end)) : '-' ?>
                 </p>
             </div>
-            <button type="button"
-                onclick="window.open('<?= base_url('owner/laporan/print') ?>?start_date=<?= $start ?>&end_date=<?= $end ?>', '_blank')"
+            <a href="<?= esc(base_url('owner/laporan/print') . '?' . http_build_query(['start_date' => (string) $start, 'end_date' => (string) $end]), 'attr') ?>"
+                target="_blank" rel="noopener noreferrer"
                 class="btn btn-success">
                 <i class="bi bi-printer"></i> Cetak ke Tab Baru
-            </button>
+            </a>
         </div>
 
         <hr>
@@ -93,7 +93,7 @@
                                 <td class="text-center">
                                     <span
                                         class="badge <?= (strtolower($p['status']) == 'lunas') ? 'bg-success' : 'bg-warning text-dark' ?>">
-                                        <?= ucfirst($p['status']) ?>
+                                        <?= esc(ucfirst((string) $p['status'])) ?>
                                     </span>
                                 </td>
                                 <td class="text-end fw-bold">

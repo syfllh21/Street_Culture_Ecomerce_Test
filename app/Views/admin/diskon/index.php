@@ -191,16 +191,14 @@
                 dataType: "json",
                 success: function (res) {
                     if (res.status == 'error') {
-                        let msg = typeof res.msg === 'object' ? Object.values(res.msg).join('<br>') : res.msg;
-                        $('#errorBoxDiskon').removeClass('d-none').html(msg);
+                        $('#errorBoxDiskon').removeClass('d-none').html(formatErrorList(res));
                     } else {
                         modalDiskon.hide();
                         table.ajax.reload();
                     }
                 },
                 error: function (xhr) {
-                    let errMsg = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Terjadi kesalahan sistem';
-                    $('#errorBoxDiskon').removeClass('d-none').html(errMsg);
+                    $('#errorBoxDiskon').removeClass('d-none').html(formatErrorList(xhr.responseJSON));
                 },
                 complete: () => $('#btnSubmitDiskon').prop('disabled', false).text('Simpan Program Promo')
             });

@@ -9,7 +9,10 @@
         <p><strong>Name:</strong> <?= esc(session()->get('name')) ?></p>
         <p><strong>Email:</strong> <?= esc(session()->get('email')) ?></p>
 
-        <a href="<?= base_url('logout') ?>" class="btn btn-danger mt-3">Logout</a>
+        <form method="post" action="<?= base_url('logout') ?>" class="m-0">
+            <?= csrf_field() ?>
+            <button type="submit" class="btn btn-danger mt-3">Logout</button>
+        </form>
 
     </div>
 </section>

@@ -62,7 +62,7 @@ $currentUri = uri_string();
                         <?php endif; ?>
 
                         <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item text-danger" href="<?= base_url('logout') ?>">LOGOUT</a></li>
+                        <li><form method="post" action="<?= base_url('logout') ?>" class="m-0"><?= csrf_field() ?><button type="submit" class="dropdown-item text-danger">LOGOUT</button></form></li>
                     </ul>
                 </div>
             <?php else: ?>
@@ -128,7 +128,7 @@ $currentUri = uri_string();
                     <a class="sc-mobile-nav-link" href="<?= base_url('owner/dashboard') ?>">DASHBOARD OWNER</a>
                 <?php endif; ?>
 
-                <a class="sc-mobile-nav-link text-danger mt-2" href="<?= base_url('logout') ?>">LOGOUT</a>
+                <form method="post" action="<?= base_url('logout') ?>" class="m-0"><?= csrf_field() ?><button type="submit" class="sc-mobile-nav-link text-danger mt-2 border-0 bg-transparent p-0 text-start w-100">LOGOUT</button></form>
             <?php else: ?>
                 <a class="sc-mobile-nav-link" href="<?= base_url('login') ?>">LOGIN / DAFTAR</a>
             <?php endif; ?>

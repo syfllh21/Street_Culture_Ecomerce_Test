@@ -28,6 +28,16 @@ abstract class BaseController extends Controller
     // protected $session;
 
     /**
+     * Helper yang tersedia otomatis di semua controller:
+     * - response : json_error(), json_validation_error(), safe_error_message()
+     * - audit    : audit_log()
+     * - upload   : secure_store_image(), safe_delete_upload()
+     *
+     * @var list<string>
+     */
+    protected $helpers = ['response', 'audit', 'upload'];
+
+    /**
      * @return void
      */
     public function initController(RequestInterface $request, ResponseInterface $response, LoggerInterface $logger)

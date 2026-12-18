@@ -22,7 +22,7 @@ class ContentSecurityPolicy extends BaseConfig
     /**
      * Default CSP report context
      */
-    public bool $reportOnly = false;
+    public bool $reportOnly = true;
 
     /**
      * Specifies a URL where a browser will send reports
@@ -59,14 +59,14 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var list<string>|string
      */
-    public $scriptSrc = 'self';
+    public $scriptSrc = ['self', 'https://cdn.jsdelivr.net', 'https://code.jquery.com', 'https://cdn.datatables.net', 'https://cdn.tailwindcss.com', 'https://app.sandbox.midtrans.com', 'https://app.midtrans.com', 'https://api.midtrans.com'];
 
     /**
      * Specifies valid sources for JavaScript <script> elements.
      *
      * @var list<string>|string
      */
-    public array|string $scriptSrcElem = 'self';
+    public array|string $scriptSrcElem = ['self', 'https://cdn.jsdelivr.net', 'https://code.jquery.com', 'https://cdn.datatables.net', 'https://cdn.tailwindcss.com', 'https://app.sandbox.midtrans.com', 'https://app.midtrans.com', 'https://api.midtrans.com'];
 
     /**
      * Specifies valid sources for JavaScript inline event
@@ -74,21 +74,22 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var list<string>|string
      */
-    public array|string $scriptSrcAttr = 'self';
+    // 'unsafe-inline' sementara dipertahankan karena masih ada handler inline (onclick) di view (lihat V-04).
+    public array|string $scriptSrcAttr = ['self', 'unsafe-inline'];
 
     /**
      * Lists allowed stylesheets' URLs.
      *
      * @var list<string>|string
      */
-    public $styleSrc = 'self';
+    public $styleSrc = ['self', 'unsafe-inline', 'https://cdn.jsdelivr.net', 'https://cdn.datatables.net', 'https://cdnjs.cloudflare.com', 'https://fonts.googleapis.com', 'https://app.sandbox.midtrans.com', 'https://app.midtrans.com'];
 
     /**
      * Specifies valid sources for stylesheets <link> elements.
      *
      * @var list<string>|string
      */
-    public array|string $styleSrcElem = 'self';
+    public array|string $styleSrcElem = ['self', 'unsafe-inline', 'https://cdn.jsdelivr.net', 'https://cdn.datatables.net', 'https://cdnjs.cloudflare.com', 'https://fonts.googleapis.com', 'https://app.sandbox.midtrans.com', 'https://app.midtrans.com'];
 
     /**
      * Specifies valid sources for stylesheets inline
@@ -96,14 +97,14 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var list<string>|string
      */
-    public array|string $styleSrcAttr = 'self';
+    public array|string $styleSrcAttr = ['self', 'unsafe-inline'];
 
     /**
      * Defines the origins from which images can be loaded.
      *
      * @var list<string>|string
      */
-    public $imageSrc = 'self';
+    public $imageSrc = ['self', 'data:', 'https:'];
 
     /**
      * Restricts the URLs that can appear in a page's `<base>` element.
@@ -127,14 +128,14 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var list<string>|string
      */
-    public $connectSrc = 'self';
+    public $connectSrc = ['self', 'https://app.sandbox.midtrans.com', 'https://app.midtrans.com', 'https://api.sandbox.midtrans.com', 'https://api.midtrans.com'];
 
     /**
      * Specifies the origins that can serve web fonts.
      *
      * @var list<string>|string
      */
-    public $fontSrc;
+    public $fontSrc = ['self', 'data:', 'https://fonts.gstatic.com', 'https://cdn.jsdelivr.net', 'https://cdnjs.cloudflare.com'];
 
     /**
      * Lists valid endpoints for submission from `<form>` tags.
@@ -151,7 +152,7 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var list<string>|string|null
      */
-    public $frameAncestors;
+    public $frameAncestors = 'self';
 
     /**
      * The frame-src directive restricts the URLs which may
@@ -159,7 +160,7 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var list<string>|string|null
      */
-    public $frameSrc;
+    public $frameSrc = ['self', 'https://app.sandbox.midtrans.com', 'https://app.midtrans.com'];
 
     /**
      * Restricts the origins allowed to deliver video and audio.
@@ -173,7 +174,7 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var list<string>|string
      */
-    public $objectSrc = 'self';
+    public $objectSrc = 'none';
 
     /**
      * @var list<string>|string|null

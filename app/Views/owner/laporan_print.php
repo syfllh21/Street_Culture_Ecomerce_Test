@@ -207,7 +207,7 @@
                                 <?= date('d/m/Y', strtotime($p['tanggal'])) ?>
                             </td>
                             <td class="text-center" style="font-size: 8pt;">
-                                <?= strtoupper($p['status']) ?>
+                                <?= esc(strtoupper((string) $p['status'])) ?>
                             </td>
                             <td class="text-end">Rp
                                 <?= number_format($p['total'], 0, ',', '.') ?>

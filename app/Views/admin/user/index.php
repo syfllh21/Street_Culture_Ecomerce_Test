@@ -1,8 +1,8 @@
 <?= $this->extend('admin/layouts/main') ?>
 <?= $this->section('content') ?>
 
-<link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet" integrity="sha384-5oFfLntNy8kuC2TaebWZbaHTqdh3Q+7PwYbB490gupK0YtTAB7mBJGv4bQl9g9rK" crossorigin="anonymous">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" integrity="sha384-tViUnnbYAV00FLIhhi3v/dWt3Jxw4gZQcNoSCxCIFNJVCx7/D55/wXsrNIRANwdD" crossorigin="anonymous">
 
 <div class="d-flex justify-content-between mb-3">
     <button class="btn btn-dark" id="btnTambah">
@@ -51,8 +51,8 @@
 
                     <div class="mb-2">
                         <label>Password</label>
-                        <input type="password" name="password" id="password" class="form-control" minlength="6">
-                        <small id="passwordHelp" class="text-muted">Minimal 6 karakter</small>
+                        <input type="password" name="password" id="password" class="form-control" minlength="8" autocomplete="new-password">
+                        <small id="passwordHelp" class="text-muted">Minimal 8 karakter</small>
                     </div>
 
                     <div class="mb-2">
@@ -61,6 +61,14 @@
                             <option value="admin">Admin</option>
                             <option value="user">User</option>
                             <option value="owner">Owner</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-2">
+                        <label>Status Akun</label>
+                        <select name="status" id="status" class="form-control">
+                            <option value="aktif">Aktif</option>
+                            <option value="nonaktif">Nonaktif (tidak dapat login)</option>
                         </select>
                     </div>
 
@@ -105,7 +113,7 @@
         $('#idUser').val('');
         $('#userErrorBox').addClass('d-none').text('');
         $('#password').prop('required', true);
-        $('#passwordHelp').text('Wajib diisi (minimal 6 karakter)');
+        $('#passwordHelp').text('Wajib diisi (minimal 8 karakter, bukan password umum)');
         $('#modalUser').modal('show');
 
     });
@@ -154,8 +162,9 @@
             $('#name').val(data.name || '');
             $('#email').val(data.email || '');
             $('#role').val(data.role || 'user');
+            $('#status').val(data.status || 'aktif');
             $('#password').val('').prop('required', false);
-            $('#passwordHelp').text('Kosongkan jika tidak diubah (minimal 6 karakter)');
+            $('#passwordHelp').text('Kosongkan jika tidak diubah (minimal 8 karakter)');
 
             $('#modalUser').modal('show');
 

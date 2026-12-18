@@ -93,7 +93,7 @@
             <div class="mt-4 p-4 border border-emerald-500 bg-emerald-50 text-emerald-800 text-sm font-medium flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
-                    <span><?= session()->getFlashdata('success') ?></span>
+                    <span><?= esc(session()->getFlashdata('success')) ?></span>
                 </div>
             </div>
         <?php endif; ?>
@@ -102,7 +102,7 @@
             <div class="mt-4 p-4 border border-red-500 bg-red-50 text-red-800 text-sm font-medium flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <svg class="w-5 h-5 text-red-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
-                    <span><?= session()->getFlashdata('error') ?></span>
+                    <span><?= esc(session()->getFlashdata('error')) ?></span>
                 </div>
             </div>
         <?php endif; ?>
@@ -190,7 +190,7 @@
                                             : 'bg-neutral-100 text-neutral-800 border-neutral-300';
                                     ?>
                                     <span class="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 border <?= $sBadge ?>">
-                                        <?= strtoupper($ship['status'] ?: 'PROSES') ?>
+                                        <?= esc(strtoupper($ship['status'] ?: 'PROSES')) ?>
                                     </span>
                                 </div>
                             </div>
@@ -201,10 +201,10 @@
                                         <?php 
                                             $folder = (strpos(strtolower($ship['produk_name'] ?? ''), 'bundle') !== false) ? 'bundle' : 'produk';
                                         ?>
-                                        <img src="<?= base_url('uploads/' . $folder . '/' . basename($ship['foto_produk'] ?? 'default.png')) ?>" 
-                                             alt="<?= esc($ship['produk_name']) ?>" 
+                                        <img src="<?= esc(base_url('uploads/' . $folder . '/' . basename($ship['foto_produk'] ?? 'default.png')), 'attr') ?>" 
+                                             alt="<?= esc($ship['produk_name'], 'attr') ?>" 
                                              class="w-full h-full object-cover"
-                                             onerror="this.src='<?= base_url('assets/img/default-product.png') ?>'">
+                                             onerror="this.src='<?= esc(base_url('assets/img/default-product.png'), 'js') ?>'">
                                     </div>
                                     <div>
                                         <h3 class="text-sm font-bold text-neutral-900 uppercase m-0"><?= esc($ship['produk_name']) ?></h3>
@@ -361,7 +361,7 @@
                                         }
                                     ?>
                                     <span class="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 border <?= $badgeClass ?>">
-                                        <?= strtoupper($row['status'] ?: 'PENDING') ?>
+                                        <?= esc(strtoupper($row['status'] ?: 'PENDING')) ?>
                                     </span>
                                 </div>
                             </div>
@@ -372,10 +372,10 @@
                                         <?php 
                                             $folder = (strpos(strtolower($row['produk_name'] ?? ''), 'bundle') !== false) ? 'bundle' : 'produk';
                                         ?>
-                                        <img src="<?= base_url('uploads/' . $folder . '/' . basename($row['foto_produk'] ?? 'default.png')) ?>" 
-                                             alt="<?= esc($row['produk_name']) ?>" 
+                                        <img src="<?= esc(base_url('uploads/' . $folder . '/' . basename($row['foto_produk'] ?? 'default.png')), 'attr') ?>" 
+                                             alt="<?= esc($row['produk_name'], 'attr') ?>" 
                                              class="w-full h-full object-cover"
-                                             onerror="this.src='<?= base_url('assets/img/default-product.png') ?>'">
+                                             onerror="this.src='<?= esc(base_url('assets/img/default-product.png'), 'js') ?>'">
                                     </div>
                                     <div>
                                         <h3 class="text-sm font-bold text-neutral-900 uppercase m-0"><?= esc($row['produk_name']) ?></h3>

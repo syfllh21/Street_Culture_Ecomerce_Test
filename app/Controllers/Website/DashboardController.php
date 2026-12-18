@@ -1255,68 +1255,6 @@ class DashboardController extends BaseController
         return redirect()->to(base_url('dashboard/riwayat#tab=ulasan'))->with('success', 'Pesanan #SC-' . str_pad($id, 5, '0', STR_PAD_LEFT) . ' telah berhasil dinyatakan selesai. Terima kasih telah berbelanja! Silakan berikan ulasan produk Anda.');
     }
 
-    public function upload_bukti($id)
-    {
-        if ($redirect = $this->checkLogin()) {
-            return $redirect;
-        }
-
-        $oldData = $this->pesananModel->find($id);
-        if (!$oldData || (int) ($oldData['user_id'] ?? 0) !== (int) session()->get('user_id')) {
-            return redirect()->to(base_url('dashboard/riwayat'))->with('error', 'Pesanan tidak ditemukan.');
-        }
-
-        if (strtolower((string) ($oldData['status'] ?? 'pending')) !== 'pending') {
-            return redirect()->to(base_url('dashboard/riwayat'))->with('error', 'Bukti pembayaran hanya dapat diunggah untuk pesanan yang masih pending.');
-        }
-
-        $rules = [
-            'bukti_foto' => [
-                'rules'  => 'uploaded[bukti_foto]|is_image[bukti_foto]|mime_in[bukti_foto,image/jpg,image/jpeg,image/png,image/webp]|ext_in[bukti_foto,jpg,jpeg,png,webp]|max_size[bukti_foto,2048]',
-                'errors' => [
-                    'uploaded' => 'File bukti pembayaran wajib dipilih.',
-                    'is_image' => 'File bukti pembayaran harus berupa gambar.',
-                    'mime_in'  => 'Format bukti pembayaran harus JPG, JPEG, PNG, atau WEBP.',
-                    'ext_in'   => 'Ekstensi file bukti pembayaran harus jpg, jpeg, png, atau webp.',
-                    'max_size' => 'Ukuran bukti pembayaran maksimal 2MB.',
-                ],
-            ],
-        ];
-
-        if (!$this->validate($rules)) {
-            $errors = $this->validator->getErrors();
-            return redirect()->back()->with('error', reset($errors));
-        }
-
-        $file = $this->request->getFile('bukti_foto');
-        if ($file && $file->isValid() && !$file->hasMoved()) {
-            $uploadDir = FCPATH . 'uploads/bukti/';
-            if (!is_dir($uploadDir)) {
-                mkdir($uploadDir, 0755, true);
-            }
-
-            if (!empty($oldData['bukti_pembayaran'])) {
-                $oldFile = $uploadDir . basename((string) $oldData['bukti_pembayaran']);
-                if (is_file($oldFile)) {
-                    @unlink($oldFile);
-                }
-            }
-
-            $newName = $file->getRandomName();
-            $file->move($uploadDir, $newName);
-
-            $this->pesananModel->update($id, [
-                'bukti_pembayaran' => $newName,
-                'status'           => 'pending',
-                'updated_at'       => date('Y-m-d H:i:s'),
-            ]);
-
-            return redirect()->back()->with('success', 'Bukti pembayaran berhasil diunggah dan menunggu verifikasi admin.');
-        }
-
-        return redirect()->back()->with('error', 'Gagal mengunggah file.');
-    }
-
     /* --- HELPERS --- */
 
     private function parseImage($rawImg)
@@ -1342,10 +1280,105 @@ class DashboardController extends BaseController
         $userData = $userModel->find(session()->get('user_id'));
 
         $data = [
-            'title' => 'My Account | Street Culture',
-            'user' => $userData
+            'title' => 'My Account',
+            'user'  => $userData,
         ];
         return view('website/account', $data);
+    }
+
+    /**
+     * Ubah profil dasar akun (nama lengkap) — POST + CSRF (S-05b).
+     */
+    public function updateProfile()
+    {
+        if ($redirect = $this->checkLogin()) {
+            return $redirect;
+        }
+
+        $userId = (int) session()->get('user_id');
+        $name   = trim((string) ($this->request->getPost('name') ?? ''));
+
+        if (!$this->validateData(['name' => $name], [
+            'name' => 'required|min_length[3]|max_length[100]',
+        ], [
+            'name' => [
+                'required'   => 'Nama lengkap wajib diisi.',
+                'min_length' => 'Nama lengkap minimal 3 karakter.',
+                'max_length' => 'Nama lengkap maksimal 100 karakter.',
+            ],
+        ])) {
+            $errors = $this->validator->getErrors();
+            return redirect()->to(base_url('dashboard/account'))->with('error', reset($errors));
+        }
+
+        $this->userModel->update($userId, [
+            'name'       => $name,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+        session()->set('name', $name);
+
+        return redirect()->to(base_url('dashboard/account'))
+            ->with('success', 'Profil berhasil diperbarui.');
+    }
+
+    /**
+     * Ubah password akun dengan verifikasi password lama & aturan strong_password — POST + CSRF (S-05b).
+     */
+    public function updatePassword()
+    {
+        if ($redirect = $this->checkLogin()) {
+            return $redirect;
+        }
+
+        $userId = (int) session()->get('user_id');
+        $user   = $this->userModel->find($userId);
+        if (!$user) {
+            return redirect()->to(base_url('login'));
+        }
+
+        $input = [
+            'current_password' => (string) ($this->request->getPost('current_password') ?? ''),
+            'new_password'     => (string) ($this->request->getPost('new_password') ?? ''),
+            'confirm_password' => (string) ($this->request->getPost('confirm_password') ?? ''),
+        ];
+
+        $rules = [
+            'current_password' => 'required',
+            'new_password'     => 'required|max_length[128]|strong_password',
+            'confirm_password' => 'required|matches[new_password]',
+        ];
+        $messages = [
+            'current_password' => ['required' => 'Password saat ini wajib diisi.'],
+            'new_password'     => [
+                'required'   => 'Password baru wajib diisi.',
+                'max_length' => 'Password baru maksimal 128 karakter.',
+            ],
+            'confirm_password' => [
+                'required' => 'Konfirmasi password baru wajib diisi.',
+                'matches'  => 'Konfirmasi password tidak cocok dengan password baru.',
+            ],
+        ];
+
+        if (!$this->validateData($input, $rules, $messages)) {
+            $errors = $this->validator->getErrors();
+            return redirect()->to(base_url('dashboard/account'))->with('error', reset($errors));
+        }
+
+        if (!password_verify($input['current_password'], (string) $user['password'])) {
+            return redirect()->to(base_url('dashboard/account'))
+                ->with('error', 'Password saat ini tidak sesuai.');
+        }
+
+        $this->userModel->update($userId, [
+            'password'   => password_hash($input['new_password'], PASSWORD_DEFAULT),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        // Regenerate sesi setelah penggantian password
+        session()->regenerate(true);
+
+        return redirect()->to(base_url('dashboard/account'))
+            ->with('success', 'Password berhasil diperbarui.');
     }
 
     public function ulasan()
@@ -1405,7 +1438,7 @@ class DashboardController extends BaseController
             return redirect()->to(base_url('dashboard/riwayat#tab=ulasan'))
                 ->with('success', 'Terima kasih! Ulasan Anda telah berhasil dikirim.');
         } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'Gagal menyimpan ulasan: ' . $e->getMessage());
+            return redirect()->back()->with('error', safe_error_message($e));
         }
     }
 
@@ -1734,6 +1767,48 @@ class DashboardController extends BaseController
         ]);
     }
 
+    /**
+     * Cek apakah Snap Token lama masih dapat dipakai.
+     * Hanya MEMBACA status ke Midtrans (tidak menulis apa pun ke database).
+     */
+    private function isSnapTokenUsable(array $pesanan): bool
+    {
+        if (empty($pesanan['midtrans_snap_token']) || empty($pesanan['midtrans_order_id'])) {
+            return false;
+        }
+
+        $updatedTime = !empty($pesanan['updated_at'])
+            ? strtotime((string) $pesanan['updated_at'])
+            : strtotime((string) ($pesanan['tanggal'] ?? 'now'));
+
+        // Snap Token Midtrans berlaku 24 jam
+        if ((time() - $updatedTime) > 86400) {
+            return false;
+        }
+
+        try {
+            $statusRes = (new MidtransService())->getStatus((string) $pesanan['midtrans_order_id']);
+            if ($statusRes) {
+                $rawStatus = is_object($statusRes) ? (array) $statusRes : $statusRes;
+                $tStatus   = strtolower((string) ($rawStatus['transaction_status'] ?? ''));
+                if (in_array($tStatus, ['expire', 'cancel', 'deny'], true)) {
+                    return false;
+                }
+            }
+        } catch (\Throwable $e) {
+            // 404 "Transaction doesn't exist" = pelanggan belum memilih metode bayar di Snap: token masih valid.
+            if (str_contains(strtolower($e->getMessage()), 'expire')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * GET dashboard/bayar/{id} — HANYA menampilkan halaman pembayaran (tidak menulis data).
+     * Pembuatan Snap Token baru dilakukan lewat POST (buatTokenBayar).
+     */
     public function bayarUlang($id)
     {
         if ($redirect = $this->checkLogin()) {
@@ -1741,90 +1816,97 @@ class DashboardController extends BaseController
         }
 
         $pesanan = $this->pesananModel->find($id);
-        if (!$pesanan || $pesanan['user_id'] != session()->get('user_id')) {
+        if (!$pesanan || (int) $pesanan['user_id'] !== (int) session()->get('user_id')) {
             return redirect()->to(base_url('dashboard/riwayat'))->with('error', 'Pesanan tidak ditemukan.');
         }
 
-        if (in_array(strtolower($pesanan['status'] ?? ''), ['lunas', 'proses', 'dikirim', 'selesai'], true)) {
+        $status = strtolower((string) ($pesanan['status'] ?? ''));
+        if (in_array($status, ['lunas', 'proses', 'dikirim', 'selesai'], true)) {
             return redirect()->to(base_url('order/success/' . $id));
         }
 
+        if ($status === 'dibatalkan') {
+            return redirect()->to(base_url('dashboard/riwayat'))
+                ->with('error', 'Pesanan ini sudah dibatalkan dan stoknya dikembalikan. Silakan buat pesanan baru.');
+        }
+
         $midtransService = new MidtransService();
-        $snapToken = $pesanan['midtrans_snap_token'];
-        $isExpired = false;
-
-        // Cek apakah token lama sudah expired atau transaksi di Midtrans sudah hangus
-        if (!empty($snapToken)) {
-            $updatedTime = !empty($pesanan['updated_at']) ? strtotime($pesanan['updated_at']) : strtotime($pesanan['tanggal'] ?? 'now');
-            if ((time() - $updatedTime) > 86400) {
-                $isExpired = true;
-            }
-
-            if (!$isExpired && !empty($pesanan['midtrans_order_id'])) {
-                try {
-                    $statusRes = $midtransService->getStatus($pesanan['midtrans_order_id']);
-                    if ($statusRes) {
-                        $rawStatus = is_object($statusRes) ? (array) $statusRes : $statusRes;
-                        $tStatus   = strtolower((string) ($rawStatus['transaction_status'] ?? ''));
-                        if (in_array($tStatus, ['expire', 'cancel', 'deny'])) {
-                            $isExpired = true;
-                        }
-                    }
-                } catch (\Throwable $e) {
-                    if (str_contains(strtolower($e->getMessage()), '404') || str_contains(strtolower($e->getMessage()), 'expire')) {
-                        $isExpired = true;
-                    }
-                }
-            }
-        }
-
-        // Jika belum ada token atau token lama sudah hangus/expired, buat Snap Token baru
-        if (empty($snapToken) || $isExpired) {
-            $midtransOrderId = 'SC-' . $pesanan['id'] . '-' . time();
-            $params = [
-                'transaction_details' => [
-                    'order_id'     => $midtransOrderId,
-                    'gross_amount' => (int) $pesanan['total'],
-                ],
-                'customer_details' => [
-                    'first_name' => $pesanan['nama_pelanggan'],
-                    'email'      => $pesanan['email_pelanggan'] ?: (session()->get('email') ?? 'customer@streetculture.test'),
-                    'phone'      => $pesanan['nomor_telepon'],
-                ],
-                'callbacks' => [
-                    'finish'   => base_url('payment/finish'),
-                    'unfinish' => base_url('dashboard/riwayat?status=pending'),
-                    'error'    => base_url('dashboard/riwayat?status=error'),
-                ],
-            ];
-
-            try {
-                $snapToken = $midtransService->getSnapToken($params);
-                $this->pesananModel->update($id, [
-                    'midtrans_order_id'   => $midtransOrderId,
-                    'midtrans_snap_token' => $snapToken,
-                    'status'              => 'pending',
-                    'updated_at'          => date('Y-m-d H:i:s'),
-                ]);
-                $pesanan['midtrans_order_id']   = $midtransOrderId;
-                $pesanan['midtrans_snap_token'] = $snapToken;
-            } catch (\Exception $e) {
-                log_message('error', 'Gagal generate ulang snap token: ' . $e->getMessage());
-            }
-        }
+        $needsToken      = !$this->isSnapTokenUsable($pesanan);
 
         return view('website/order_pay', [
-            'title'             => 'Lanjutkan Pembayaran #' . str_pad($id, 4, '0', STR_PAD_LEFT),
+            'title'             => 'Lanjutkan Pembayaran #' . str_pad((string) $id, 4, '0', STR_PAD_LEFT),
             'pesanan'           => $pesanan,
-            'snapToken'         => $snapToken,
+            'snapToken'         => $needsToken ? '' : (string) $pesanan['midtrans_snap_token'],
+            'needsToken'        => $needsToken,
             'midtransClientKey' => $midtransService->getClientKey(),
             'snapUrl'           => $midtransService->getSnapUrl(),
         ]);
     }
 
-    public function logout()
+    /**
+     * POST dashboard/bayar/{id} (+CSRF) — membuat Snap Token baru bila token lama tidak dapat dipakai,
+     * lalu redirect (PRG) kembali ke halaman pembayaran.
+     */
+    public function buatTokenBayar($id)
     {
-        session()->destroy();
-        return redirect()->to('/login');
+        if ($redirect = $this->checkLogin()) {
+            return $redirect;
+        }
+
+        $userId = (int) session()->get('user_id');
+
+        // Batasi pembuatan token: maks 5x per menit per pengguna
+        $throttler = \Config\Services::throttler();
+        if ($throttler->check('bayar_token_' . $userId, 5, 60) === false) {
+            return redirect()->to(base_url('dashboard/bayar/' . (int) $id))
+                ->with('error', 'Terlalu banyak permintaan token pembayaran. Coba lagi sebentar lagi.');
+        }
+
+        $pesanan = $this->pesananModel->find($id);
+        if (!$pesanan || (int) $pesanan['user_id'] !== $userId) {
+            return redirect()->to(base_url('dashboard/riwayat'))->with('error', 'Pesanan tidak ditemukan.');
+        }
+
+        if (strtolower((string) ($pesanan['status'] ?? '')) !== 'pending') {
+            return redirect()->to(base_url('dashboard/bayar/' . (int) $id));
+        }
+
+        if ($this->isSnapTokenUsable($pesanan)) {
+            return redirect()->to(base_url('dashboard/bayar/' . (int) $id));
+        }
+
+        $midtransOrderId = 'SC-' . $pesanan['id'] . '-' . time();
+        $params = [
+            'transaction_details' => [
+                'order_id'     => $midtransOrderId,
+                'gross_amount' => (int) $pesanan['total'],
+            ],
+            'customer_details' => [
+                'first_name' => $pesanan['nama_pelanggan'],
+                'email'      => $pesanan['email_pelanggan'] ?: (session()->get('email') ?? 'customer@streetculture.test'),
+                'phone'      => $pesanan['nomor_telepon'],
+            ],
+            'callbacks' => [
+                'finish'   => base_url('payment/finish'),
+                'unfinish' => base_url('dashboard/riwayat?status=pending'),
+                'error'    => base_url('dashboard/riwayat?status=error'),
+            ],
+        ];
+
+        try {
+            $snapToken = (new MidtransService())->getSnapToken($params);
+            $this->pesananModel->update($id, [
+                'midtrans_order_id'   => $midtransOrderId,
+                'midtrans_snap_token' => $snapToken,
+                'updated_at'          => date('Y-m-d H:i:s'),
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', 'Gagal generate ulang snap token: ' . $e->getMessage());
+
+            return redirect()->to(base_url('dashboard/bayar/' . (int) $id))
+                ->with('error', 'Gagal membuat token pembayaran baru. Silakan coba lagi beberapa saat lagi.');
+        }
+
+        return redirect()->to(base_url('dashboard/bayar/' . (int) $id));
     }
 }

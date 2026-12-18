@@ -38,11 +38,18 @@ $routes->post('upsell/respond', 'Website\DashboardController::respondUpsell', ['
 | AUTH
 |--------------------------------------------------------------------------
 */
-$routes->get('login', 'AuthController::login');
-$routes->post('login', 'AuthController::attemptLogin');
-$routes->get('register', 'AuthController::register');
-$routes->post('register', 'AuthController::attemptRegister');
-$routes->get('logout', 'AuthController::logout');
+$routes->get('login', 'AuthController::login', ['filter' => 'honeypot']);
+$routes->post('login', 'AuthController::attemptLogin', ['filter' => 'honeypot']);
+$routes->get('login/2fa', 'AuthController::verify2faForm');
+$routes->post('login/2fa', 'AuthController::attemptVerify2fa');
+$routes->get('register', 'AuthController::register', ['filter' => 'honeypot']);
+$routes->post('register', 'AuthController::attemptRegister', ['filter' => 'honeypot']);
+$routes->get('forgot-password', 'AuthController::forgotPassword', ['filter' => 'honeypot']);
+$routes->post('forgot-password', 'AuthController::sendResetLink', ['filter' => 'honeypot']);
+$routes->get('reset-password/(:segment)', 'AuthController::resetPasswordForm/$1', ['filter' => 'honeypot']);
+$routes->post('reset-password', 'AuthController::attemptResetPassword', ['filter' => 'honeypot']);
+// Logout hanya lewat POST (+CSRF) agar tidak bisa dipicu dari halaman lain / prefetch
+$routes->post('logout', 'AuthController::logout');
 
 /*
 |--------------------------------------------------------------------------
@@ -56,6 +63,8 @@ $routes->group('dashboard', [
 
     $routes->get('/', 'DashboardController::index');
     $routes->get('account', 'DashboardController::account');
+    $routes->post('account/profile', 'DashboardController::updateProfile');
+    $routes->post('account/password', 'DashboardController::updatePassword');
 
     // --- FITUR KERANJANG ---
     $routes->get('cart', 'DashboardController::cart');
@@ -68,7 +77,9 @@ $routes->group('dashboard', [
     // --- FITUR CHECKOUT & PAYMENT ---
     $routes->match(['get', 'post'], 'checkout', 'DashboardController::checkout');
     $routes->post('proses_pesanan', 'DashboardController::proses_pesanan');
+    // GET hanya menampilkan halaman; pembuatan Snap Token baru lewat POST (+CSRF)
     $routes->get('bayar/(:num)', 'DashboardController::bayarUlang/$1');
+    $routes->post('bayar/(:num)', 'DashboardController::buatTokenBayar/$1');
 
     // --- FITUR LAINNYA ---
     $routes->get('riwayat', 'DashboardController::riwayat');
@@ -76,10 +87,8 @@ $routes->group('dashboard', [
     $routes->get('lacak', 'DashboardController::lacak');
     $routes->get('lihat_resi/(:num)', 'DashboardController::lihat_resi/$1');
     $routes->post('pesanan/selesai/(:num)', 'DashboardController::konfirmasiSelesai/$1');
-    $routes->post('upload_bukti/(:num)', 'DashboardController::upload_bukti/$1');
     $routes->get('ulasan', 'DashboardController::ulasan');
     $routes->post('simpan_ulasan', 'DashboardController::simpan_ulasan');
-    $routes->get('logout', 'DashboardController::logout');
 });
 
 /*
@@ -160,6 +169,11 @@ $routes->group('admin', [
     // LAPORAN
     $routes->get('laporan', 'LaporanController::index');
     $routes->get('laporan/getData', 'LaporanController::getData');
+
+    // KEAMANAN 2FA (TOTP)
+    $routes->get('security/2fa', '\App\Controllers\SecurityController::index');
+    $routes->post('security/2fa/enable', '\App\Controllers\SecurityController::enable');
+    $routes->post('security/2fa/disable', '\App\Controllers\SecurityController::disable');
 });
 
 /*
@@ -176,4 +190,7 @@ $routes->group('owner', [
     $routes->get('dashboard', 'DashboardController::index');
     $routes->get('laporan', 'LaporanController::index');
     $routes->get('laporan/print', 'LaporanController::print');
+    $routes->get('security/2fa', '\App\Controllers\SecurityController::index');
+    $routes->post('security/2fa/enable', '\App\Controllers\SecurityController::enable');
+    $routes->post('security/2fa/disable', '\App\Controllers\SecurityController::disable');
 });

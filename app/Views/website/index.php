@@ -125,7 +125,7 @@
 
                             <!-- Foto Produk -->
                             <div class="mb-3 text-center position-relative" style="background: #FAFAFA; padding: 15px; aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center; overflow: hidden;">
-                                <img src="<?= $imgPath ?>" 
+                                <img src="<?= esc($imgPath, 'attr') ?>" 
                                      alt="<?= esc($p['nama_produk']) ?>" 
                                      class="img-fluid <?= $isSoldOut ? 'opacity-50 grayscale' : '' ?>" 
                                      style="max-height: 200px; width: 100%; object-fit: contain; <?= $isSoldOut ? 'filter: grayscale(100%); opacity: 0.5;' : '' ?>"

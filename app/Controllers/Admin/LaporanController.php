@@ -59,7 +59,7 @@ class LaporanController extends BaseController
 
             return $this->response->setJSON(['data' => $data]);
         } catch (\Exception $e) {
-            return $this->response->setJSON(['error' => $e->getMessage()])->setStatusCode(500);
+            return $this->response->setJSON(['error' => safe_error_message($e)])->setStatusCode(500);
         }
     }
 
@@ -69,7 +69,7 @@ class LaporanController extends BaseController
         $data = $this->model->find($id);
 
         if (!$data) {
-            return $this->response->setJSON(['status' => 'error', 'msg' => 'Data tidak ditemukan'], 404);
+            return $this->response->setJSON(['status' => 'error', 'msg' => 'Data tidak ditemukan'])->setStatusCode(404);
         }
         $result = [
             'id' => (string) $data['id'],
@@ -107,10 +107,7 @@ class LaporanController extends BaseController
         ];
 
         if (!$this->validate($rules)) {
-            return $this->response->setJSON([
-                'status' => 'error',
-                'msg' => $this->validator->getErrors()
-            ]);
+            return json_validation_error($this->validator->getErrors());
         }
 
         $data = [
@@ -137,6 +134,6 @@ class LaporanController extends BaseController
         if ($this->model->delete($id)) {
             return $this->response->setJSON(['status' => 'ok']);
         }
-        return $this->response->setJSON(['status' => 'error'], 500);
+        return $this->response->setJSON(['status' => 'error'])->setStatusCode(500);
     }
 }

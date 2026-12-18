@@ -140,7 +140,7 @@
 
                                 <!-- Foto Produk dengan efek redup/grayscale jika Sold Out -->
                                 <div class="mb-3 text-center position-relative overflow-hidden" style="background: #FAFAFA; padding: 20px;">
-                                    <img src="<?= $imgPath ?>" 
+                                    <img src="<?= esc($imgPath, 'attr') ?>" 
                                          alt="<?= esc($p['nama_produk']) ?>" 
                                          class="img-fluid <?= $isSoldOut ? 'opacity-50 grayscale' : '' ?>" 
                                          style="max-height: 280px; object-fit: contain; <?= $isSoldOut ? 'filter: grayscale(100%); opacity: 0.5;' : '' ?>"

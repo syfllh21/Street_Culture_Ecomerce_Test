@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\TotpService;
 use App\Models\UserModel;
 
 class AuthController extends BaseController
@@ -29,10 +30,18 @@ class AuthController extends BaseController
 
     public function attemptRegister()
     {
+        // Batasi pendaftaran massal per IP (maks 5 pendaftaran / 10 menit)
+        $throttler = \Config\Services::throttler();
+        $ip        = $this->request->getIPAddress();
+        if ($throttler->check('auth_register_' . md5($ip), 5, 600) === false) {
+            return redirect()->back()->withInput()
+                ->with('error', 'Terlalu banyak percobaan pendaftaran. Coba lagi beberapa menit lagi.');
+        }
+
         $rules = [
             'name'     => 'required|min_length[3]|max_length[100]',
-            'email'    => 'required|valid_email|is_unique[users.email]',
-            'password' => 'required|min_length[6]',
+            'email'    => 'required|valid_email|max_length[100]|is_unique[users.email]',
+            'password' => 'required|max_length[128]|strong_password',
         ];
 
         $messages = [
@@ -44,11 +53,12 @@ class AuthController extends BaseController
             'email' => [
                 'required'    => 'Alamat email wajib diisi.',
                 'valid_email' => 'Format email tidak valid.',
-                'is_unique'   => 'Email sudah terdaftar.',
+                // Pesan generik agar tidak membocorkan apakah email sudah terdaftar (anti enumerasi)
+                'is_unique'   => 'Pendaftaran tidak dapat diproses. Periksa kembali data Anda atau silakan login.',
             ],
             'password' => [
                 'required'   => 'Kata sandi wajib diisi.',
-                'min_length' => 'Kata sandi minimal 6 karakter.',
+                'max_length' => 'Kata sandi maksimal 128 karakter.',
             ],
         ];
 
@@ -60,7 +70,7 @@ class AuthController extends BaseController
 
         $name     = trim($this->request->getPost('name'));
         $email    = trim($this->request->getPost('email'));
-        $password = trim($this->request->getPost('password'));
+        $password = (string) $this->request->getPost('password');
 
         $this->userModel->save([
             'name'       => $name,
@@ -77,12 +87,11 @@ class AuthController extends BaseController
 
     public function attemptLogin()
     {
-        // Rate limiting brute force: batas per IP (10/menit) dan per akun email (5/menit)
         $throttler = \Config\Services::throttler();
-        $ip = $this->request->getIPAddress();
-        $ipThrottleKey = 'auth_login_ip_' . md5($ip);
+        $ip        = $this->request->getIPAddress();
 
-        if ($throttler->check($ipThrottleKey, 10, 60) === false) {
+        // Lapis 1: batas per IP (maks 10 percobaan / menit)
+        if ($throttler->check('auth_login_ip_' . md5($ip), 10, 60) === false) {
             $secondsRemaining = $throttler->getTokenTime();
             return redirect()->back()->withInput()
                 ->with('error', 'Terlalu banyak percobaan login. Coba lagi dalam ' . $secondsRemaining . ' detik.');
@@ -96,8 +105,10 @@ class AuthController extends BaseController
                 ->with('error', 'Email dan Password wajib diisi.');
         }
 
-        $acctThrottleKey = 'auth_login_acct_' . md5(strtolower($email));
-        if ($throttler->check($acctThrottleKey, 5, 60) === false) {
+        // Lapis 2: batas per kombinasi IP + email (maks 5 percobaan / menit).
+        // Kunci memakai IP sehingga penyerang dari IP lain TIDAK bisa mengunci akun korban.
+        $acctKey = 'auth_login_acct_' . md5($ip . '|' . strtolower($email));
+        if ($throttler->check($acctKey, 5, 60) === false) {
             $secondsRemaining = $throttler->getTokenTime();
             return redirect()->back()->withInput()
                 ->with('error', 'Terlalu banyak percobaan login. Coba lagi dalam ' . $secondsRemaining . ' detik.');
@@ -105,9 +116,9 @@ class AuthController extends BaseController
 
         $user = $this->userModel->where('email', $email)->first();
 
-        // Dummy hash agar waktu verifikasi tetap konsisten dan pesan tidak membocorkan status email
-        $dummyHash = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
-        $hashToVerify = $user ? (string) ($user['password'] ?? $dummyHash) : $dummyHash;
+        // Hash dummy agar waktu verifikasi konsisten & pesan tidak membocorkan status email
+        $dummyHash     = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
+        $hashToVerify  = $user ? (string) ($user['password'] ?? $dummyHash) : $dummyHash;
         $passwordValid = password_verify($password, $hashToVerify);
 
         if (!$user || !$passwordValid) {
@@ -115,15 +126,280 @@ class AuthController extends BaseController
                 ->with('error', 'Email atau password salah.');
         }
 
-        // Regenerate session (security)
-        session()->regenerate();
+        // Akun yang dinonaktifkan tidak boleh login (dicek setelah kredensial terbukti benar)
+        if (strtolower((string) ($user['status'] ?? 'aktif')) !== 'aktif') {
+            return redirect()->back()->withInput()
+                ->with('error', 'Akun Anda sedang dinonaktifkan. Hubungi administrator.');
+        }
+
+        // Jika akun mengaktifkan 2FA (TOTP), lanjutkan ke langkah verifikasi 6 digit
+        if (!empty($user['totp_enabled']) && !empty($user['totp_secret'])) {
+            session()->regenerate(true);
+            session()->set('pending_2fa', [
+                'user_id'    => (int) $user['id'],
+                'expires_at' => time() + 300,
+            ]);
+
+            return redirect()->to('/login/2fa');
+        }
+
+        return $this->completeLogin($user);
+    }
+
+    /**
+     * Halaman input kode 6 digit TOTP saat 2FA aktif (S-12).
+     */
+    public function verify2faForm()
+    {
+        $pending = session()->get('pending_2fa');
+        if (!is_array($pending) || empty($pending['user_id']) || (int) ($pending['expires_at'] ?? 0) < time()) {
+            session()->remove('pending_2fa');
+            return redirect()->to('/login')->with('error', 'Sesi verifikasi 2FA telah kedaluwarsa. Silakan login kembali.');
+        }
+
+        return view('website/verify_2fa', ['title' => 'Verifikasi 2FA']);
+    }
+
+    /**
+     * Proses verifikasi kode 6 digit TOTP saat login (S-12).
+     */
+    public function attemptVerify2fa()
+    {
+        $pending = session()->get('pending_2fa');
+        if (!is_array($pending) || empty($pending['user_id']) || (int) ($pending['expires_at'] ?? 0) < time()) {
+            session()->remove('pending_2fa');
+            return redirect()->to('/login')->with('error', 'Sesi verifikasi 2FA telah kedaluwarsa. Silakan login kembali.');
+        }
+
+        $userId    = (int) $pending['user_id'];
+        $throttler = \Config\Services::throttler();
+        $ip        = $this->request->getIPAddress();
+        if ($throttler->check('auth_2fa_' . md5($ip . '|' . $userId), 5, 60) === false) {
+            return redirect()->back()->with('error', 'Terlalu banyak percobaan kode 2FA. Coba lagi 1 menit lagi.');
+        }
+
+        $code = trim((string) ($this->request->getPost('code') ?? ''));
+        $user = $this->userModel->find($userId);
+
+        if (!$user || strtolower((string) ($user['status'] ?? 'aktif')) !== 'aktif' || empty($user['totp_secret'])) {
+            session()->remove('pending_2fa');
+            return redirect()->to('/login')->with('error', 'Akun tidak valid. Silakan login ulang.');
+        }
+
+        $totp = new TotpService();
+        if (!$totp->verifyCode((string) $user['totp_secret'], $code)) {
+            return redirect()->back()->with('error', 'Kode autentikator tidak valid atau sudah kedaluwarsa.');
+        }
+
+        session()->remove('pending_2fa');
+
+        return $this->completeLogin($user);
+    }
+
+    /**
+     * Form lupa password (S-05b).
+     */
+    public function forgotPassword()
+    {
+        return view('website/forgot_password', ['title' => 'Lupa Password']);
+    }
+
+    /**
+     * Generate token reset password sekali pakai (hash SHA-256, berlaku 1 jam) & kirim email jika SMTP aktif (S-05b).
+     */
+    public function sendResetLink()
+    {
+        $throttler = \Config\Services::throttler();
+        $ip        = $this->request->getIPAddress();
+        if ($throttler->check('auth_forgot_' . md5($ip), 5, 900) === false) {
+            return redirect()->back()->withInput()
+                ->with('error', 'Terlalu banyak permintaan reset password. Coba lagi beberapa menit lagi.');
+        }
+
+        $email = trim((string) ($this->request->getPost('email') ?? ''));
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return redirect()->back()->withInput()
+                ->with('error', 'Masukkan alamat email yang valid.');
+        }
+
+        $genericMsg = 'Jika email terdaftar dan aktif, tautan reset password telah dikirim dan berlaku selama 1 jam.';
+
+        $user = $this->userModel->where('email', $email)->first();
+        if (!$user || strtolower((string) ($user['status'] ?? 'aktif')) !== 'aktif') {
+            return redirect()->to('/forgot-password')->with('success', $genericMsg);
+        }
+
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('password_resets')) {
+            log_message('error', 'Tabel password_resets belum tersedia. Jalankan php spark migrate.');
+            return redirect()->to('/forgot-password')->with('success', $genericMsg);
+        }
+
+        $now       = date('Y-m-d H:i:s');
+        $expiresAt = date('Y-m-d H:i:s', time() + 3600);
+        $rawToken  = bin2hex(random_bytes(32));
+        $tokenHash = hash('sha256', $rawToken);
+
+        // Hanguskan token lama milik email yang sama agar hanya token terbaru yang berlaku
+        $db->table('password_resets')
+            ->where('email', $user['email'])
+            ->where('used_at IS NULL', null, false)
+            ->update(['used_at' => $now]);
+
+        $db->table('password_resets')->insert([
+            'email'      => $user['email'],
+            'token_hash' => $tokenHash,
+            'expires_at' => $expiresAt,
+            'used_at'    => null,
+            'created_at' => $now,
+        ]);
+
+        $resetUrl = base_url('reset-password/' . $rawToken);
+        $emailCfg = config('Email');
+
+        if (!empty($emailCfg->SMTPHost) && !empty($emailCfg->fromEmail)) {
+            try {
+                $mailer = \Config\Services::email();
+                $mailer->setFrom($emailCfg->fromEmail, $emailCfg->fromName ?: 'Street Culture');
+                $mailer->setTo($user['email']);
+                $mailer->setSubject('Reset Password Akun Street Culture');
+                $mailer->setMessage(
+                    "Halo " . ($user['name'] ?? 'Pelanggan') . ",\n\n"
+                    . "Kami menerima permintaan reset password untuk akun Anda.\n"
+                    . "Buka tautan berikut (berlaku 1 jam, sekali pakai):\n"
+                    . $resetUrl . "\n\n"
+                    . "Jika Anda tidak merasa meminta reset password, abaikan email ini."
+                );
+                if (!$mailer->send(false)) {
+                    log_message('error', 'Gagal mengirim email reset password untuk user_id=' . $user['id']);
+                }
+            } catch (\Throwable $e) {
+                log_message('error', 'Exception pengiriman email reset password: ' . $e->getMessage());
+            }
+        } else {
+            log_message('warning', 'SMTP belum dikonfigurasi; token reset password dibuat untuk user_id=' . $user['id'] . ' tetapi email belum dikirim.');
+        }
+
+        return redirect()->to('/forgot-password')->with('success', $genericMsg);
+    }
+
+    /**
+     * Halaman form ubah password dengan token reset (S-05b).
+     */
+    public function resetPasswordForm(string $token = '')
+    {
+        $row = $this->findValidResetRow($token);
+        if (!$row) {
+            return redirect()->to('/forgot-password')
+                ->with('error', 'Tautan reset password tidak valid atau sudah kedaluwarsa.');
+        }
+
+        return view('website/reset_password', [
+            'title' => 'Atur Ulang Password',
+            'token' => $token,
+        ]);
+    }
+
+    /**
+     * Proses simpan password baru dari token reset sekali pakai (S-05b).
+     */
+    public function attemptResetPassword()
+    {
+        $throttler = \Config\Services::throttler();
+        $ip        = $this->request->getIPAddress();
+        if ($throttler->check('auth_reset_' . md5($ip), 5, 900) === false) {
+            return redirect()->back()
+                ->with('error', 'Terlalu banyak percobaan reset password. Coba lagi beberapa menit lagi.');
+        }
+
+        $token = trim((string) ($this->request->getPost('token') ?? ''));
+        $row   = $this->findValidResetRow($token);
+        if (!$row) {
+            return redirect()->to('/forgot-password')
+                ->with('error', 'Tautan reset password tidak valid atau sudah kedaluwarsa.');
+        }
+
+        $rules = [
+            'password'         => 'required|max_length[128]|strong_password',
+            'password_confirm' => 'required|matches[password]',
+        ];
+        $messages = [
+            'password' => [
+                'required'   => 'Password baru wajib diisi.',
+                'max_length' => 'Password maksimal 128 karakter.',
+            ],
+            'password_confirm' => [
+                'required' => 'Konfirmasi password wajib diisi.',
+                'matches'  => 'Konfirmasi password tidak cocok dengan password baru.',
+            ],
+        ];
+
+        if (!$this->validate($rules, $messages)) {
+            $errors = $this->validator->getErrors();
+            return redirect()->to('/reset-password/' . urlencode($token))
+                ->with('error', reset($errors));
+        }
+
+        $user = $this->userModel->where('email', $row['email'])->first();
+        if (!$user) {
+            return redirect()->to('/forgot-password')
+                ->with('error', 'Akun tidak ditemukan.');
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $db  = \Config\Database::connect();
+        $db->transStart();
+
+        $this->userModel->update((int) $user['id'], [
+            'password'   => password_hash((string) $this->request->getPost('password'), PASSWORD_DEFAULT),
+            'updated_at' => $now,
+        ]);
+
+        // Tandai token terpakai (sekali pakai)
+        $db->table('password_resets')
+            ->where('id', (int) $row['id'])
+            ->update(['used_at' => $now]);
+
+        $db->transComplete();
+
+        return redirect()->to('/login')
+            ->with('success', 'Password berhasil diperbarui. Silakan login dengan password baru Anda.');
+    }
+
+    /**
+     * Logout hanya lewat POST (+ CSRF) agar tidak bisa dipicu dari halaman lain / prefetch.
+     */
+    public function logout()
+    {
+        session()->remove([
+            'user_id',
+            'name',
+            'email',
+            'role',
+            'isLoggedIn',
+            'cart',
+            'redirect_url',
+            'pending_2fa',
+            'setup_totp_secret',
+        ]);
+        session()->destroy();
+        return redirect()->to('/');
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     */
+    private function completeLogin(array $user)
+    {
+        // Regenerate session & hancurkan sesi lama (anti session fixation)
+        session()->regenerate(true);
 
         session()->set([
             'user_id'    => $user['id'],
             'name'       => $user['name'] ?? explode('@', $user['email'])[0],
             'email'      => $user['email'],
             'role'       => $user['role'],
-            'isLoggedIn' => true
+            'isLoggedIn' => true,
         ]);
 
         if (session()->get('redirect_url')) {
@@ -135,10 +411,30 @@ class AuthController extends BaseController
         return $this->redirectByRole($user['role']);
     }
 
-    public function logout()
+    /**
+     * Cari record reset password yang valid (format 64 hex, belum dipakai, belum kadaluarsa).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function findValidResetRow(string $token): ?array
     {
-        session()->destroy();
-        return redirect()->to('/');
+        if (!preg_match('/^[0-9a-f]{64}$/i', $token)) {
+            return null;
+        }
+
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('password_resets')) {
+            return null;
+        }
+
+        $row = $db->table('password_resets')
+            ->where('token_hash', hash('sha256', strtolower($token)))
+            ->where('used_at IS NULL', null, false)
+            ->where('expires_at >=', date('Y-m-d H:i:s'))
+            ->get()
+            ->getRowArray();
+
+        return $row ?: null;
     }
 
     private function redirectByRole($role)
@@ -149,7 +445,6 @@ class AuthController extends BaseController
             case 'owner':
                 return redirect()->to('/owner/dashboard');
             case 'user':
-                // Jika user biasa login, biarkan ke halaman utama atau dashboard khusus
                 return redirect()->to('/');
             default:
                 return redirect()->to('/');

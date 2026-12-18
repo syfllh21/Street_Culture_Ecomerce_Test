@@ -97,16 +97,14 @@
                 dataType: "json",
                 success: function (res) {
                     if (res.status == 'error') {
-                        let msg = typeof res.msg === 'object' ? Object.values(res.msg).join('<br>') : res.msg;
-                        $('#errorBoxKategori').removeClass('d-none').html(msg);
+                        $('#errorBoxKategori').removeClass('d-none').html(formatErrorList(res));
                     } else {
                         modalKategori.hide();
                         table.ajax.reload();
                     }
                 },
                 error: function (xhr) {
-                    let errMsg = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Terjadi kesalahan sistem';
-                    $('#errorBoxKategori').removeClass('d-none').html(errMsg);
+                    $('#errorBoxKategori').removeClass('d-none').html(formatErrorList(xhr.responseJSON));
                 },
                 complete: () => $('#btnSubmitKategori').prop('disabled', false).text('Simpan')
             });

@@ -126,3 +126,19 @@ _modules/*
 
 /results/
 /phpunit*.xml
+
+
+#-------------------------
+# Upload pengguna & data nyata (S-03b)
+#-------------------------
+# Berkas unggahan (termasuk bukti pembayaran pelanggan) TIDAK boleh masuk repo.
+# Aset demo katalog ada di Database/seed_assets/uploads/ — salin dengan: php spark app:restore-demo-assets
+public/uploads/*
+!public/uploads/.htaccess
+!public/uploads/*/
+public/uploads/*/*
+!public/uploads/*/index.html
+!public/uploads/bukti/.htaccess
+
+# Salinan proyek versi lama (sebelum perbaikan keamanan) - jangan ikut ter-deploy
+/Street_Culture_Ecomerce/

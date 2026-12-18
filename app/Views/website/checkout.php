@@ -207,11 +207,11 @@
                 <input type="hidden" name="kode_unik" value="<?= esc($kodeUnik, 'attr') ?>">
 
                 <div class="form-section">
-                    <label><i class="far fa-envelope me-2"></i>Contact Information</label>
+                    <label><i class="bi bi-envelope me-2"></i>Contact Information</label>
                     <input type="email" name="email" class="form-control-custom"
                         value="<?= esc($user['email'] ?? '') ?>" placeholder="Your active email" required>
 
-                    <label><i class="far fa-user me-2"></i>Delivery Details</label>
+                    <label><i class="bi bi-person me-2"></i>Delivery Details</label>
                     <input type="text" name="nama_penerima" class="form-control-custom"
                         value="<?= esc($user['nama_lengkap'] ?? '') ?>" placeholder="Full name of receiver" required>
                     <input type="text" name="phone" class="form-control-custom" value="<?= esc($user['phone'] ?? '') ?>"
@@ -286,8 +286,8 @@
 
                         <div class="d-flex align-items-start mb-4">
                             <div class="product-box-border">
-                                <img src="<?= base_url($folderPath . $imgClean) ?>" alt="Product" class="product-thumb"
-                                    onerror="this.src='<?= base_url('uploads/produk/default.png') ?>'">
+                                <img src="<?= esc(base_url($folderPath . $imgClean), 'attr') ?>" alt="<?= esc($item['name'] ?? 'Product', 'attr') ?>" class="product-thumb"
+                                    onerror="this.src='<?= esc(base_url('uploads/produk/default.png'), 'js') ?>'">
                             </div>
 
                             <div class="checkout-info-right">
@@ -307,7 +307,7 @@
                                             <ul>
                                                 <?php foreach ($item['bundle_contents'] as $content): ?>
                                                     <?php if (!empty($content)): ?>
-                                                        <li><i class="fas fa-check"></i>
+                                                        <li><i class="bi bi-check2"></i>
                                                             <?= esc($content) ?>
                                                         </li>
                                                     <?php endif; ?>
@@ -320,7 +320,7 @@
                                         <?= esc(!empty($item['size']) ? $item['size'] : 'ALL SIZE') ?>
                                     </p>
                                     <p>Qty:
-                                        <?= $item['qty'] ?? 1 ?>
+                                        <?= (int) ($item['qty'] ?? 1) ?>
                                     </p>
 
                                     <div class="price-display">

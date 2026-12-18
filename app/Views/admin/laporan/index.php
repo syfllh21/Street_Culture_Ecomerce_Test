@@ -160,8 +160,11 @@
                         modalLaporan.hide();
                         table.ajax.reload();
                     } else {
-                        $('#errorBox').html('Terjadi kesalahan validasi.');
+                        $('#errorBox').text('Terjadi kesalahan validasi.');
                     }
+                },
+                error: function (xhr) {
+                    $('#errorBox').html(formatErrorList(xhr.responseJSON));
                 }
             });
         });

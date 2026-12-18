@@ -1,6 +1,7 @@
 -- Street Culture E-Commerce — Complete Clean Database Schema & Demo Seed
 -- Compatible with MySQL 8+ / MariaDB 10.4+
--- Contains all 14 application tables (including diskon_produk pivot; no real customer orders, phones, emails, or payment logs).
+-- Contains all 15 application tables (including diskon_produk pivot and audit_log; no real customer orders, phones, emails, or payment logs).
+-- TIDAK ada akun demo. Buat akun admin/owner dengan password acak lewat:  php spark app:create-admin
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 SET FOREIGN_KEY_CHECKS = 0;
@@ -29,7 +30,7 @@ INSERT INTO `kategori` (`id`, `nama_kategori`, `created_at`, `updated_at`) VALUE
 (5, 'Accessories', '2026-02-23 16:00:22', NULL);
 
 -- --------------------------------------------------------
--- Table: `users` (akun demo default saja — tanpa data pelanggan asli)
+-- Table: `users` (tanpa akun bawaan — buat admin lewat `php spark app:create-admin`)
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `users` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -37,16 +38,49 @@ CREATE TABLE IF NOT EXISTS `users` (
   `email` varchar(100) DEFAULT NULL,
   `password` varchar(255) DEFAULT NULL,
   `role` varchar(20) DEFAULT NULL,
+  `status` enum('aktif','nonaktif') NOT NULL DEFAULT 'aktif',
+  `totp_secret` varchar(64) DEFAULT NULL,
+  `totp_enabled` tinyint(1) NOT NULL DEFAULT 0,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `email` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-INSERT INTO `users` (`id`, `name`, `email`, `password`, `role`, `created_at`, `updated_at`) VALUES
-(7, 'Admin Utama', 'admin@gmail.com', '$2y$10$ArAGcjzK/eBt/B/ark2IRe8jNHop7cQXvW/f4IpHY8jdVdgr2mDcG', 'admin', '2026-03-01 19:56:36', '2026-03-01 19:56:36'),
-(8, 'Owner Toko', 'owner@gmail.com', '$2y$10$OgeIF/gqBy9XsiAHm/UrRuKZt3ndlJOdQOo//sx5UPw3Uengciep6', 'owner', '2026-03-01 19:56:36', '2026-03-01 19:56:36'),
-(9, 'User Customer', 'user@gmail.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9l/KN1hC1rKQ6CkQe9G7Ga', 'user', '2026-03-01 19:56:36', '2026-03-01 19:56:36');
+-- --------------------------------------------------------
+-- Table: `password_resets` (token reset sekali pakai, 1 jam)
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `password_resets` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `email` varchar(100) NOT NULL,
+  `token_hash` varchar(64) NOT NULL,
+  `expires_at` datetime NOT NULL,
+  `used_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_reset_token_hash` (`token_hash`),
+  KEY `idx_reset_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+-- Table: `audit_log` (jejak aksi admin/owner)
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `audit_log` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) DEFAULT NULL,
+  `role` varchar(20) DEFAULT NULL,
+  `aksi` varchar(60) NOT NULL,
+  `entitas` varchar(60) NOT NULL,
+  `entitas_id` varchar(64) DEFAULT NULL,
+  `sebelum` mediumtext DEFAULT NULL,
+  `sesudah` mediumtext DEFAULT NULL,
+  `ip` varchar(45) DEFAULT NULL,
+  `waktu` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_audit_waktu` (`waktu`),
+  KEY `idx_audit_user` (`user_id`),
+  KEY `idx_audit_entitas` (`entitas`, `entitas_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 -- Table: `produk`

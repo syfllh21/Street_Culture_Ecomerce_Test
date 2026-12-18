@@ -84,7 +84,9 @@ class UpsellingController extends BaseController
             'upgrade_eksklusif'   => $this->request->getPost('upgrade_eksklusif'),
         ];
 
+        $sebelum = $this->upsellingModel->getSettings();
         $this->upsellingModel->saveSettings($payload);
+        audit_log('upselling.simpan', 'pengaturan_upselling', 1, $sebelum, $payload);
 
         return redirect()->to(base_url('admin/upselling'))->with('success', 'Pengaturan parameter algoritma upselling berhasil disimpan.');
     }

@@ -91,7 +91,7 @@ class UlasanController extends BaseController
 
             return $this->response->setJSON(['data' => $data]);
         } catch (\Exception $e) {
-            return $this->response->setJSON(['status' => 'error', 'msg' => $e->getMessage()])->setStatusCode(500);
+            return $this->response->setJSON(['status' => 'error', 'msg' => safe_error_message($e)])->setStatusCode(500);
         }
     }
 
@@ -103,10 +103,16 @@ class UlasanController extends BaseController
         }
 
         try {
+            $ulasanLama = $this->ulasanModel->find($id);
             $this->ulasanModel->delete($id);
+            audit_log('ulasan.hapus', 'ulasan', $id, $ulasanLama ? [
+                'produk_id' => $ulasanLama['produk_id'] ?? null,
+                'user_id'   => $ulasanLama['user_id'] ?? null,
+                'rating'    => $ulasanLama['rating'] ?? null,
+            ] : null, null);
             return $this->response->setJSON(['status' => 'success', 'msg' => 'Ulasan berhasil dihapus.']);
         } catch (\Exception $e) {
-            return $this->response->setJSON(['status' => 'error', 'msg' => $e->getMessage()])->setStatusCode(500);
+            return $this->response->setJSON(['status' => 'error', 'msg' => safe_error_message($e)])->setStatusCode(500);
         }
     }
 }

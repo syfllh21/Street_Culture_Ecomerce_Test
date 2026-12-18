@@ -16,6 +16,9 @@ class UserModel extends Model
         'email',
         'password',
         'role',
+        'status',
+        'totp_secret',
+        'totp_enabled',
         'created_at',
         'updated_at'
     ];

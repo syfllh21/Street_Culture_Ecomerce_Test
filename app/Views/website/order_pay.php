@@ -52,9 +52,27 @@
             </div>
         </div>
 
-        <button type="button" id="btnPayMidtrans" class="btn-pay-now mb-3">
-            BAYAR SEKARANG
-        </button>
+        <?php if (session()->getFlashdata('error')): ?>
+            <div class="alert alert-danger rounded-0 small py-2 px-3 text-start" role="alert">
+                <?= esc(session()->getFlashdata('error')) ?>
+            </div>
+        <?php endif; ?>
+
+        <?php if (!empty($needsToken)): ?>
+            <p class="text-muted small mb-3">
+                Token pembayaran sebelumnya sudah kedaluwarsa atau belum dibuat. Klik tombol di bawah untuk membuat token pembayaran baru.
+            </p>
+            <form method="post" action="<?= base_url('dashboard/bayar/' . (int) $pesanan['id']) ?>" class="m-0">
+                <?= csrf_field() ?>
+                <button type="submit" class="btn-pay-now mb-3">
+                    BUAT TOKEN PEMBAYARAN BARU
+                </button>
+            </form>
+        <?php else: ?>
+            <button type="button" id="btnPayMidtrans" class="btn-pay-now mb-3">
+                BAYAR SEKARANG
+            </button>
+        <?php endif; ?>
 
         <div>
             <a href="<?= base_url('dashboard/riwayat') ?>" class="text-muted text-decoration-none small">
@@ -126,10 +144,13 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    document.getElementById('btnPayMidtrans').addEventListener('click', triggerSnap);
+    const payButton = document.getElementById('btnPayMidtrans');
+    if (payButton) {
+        payButton.addEventListener('click', triggerSnap);
 
-    // Auto trigger saat halaman selesai dimuat
-    setTimeout(triggerSnap, 500);
+        // Auto trigger saat halaman selesai dimuat
+        setTimeout(triggerSnap, 500);
+    }
 });
 </script>
 

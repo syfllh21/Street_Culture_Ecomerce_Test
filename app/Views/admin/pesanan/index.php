@@ -119,7 +119,7 @@
                                     <span class="text-secondary">No. Telepon / WhatsApp:</span>
                                     <div class="fw-bold text-dark">
                                         <span id="txt_nomor_telepon">-</span>
-                                        <a href="#" id="link_wa_pelanggan" target="_blank" class="badge bg-success text-white text-decoration-none ms-1" style="display: none; font-size: 10px;">
+                                        <a href="#" id="link_wa_pelanggan" target="_blank" rel="noopener noreferrer" class="badge bg-success text-white text-decoration-none ms-1" style="display: none; font-size: 10px;">
                                             <i class="bi bi-whatsapp"></i> Chat WA
                                         </a>
                                     </div>
