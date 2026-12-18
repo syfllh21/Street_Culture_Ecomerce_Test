@@ -76,7 +76,8 @@ class ProdukModel extends Model
             ? (int) round($hargaAsli * ($diskon['nilai_diskon'] / 100))
             : (int) $diskon['nilai_diskon'];
 
-        $hargaFinal = max(1000, $hargaAsli - $potongan);
+        // Batas bawah Rp1.000 (minimum Midtrans) tidak boleh menaikkan harga produk yang aslinya di bawah itu
+        $hargaFinal = min($hargaAsli, max(1000, $hargaAsli - $potongan));
         $badgeText = ($diskon['tipe_diskon'] === 'persen')
             ? 'SALE ' . $diskon['nilai_diskon'] . '%'
             : 'HEMAT Rp ' . number_format($potongan, 0, ',', '.');

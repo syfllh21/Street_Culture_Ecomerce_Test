@@ -18,7 +18,7 @@ if (!function_exists('audit_mask')) {
             return $data;
         }
 
-        $sensitive = ['password', 'midtrans_snap_token', 'snap_token', 'signature_key'];
+        $sensitive = ['password', 'midtrans_snap_token', 'snap_token', 'signature_key', 'totp_secret'];
         foreach ($data as $key => $value) {
             if (is_string($key) && in_array(strtolower($key), $sensitive, true)) {
                 $data[$key] = '***';

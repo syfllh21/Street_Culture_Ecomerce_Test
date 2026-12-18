@@ -32,6 +32,48 @@ class TotpService
     }
 
     /**
+     * Apakah 2FA wajib bagi admin/owner? Default aktif di production; paksa lewat env `security.enforceAdmin2FA`.
+     */
+    public static function enforcedForAdmins(): bool
+    {
+        return filter_var(env('security.enforceAdmin2FA', ENVIRONMENT === 'production'), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * Enkripsi secret sebelum disimpan di database (kebocoran DB / backup .sql tidak membuka 2FA).
+     * Memakai `encryption.key` dari .env (jalankan `php spark key:generate`). Tanpa kunci, secret disimpan apa adanya
+     * dan peringatan dicatat di log supaya pengelola segera mengisi kunci.
+     */
+    public function protect(string $secret): string
+    {
+        if (config('Encryption')->key === '') {
+            log_message('warning', 'encryption.key belum diisi: secret TOTP disimpan tanpa enkripsi.');
+
+            return $secret;
+        }
+
+        return 'enc:' . base64_encode(service('encrypter')->encrypt($secret));
+    }
+
+    /**
+     * Kebalikan protect(); secret lama yang masih plaintext (tanpa awalan "enc:") tetap dapat dibaca.
+     */
+    public function reveal(string $stored): string
+    {
+        if (!str_starts_with($stored, 'enc:')) {
+            return $stored;
+        }
+
+        try {
+            return (string) service('encrypter')->decrypt((string) base64_decode(substr($stored, 4), true));
+        } catch (\Throwable $e) {
+            log_message('error', 'Secret TOTP tidak dapat didekripsi (encryption.key berubah?): ' . $e->getMessage());
+
+            return '';
+        }
+    }
+
+    /**
      * Hitung kode TOTP 6 digit pada timestamp tertentu (default waktu sekarang).
      */
     public function getCode(string $secret, ?int $timestamp = null): string

@@ -271,10 +271,16 @@ class UserController extends BaseController
 
         // kalau password diisi -> update password
         if ($input['password'] !== '') {
-            $data['password'] = password_hash($input['password'], PASSWORD_DEFAULT);
+            $data['password']            = password_hash($input['password'], PASSWORD_DEFAULT);
+            $data['password_changed_at'] = date('Y-m-d H:i:s');
         }
 
         $this->userModel->update($id, $data);
+
+        // Mengganti password akun sendiri tidak boleh memutus sesi yang sedang dipakai
+        if (isset($data['password_changed_at']) && $isSelf) {
+            session()->set('auth_at', time());
+        }
 
         audit_log('user.ubah', 'users', $id, [
             'name'   => $existing['name'] ?? null,

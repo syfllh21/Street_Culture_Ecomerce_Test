@@ -1566,13 +1566,16 @@ class DashboardController extends BaseController
                 ->with('error', 'Password saat ini tidak sesuai.');
         }
 
+        $now = date('Y-m-d H:i:s');
         $this->userModel->update($userId, [
-            'password'   => password_hash($input['new_password'], PASSWORD_DEFAULT),
-            'updated_at' => date('Y-m-d H:i:s'),
+            'password'            => password_hash($input['new_password'], PASSWORD_DEFAULT),
+            'password_changed_at' => $now,
+            'updated_at'          => $now,
         ]);
 
-        // Regenerate sesi setelah penggantian password
+        // Regenerate sesi ini; sesi lain milik akun yang sama otomatis tidak berlaku lagi (AuthFilter)
         session()->regenerate(true);
+        session()->set('auth_at', time());
 
         return redirect()->to(base_url('dashboard/account'))
             ->with('success', 'Password berhasil diperbarui.');

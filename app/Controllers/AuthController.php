@@ -98,7 +98,7 @@ class AuthController extends BaseController
         }
 
         $email    = trim((string) ($this->request->getPost('email') ?? ''));
-        $password = trim((string) ($this->request->getPost('password') ?? ''));
+        $password = (string) ($this->request->getPost('password') ?? '');
 
         if ($email === '' || $password === '') {
             return redirect()->back()->withInput()
@@ -173,8 +173,8 @@ class AuthController extends BaseController
 
         $userId    = (int) $pending['user_id'];
         $throttler = \Config\Services::throttler();
-        $ip        = $this->request->getIPAddress();
-        if ($throttler->check('auth_2fa_' . md5($ip . '|' . $userId), 5, 60) === false) {
+        // Dibatasi per akun (bukan per IP) agar tebakan kode dari banyak IP tetap terhitung
+        if ($throttler->check('auth_2fa_user_' . $userId, 5, 60) === false) {
             return redirect()->back()->with('error', 'Terlalu banyak percobaan kode 2FA. Coba lagi 1 menit lagi.');
         }
 
@@ -187,7 +187,7 @@ class AuthController extends BaseController
         }
 
         $totp = new TotpService();
-        if (!$totp->verifyCode((string) $user['totp_secret'], $code)) {
+        if (!$totp->verifyCode($totp->reveal((string) $user['totp_secret']), $code)) {
             return redirect()->back()->with('error', 'Kode autentikator tidak valid atau sudah kedaluwarsa.');
         }
 
@@ -351,8 +351,9 @@ class AuthController extends BaseController
         $db->transStart();
 
         $this->userModel->update((int) $user['id'], [
-            'password'   => password_hash((string) $this->request->getPost('password'), PASSWORD_DEFAULT),
-            'updated_at' => $now,
+            'password'            => password_hash((string) $this->request->getPost('password'), PASSWORD_DEFAULT),
+            'password_changed_at' => $now,
+            'updated_at'          => $now,
         ]);
 
         // Tandai token terpakai (sekali pakai)
@@ -381,6 +382,7 @@ class AuthController extends BaseController
             'redirect_url',
             'pending_2fa',
             'setup_totp_secret',
+            'auth_at',
         ]);
         session()->destroy();
         return redirect()->to('/');
@@ -400,6 +402,7 @@ class AuthController extends BaseController
             'email'      => $user['email'],
             'role'       => $user['role'],
             'isLoggedIn' => true,
+            'auth_at'    => time(),
         ]);
 
         if (session()->get('redirect_url')) {
