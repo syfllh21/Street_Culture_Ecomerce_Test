@@ -170,6 +170,84 @@
         font-weight: 800;
     }
 
+    .payment-method-group {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    .payment-card-option {
+        position: relative;
+        display: block;
+        border: 1px solid #d4d4d4;
+        background: #ffffff;
+        padding: 16px 18px;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+        margin: 0 !important;
+        font-weight: normal !important;
+        font-size: 13px !important;
+    }
+
+    .payment-card-option:hover {
+        border-color: #171717;
+    }
+
+    .payment-card-option.is-selected {
+        border: 2px solid #000000;
+        background: #fafafa;
+        padding: 15px 17px;
+    }
+
+    .payment-card-option input[type="radio"] {
+        accent-color: #000000;
+        width: 16px;
+        height: 16px;
+        margin-top: 2px;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .payment-card-title {
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #111111;
+    }
+
+    .payment-card-desc {
+        font-size: 11.5px;
+        color: #525252;
+        line-height: 1.45;
+        margin: 4px 0 8px 0;
+    }
+
+    .payment-card-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        align-items: center;
+    }
+
+    .payment-card-badges .sc-pay-tag {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        padding: 2px 7px;
+        border: 1px solid #171717;
+        color: #171717;
+        background: #ffffff;
+    }
+
+    .payment-card-badges .sc-pay-tag-dark {
+        background: #000000;
+        color: #ffffff;
+        border-color: #000000;
+    }
+
     @media (max-width: 768px) {
         .checkout-container {
             margin: 60px auto;
@@ -238,23 +316,70 @@
                             Transaksi terenkripsi aman. Rincian harga dan stok produk diverifikasi langsung oleh sistem secara real-time.
                         </span>
                     </div>
-                    <div class="mb-3 p-3 border bg-light text-start">
-                        <label class="d-flex align-items-center fw-bold mb-1 text-uppercase" style="font-size: 12px; letter-spacing: 0.05em; color: #171717;">
-                            <i class="bi bi-credit-card-2-front-fill me-2 fs-5"></i>
-                            Metode Pembayaran Digital
-                        </label>
-                        <p class="text-muted small mb-2" style="font-size: 11px; line-height: 1.4;">
-                            Didukung Midtrans Payment Gateway: QRIS (Semua E-Wallet/Mobile Banking), Virtual Account (BCA, Mandiri, BNI, BRI), GoPay, dan ShopeePay. Terverifikasi instan tanpa unggah bukti manual.
-                        </p>
-                        <div class="d-flex flex-wrap gap-1 align-items-center">
-                            <span class="badge bg-black text-white px-2 py-1 font-monospace" style="font-size: 9px;">QRIS</span>
-                            <span class="badge bg-secondary text-white px-2 py-1" style="font-size: 9px;">BCA VA</span>
-                            <span class="badge bg-secondary text-white px-2 py-1" style="font-size: 9px;">MANDIRI</span>
-                            <span class="badge bg-secondary text-white px-2 py-1" style="font-size: 9px;">BNI</span>
-                            <span class="badge bg-secondary text-white px-2 py-1" style="font-size: 9px;">BRI</span>
-                            <span class="badge bg-secondary text-white px-2 py-1" style="font-size: 9px;">GOPAY</span>
-                        </div>
+
+                    <div class="mb-2 d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-uppercase" style="font-size: 12px; letter-spacing: 0.08em; color: #111;">
+                            <i class="bi bi-wallet2 me-2"></i>Pilih Metode Pembayaran <span class="text-danger">*</span>
+                        </span>
+                        <span class="text-muted" style="font-size: 11px;">Wajib pilih salah satu</span>
                     </div>
+
+                    <div id="paymentMethodError" class="alert alert-danger rounded-0 py-2 px-3 small mb-2 d-none" role="alert">
+                        Silakan pilih metode pembayaran terlebih dahulu (QRIS DANA atau Payment Gateway Midtrans).
+                    </div>
+
+                    <div class="payment-method-group" role="radiogroup" aria-label="Metode Pembayaran">
+                        <!-- Pilihan 1: QRIS (QRIS DANA) -->
+                        <label class="payment-card-option" for="payMethodQrisDana">
+                            <div class="d-flex align-items-start gap-3">
+                                <input type="radio" id="payMethodQrisDana" name="metode_pembayaran" value="qris_dana" required>
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-1">
+                                        <span class="payment-card-title">
+                                            <i class="bi bi-qr-code-scan me-1"></i> QRIS (QRIS DANA)
+                                        </span>
+                                        <span class="sc-pay-tag" style="font-size: 9px; padding: 2px 6px; border: 1px solid #171717; font-weight: 700;">VERIFIKASI ADMIN</span>
+                                    </div>
+                                    <p class="payment-card-desc">
+                                        Pembayaran langsung via scan kode QRIS toko &amp; unggah bukti pembayaran (diverifikasi Admin).
+                                    </p>
+                                    <div class="payment-card-badges">
+                                        <span class="sc-pay-tag sc-pay-tag-dark font-monospace">QRIS DANA</span>
+                                        <span class="sc-pay-tag">ALL E-WALLET &amp; M-BANKING</span>
+                                        <span class="sc-pay-tag">UNGGAH BUKTI</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </label>
+
+                        <!-- Pilihan 2: Payment Gateway Midtrans (Otomatis) -->
+                        <label class="payment-card-option" for="payMethodMidtrans">
+                            <div class="d-flex align-items-start gap-3">
+                                <input type="radio" id="payMethodMidtrans" name="metode_pembayaran" value="midtrans" required>
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-1">
+                                        <span class="payment-card-title">
+                                            <i class="bi bi-credit-card-2-front-fill me-1"></i> Payment Gateway Midtrans (Otomatis)
+                                        </span>
+                                        <span class="sc-pay-tag sc-pay-tag-dark" style="font-size: 9px; padding: 2px 6px; font-weight: 700;">OTOMATIS</span>
+                                    </div>
+                                    <p class="payment-card-desc">
+                                        QRIS Otomatis, Virtual Account (BCA, Mandiri, BNI, BRI), GoPay, ShopeePay &mdash; terverifikasi otomatis tanpa unggah bukti manual.
+                                    </p>
+                                    <div class="payment-card-badges">
+                                        <span class="sc-pay-tag sc-pay-tag-dark font-monospace">QRIS OTOMATIS</span>
+                                        <span class="sc-pay-tag">BCA VA</span>
+                                        <span class="sc-pay-tag">MANDIRI</span>
+                                        <span class="sc-pay-tag">BNI</span>
+                                        <span class="sc-pay-tag">BRI</span>
+                                        <span class="sc-pay-tag">GOPAY</span>
+                                        <span class="sc-pay-tag">SHOPEEPAY</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+
                     <button type="submit" id="btnSubmitCheckout" class="btn-checkout">PLACE ORDER NOW</button>
                 </div>
             </form>
@@ -365,20 +490,50 @@
 document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('formCheckout');
     const submitBtn = document.getElementById('btnSubmitCheckout');
+    const paymentRadios = document.querySelectorAll('input[name="metode_pembayaran"]');
+    const paymentErr = document.getElementById('paymentMethodError');
 
     if (!form || !submitBtn) return;
 
+    function syncSelectedPaymentCard() {
+        paymentRadios.forEach(function (radio) {
+            const card = radio.closest('.payment-card-option');
+            if (!card) return;
+            card.classList.toggle('is-selected', radio.checked);
+        });
+        if (paymentErr) {
+            paymentErr.classList.add('d-none');
+        }
+    }
+
+    paymentRadios.forEach(function (radio) {
+        radio.addEventListener('change', syncSelectedPaymentCard);
+    });
+    syncSelectedPaymentCard();
+
     form.addEventListener('submit', function (e) {
         e.preventDefault();
+
+        const selectedMethod = form.querySelector('input[name="metode_pembayaran"]:checked');
+        if (!selectedMethod) {
+            if (paymentErr) {
+                paymentErr.classList.remove('d-none');
+                paymentErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            return;
+        }
 
         if (!form.checkValidity()) {
             form.reportValidity();
             return;
         }
 
+        const isQrisDana = selectedMethod.value === 'qris_dana';
         const origBtnText = submitBtn.innerHTML;
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span> MEMPROSES PEMBAYARAN...';
+        submitBtn.innerHTML = isQrisDana
+            ? '<span class="spinner-border spinner-border-sm me-2" role="status"></span> MEMBUAT PESANAN QRIS...'
+            : '<span class="spinner-border spinner-border-sm me-2" role="status"></span> MEMPROSES PEMBAYARAN...';
 
         const formData = new FormData(form);
 
@@ -403,7 +558,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const redirectUrl = data.redirect_url;
                 const orderId = data.midtrans_order_id;
 
-                if (!snapToken) {
+                if (data.metode_pembayaran === 'qris_dana' || !snapToken) {
                     window.location.href = redirectUrl;
                     return;
                 }

@@ -18,6 +18,7 @@
             <th width="50">No</th>
             <th>ID Pemesanan</th>
             <th>Nama Pelanggan</th>
+            <th>Metode</th>
             <th>Tanggal</th>
             <th>Total Pembayaran</th>
             <th>Status</th>
@@ -35,6 +36,7 @@
                 { data: 'no' },
                 { data: 'id_pemesanan' },
                 { data: 'nama_pelanggan' },
+                { data: 'metode' },
                 { data: 'tanggal' },
                 { data: 'total_pembayaran' },
                 { data: 'status' }

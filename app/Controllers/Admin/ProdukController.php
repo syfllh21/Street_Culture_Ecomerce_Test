@@ -22,8 +22,8 @@ class ProdukController extends BaseController
     public function index()
     {
         return view('admin/produk/index', [
-            'title' => 'Data Produk dan Crosselling',
-            'kategori'    => $this->kategori->findAll(),
+            'title'       => 'Data Produk dan Crosselling',
+            'kategori'    => $this->kategori->orderBy('id', 'ASC')->findAll(),
             'semuaProduk' => $this->produk->select('id, nama_produk, tingkatan, harga')->orderBy('nama_produk', 'ASC')->findAll()
         ]);
     }
@@ -31,11 +31,30 @@ class ProdukController extends BaseController
     public function getData()
     {
         try {
-            $dataProduk = $this->produk
-                ->select('produk.id as prod_id, produk.nama_produk, produk.harga, produk.stok, produk.tingkatan, produk.kategori_bahan, produk.bahan, produk.sizes, produk.gambar, kategori.nama_kategori')
-                ->join('kategori', 'kategori.id = produk.id_kategori', 'left')
-                ->orderBy('produk.id', 'DESC')
-                ->findAll();
+            $kategoriFilter = trim((string) ($this->request->getGet('kategori') ?? ''));
+            $sortFilter     = strtolower(trim((string) ($this->request->getGet('sort') ?? 'newest')));
+
+            $builder = $this->produk
+                ->select('produk.id as prod_id, produk.id_kategori, produk.nama_produk, produk.harga, produk.stok, produk.tingkatan, produk.kategori_bahan, produk.bahan, produk.sizes, produk.gambar, kategori.nama_kategori')
+                ->join('kategori', 'kategori.id = produk.id_kategori', 'left');
+
+            if ($kategoriFilter !== '' && strtolower($kategoriFilter) !== 'all') {
+                if (ctype_digit($kategoriFilter)) {
+                    $builder->where('produk.id_kategori', (int) $kategoriFilter);
+                } else {
+                    $builder->where('LOWER(kategori.nama_kategori)', strtolower($kategoriFilter));
+                }
+            }
+
+            if ($sortFilter === 'price_desc') {
+                $builder->orderBy('produk.harga', 'DESC')->orderBy('produk.id', 'DESC');
+            } elseif ($sortFilter === 'price_asc') {
+                $builder->orderBy('produk.harga', 'ASC')->orderBy('produk.id', 'DESC');
+            } else {
+                $builder->orderBy('produk.id', 'DESC');
+            }
+
+            $dataProduk = $builder->findAll();
 
             $data = [];
             foreach ($dataProduk as $no => $p) {
@@ -116,7 +135,10 @@ class ProdukController extends BaseController
                             </button>
                         </div>
                     ',
-                    'raw_tingkatan' => strtolower($p['tingkatan'] ?? 'reguler')
+                    'raw_tingkatan'   => strtolower($p['tingkatan'] ?? 'reguler'),
+                    'raw_harga'       => (int) $p['harga'],
+                    'raw_kategori_id' => (int) ($p['id_kategori'] ?? 0),
+                    'raw_kategori'    => (string) ($p['nama_kategori'] ?? ''),
                 ];
             }
 

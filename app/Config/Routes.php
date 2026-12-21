@@ -77,9 +77,11 @@ $routes->group('dashboard', [
     // --- FITUR CHECKOUT & PAYMENT ---
     $routes->match(['get', 'post'], 'checkout', 'DashboardController::checkout');
     $routes->post('proses_pesanan', 'DashboardController::proses_pesanan');
-    // GET hanya menampilkan halaman; pembuatan Snap Token baru lewat POST (+CSRF)
+    // GET menampilkan halaman pembayaran (QRIS DANA atau Midtrans); POST membuat Snap Token baru (Midtrans)
     $routes->get('bayar/(:num)', 'DashboardController::bayarUlang/$1');
     $routes->post('bayar/(:num)', 'DashboardController::buatTokenBayar/$1');
+    $routes->post('bayar/(:num)/upload-bukti', 'DashboardController::uploadBuktiQris/$1');
+    $routes->get('bukti-pembayaran/(:num)', 'DashboardController::lihatBuktiPembayaran/$1');
 
     // --- FITUR LAINNYA ---
     $routes->get('riwayat', 'DashboardController::riwayat');
@@ -107,6 +109,7 @@ $routes->group('admin', [
     // SETTINGS
     $routes->get('settings', 'SettingController::index');
     $routes->post('settings/updateBackground', 'SettingController::updateBackground');
+    $routes->post('settings/updateQris', 'SettingController::updateQris');
 
     // USER
     $routes->get('user', 'UserController::index');
@@ -154,11 +157,13 @@ $routes->group('admin', [
     $routes->get('pesanan', 'PesananController::index');
     $routes->get('pesanan/getData', 'PesananController::getData');
     $routes->get('pesanan/detail/(:num)', 'PesananController::detail/$1');
+    $routes->get('pesanan/bukti/(:num)', 'PesananController::lihatBukti/$1');
     $routes->post('pesanan/store', 'PesananController::store');
     $routes->post('pesanan/delete', 'PesananController::delete');
     $routes->post('pesanan/delete/(:num)', 'PesananController::delete/$1');
     $routes->post('pesanan/updateStatus', 'PesananController::updateStatus');
     $routes->post('pesanan/syncPayment/(:num)', 'PesananController::syncPayment/$1');
+    $routes->post('pesanan/verifikasi-qris/(:num)', 'PesananController::verifikasiQris/$1');
 
     // ULASAN MODERATION
     $routes->get('ulasan', 'UlasanController::index');

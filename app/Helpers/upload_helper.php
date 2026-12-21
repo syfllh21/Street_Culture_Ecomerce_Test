@@ -89,6 +89,24 @@ if (!function_exists('secure_image_process')) {
     }
 }
 
+if (!function_exists('is_valid_uploaded_file')) {
+    /**
+     * Memeriksa apakah UploadedFile valid (mengikuti perilaku FileRules::uploaded() CI4 saat ENVIRONMENT === 'testing').
+     */
+    function is_valid_uploaded_file(?UploadedFile $file): bool
+    {
+        if (!$file instanceof UploadedFile || $file->hasMoved()) {
+            return false;
+        }
+
+        if (defined('ENVIRONMENT') && ENVIRONMENT === 'testing') {
+            return $file->getError() === UPLOAD_ERR_OK && is_file($file->getTempName());
+        }
+
+        return $file->isValid();
+    }
+}
+
 if (!function_exists('secure_store_image')) {
     /**
      * Menyimpan gambar unggahan (UploadedFile) secara aman. Lihat secure_image_process().
@@ -98,7 +116,7 @@ if (!function_exists('secure_store_image')) {
      */
     function secure_store_image(UploadedFile $file, string $dir): string
     {
-        if (!$file->isValid() || $file->hasMoved()) {
+        if (!is_valid_uploaded_file($file)) {
             throw new \RuntimeException('File unggahan tidak valid.');
         }
 

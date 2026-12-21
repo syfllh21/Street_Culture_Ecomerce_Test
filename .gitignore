@@ -139,6 +139,7 @@ public/uploads/*
 public/uploads/*/*
 !public/uploads/*/index.html
 !public/uploads/bukti/.htaccess
+!public/uploads/bukti_pembayaran/.htaccess
 
 # Salinan proyek versi lama (sebelum perbaikan keamanan) - jangan ikut ter-deploy
 /Street_Culture_Ecomerce/

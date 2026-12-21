@@ -31,7 +31,10 @@ final class AdminGuardsTest extends StreetCultureTestCase
 
         $json = (string) $res->getJSON();
         $this->assertStringNotContainsString('SECRET-SNAP-TOKEN', $json);
-        $this->assertStringNotContainsString('midtrans', strtolower($json));
+        $this->assertStringNotContainsString('SC-1-1700000000', $json);
+        $this->assertStringNotContainsString('midtrans_order_id', strtolower($json));
+        $this->assertStringNotContainsString('midtrans_snap_token', strtolower($json));
+        $this->assertStringContainsString('Midtrans', $json);
         $this->assertStringContainsString('Lunas', $json);
     }
 
@@ -125,5 +128,74 @@ final class AdminGuardsTest extends StreetCultureTestCase
         $this->order('dibatalkan', date('Y-m-d H:i:s'), 'SC-9-1700000000');
 
         $this->assertSame(390000.0, (new \App\Models\PesananModel())->revenueBetween());
+    }
+
+    public function testAdminProdukFilterByCategoryAndPriceSort(): void
+    {
+        $this->db->table('kategori')->insert(['nama_kategori' => 'Pants']);
+        $pantsCatId = (int) $this->db->insertID();
+        $accCatRow  = $this->db->table('kategori')->where('LOWER(nama_kategori)', 'accessories')->get()->getRowArray();
+        $accCatId   = $accCatRow ? (int) $accCatRow['id'] : 0;
+        if ($accCatId <= 0) {
+            $this->db->table('kategori')->insert(['nama_kategori' => 'Accessories']);
+            $accCatId = (int) $this->db->insertID();
+        }
+        $existingAccCount = $this->db->table('produk')->where('id_kategori', $accCatId)->countAllResults();
+
+        $this->db->table('produk')->insertBatch([
+            [
+                'nama_produk' => 'Baggy Denim Pants', 'harga' => 240000, 'stok' => 10, 'id_kategori' => $pantsCatId,
+                'tingkatan' => 'eksklusif', 'kategori_bahan' => 'Tebal', 'bahan' => 'Denim 14oz', 'sizes' => 'M,L',
+                'gambar' => 'default.jpg',
+            ],
+            [
+                'nama_produk' => 'Sweatshorts', 'harga' => 150000, 'stok' => 10, 'id_kategori' => $pantsCatId,
+                'tingkatan' => 'reguler', 'kategori_bahan' => 'Tipis', 'bahan' => 'Terry', 'sizes' => 'M,L',
+                'gambar' => 'default.jpg',
+            ],
+            [
+                'nama_produk' => 'Street Cap', 'harga' => 125000, 'stok' => 10, 'id_kategori' => $accCatId,
+                'tingkatan' => 'premium', 'kategori_bahan' => 'Tebal', 'bahan' => 'Twill', 'sizes' => 'ALL SIZE',
+                'gambar' => 'default.jpg',
+            ],
+        ]);
+
+        $admin = $this->adminSession();
+
+        // 1. Halaman index menampilkan tombol filter kategori dan dropdown urutan harga
+        $page = $this->withSession($admin)->get('admin/produk');
+        $page->assertStatus(200);
+        $page->assertSee('Harga Termahal');
+        $page->assertSee('Harga Termurah');
+        $page->assertSee('Pants');
+        $page->assertSee('Accessories');
+
+        // 2. Filter kategori Pants + harga termahal
+        $resPantsDesc = $this->withSession($admin)->get('admin/produk/getData?kategori=' . $pantsCatId . '&sort=price_desc');
+        $resPantsDesc->assertStatus(200);
+        $pantsRows = json_decode((string) $resPantsDesc->getJSON(), true)['data'] ?? [];
+        $this->assertCount(2, $pantsRows);
+        $this->assertSame([240000, 150000], array_column($pantsRows, 'raw_harga'));
+
+        // 3. Filter kategori Pants + harga termurah
+        $resPantsAsc = $this->withSession($admin)->get('admin/produk/getData?kategori=' . $pantsCatId . '&sort=price_asc');
+        $resPantsAsc->assertStatus(200);
+        $pantsAscRows = json_decode((string) $resPantsAsc->getJSON(), true)['data'] ?? [];
+        $this->assertSame([150000, 240000], array_column($pantsAscRows, 'raw_harga'));
+
+        // 4. Filter kategori Accessories lewat nama kategori
+        $resAcc = $this->withSession($admin)->get('admin/produk/getData?kategori=accessories&sort=price_desc');
+        $resAcc->assertStatus(200);
+        $accRows = json_decode((string) $resAcc->getJSON(), true)['data'] ?? [];
+        $this->assertCount($existingAccCount + 1, $accRows);
+        $this->assertContains(125000, array_column($accRows, 'raw_harga'));
+
+        // 5. Semua kategori diurutkan dari harga termurah ke termahal
+        $resAllAsc = $this->withSession($admin)->get('admin/produk/getData?sort=price_asc');
+        $resAllAsc->assertStatus(200);
+        $allPrices = array_column(json_decode((string) $resAllAsc->getJSON(), true)['data'] ?? [], 'raw_harga');
+        $sortedAsc = $allPrices;
+        sort($sortedAsc);
+        $this->assertSame($sortedAsc, $allPrices);
     }
 }

@@ -101,16 +101,20 @@
         }
 
         /* Biarkan nama pelanggan fleksibel */
+        .col-metode {
+            width: 82px;
+        }
+
         .col-tgl {
-            width: 85px;
+            width: 78px;
         }
 
         .col-status {
-            width: 75px;
+            width: 72px;
         }
 
         .col-total {
-            width: 110px;
+            width: 105px;
         }
 
         .text-end {
@@ -184,6 +188,7 @@
                     <th class="col-no">No</th>
                     <th class="col-order">No. Pesanan</th>
                     <th class="col-nama">Nama Pelanggan</th>
+                    <th class="col-metode">Metode</th>
                     <th class="col-tgl">Tanggal</th>
                     <th class="col-status">Status</th>
                     <th class="col-total">Total Bayar</th>
@@ -192,7 +197,11 @@
             <tbody>
                 <?php if (!empty($pesanan)): ?>
                     <?php $no = 1;
-                    foreach ($pesanan as $p): ?>
+                    foreach ($pesanan as $p):
+                        $metodeLabel = \App\Models\PesananModel::paymentMethodLabel(
+                            \App\Models\PesananModel::normalizePaymentMethod($p['metode_pembayaran'] ?? null)
+                        );
+                    ?>
                         <tr>
                             <td class="text-center">
                                 <?= $no++ ?>
@@ -202,6 +211,9 @@
                             </td>
                             <td>
                                 <?= esc($p['nama_pelanggan'] ?: 'Pelanggan Umum') ?>
+                            </td>
+                            <td class="text-center" style="font-size: 8pt;">
+                                <?= esc($metodeLabel) ?>
                             </td>
                             <td class="text-center">
                                 <?= date('d/m/Y', strtotime($p['tanggal'])) ?>
@@ -215,7 +227,7 @@
                         </tr>
                     <?php endforeach; ?>
                     <tr style="background-color: #f8f9fa !important;">
-                        <td colspan="5" class="text-end fw-bold">TOTAL PENDAPATAN BERSIH</td>
+                        <td colspan="6" class="text-end fw-bold">TOTAL PENDAPATAN BERSIH</td>
                         <td class="text-end fw-bold">Rp
                             <?= number_format($totalPendapatan, 0, ',', '.') ?>
                         </td>

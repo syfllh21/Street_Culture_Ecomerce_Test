@@ -68,6 +68,7 @@
                         <th width="5%">No</th>
                         <th>No. Pesanan</th>
                         <th>Nama Pelanggan</th>
+                        <th>Metode</th>
                         <th>Tanggal</th>
                         <th>Status</th>
                         <th class="text-end">Total</th>
@@ -76,7 +77,13 @@
                 <tbody>
                     <?php if (!empty($pesanan)): ?>
                         <?php $no = 1;
-                        foreach ($pesanan as $p): ?>
+                        foreach ($pesanan as $p):
+                            $metode = \App\Models\PesananModel::normalizePaymentMethod($p['metode_pembayaran'] ?? null);
+                            $metodeLabel = \App\Models\PesananModel::paymentMethodLabel($metode);
+                            $metodeStyle = ($metode === \App\Models\PesananModel::METHOD_QRIS_DANA)
+                                ? 'background-color:#fef3c7;color:#92400e;border:1px solid #fcd34d;'
+                                : 'background-color:#e0f2fe;color:#075985;border:1px solid #7dd3fc;';
+                        ?>
                             <tr>
                                 <td class="text-center">
                                     <?= $no++ ?>
@@ -88,11 +95,16 @@
                                     <?= esc($p['nama_pelanggan'] ?? 'Pelanggan Umum') ?>
                                 </td>
                                 <td class="text-center">
+                                    <span class="badge" style="<?= $metodeStyle ?>">
+                                        <?= esc($metodeLabel) ?>
+                                    </span>
+                                </td>
+                                <td class="text-center">
                                     <?= date('d/m/Y', strtotime($p['tanggal'])) ?>
                                 </td>
                                 <td class="text-center">
                                     <span
-                                        class="badge <?= (strtolower($p['status']) == 'lunas') ? 'bg-success' : 'bg-warning text-dark' ?>">
+                                        class="badge <?= in_array(strtolower((string) $p['status']), ['lunas', 'selesai'], true) ? 'bg-success' : 'bg-primary' ?>">
                                         <?= esc(ucfirst((string) $p['status'])) ?>
                                     </span>
                                 </td>
@@ -104,7 +116,7 @@
                         <?php endforeach; ?>
                     <?php else: ?>
                         <tr>
-                            <td colspan="6" class="text-center py-4 text-muted">Data tidak tersedia untuk periode ini.</td>
+                            <td colspan="7" class="text-center py-4 text-muted">Data tidak tersedia untuk periode ini.</td>
                         </tr>
                     <?php endif; ?>
                 </tbody>

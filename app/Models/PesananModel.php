@@ -6,6 +6,14 @@ use CodeIgniter\Model;
 
 class PesananModel extends Model
 {
+    /** Metode pembayaran yang didukung sistem. */
+    public const METHOD_QRIS_DANA = 'qris_dana';
+    public const METHOD_MIDTRANS  = 'midtrans';
+    public const PAYMENT_METHODS  = [self::METHOD_QRIS_DANA, self::METHOD_MIDTRANS];
+
+    /** Status pesanan yang belum dibayar / belum diverifikasi lunas. */
+    public const UNPAID_STATUSES = ['pending', 'menunggu_verifikasi', 'ditolak'];
+
     /** Status pesanan yang sudah dibayar (tidak boleh dibatalkan / di-restock lagi). */
     public const PAID_STATUSES = ['lunas', 'proses', 'dikirim', 'selesai'];
 
@@ -32,6 +40,7 @@ class PesananModel extends Model
         'user_id',
         'tanggal',
         'total',
+        'metode_pembayaran',
         'status',
         'stock_restored',
         'payment_flag',
@@ -43,9 +52,24 @@ class PesananModel extends Model
         'nomor_resi',
         'catatan_pembayaran',
         'bukti_pembayaran',
+        'catatan_verifikasi',
+        'verified_at',
         'midtrans_order_id',
         'midtrans_snap_token'
     ];
+
+    public static function normalizePaymentMethod(?string $method): string
+    {
+        $m = strtolower(trim((string) $method));
+        return $m === self::METHOD_QRIS_DANA ? self::METHOD_QRIS_DANA : self::METHOD_MIDTRANS;
+    }
+
+    public static function paymentMethodLabel(?string $method): string
+    {
+        return self::normalizePaymentMethod($method) === self::METHOD_QRIS_DANA
+            ? 'QRIS DANA'
+            : 'Midtrans';
+    }
 
     protected $useTimestamps = true;
     protected $createdField = 'created_at';
@@ -143,8 +167,9 @@ class PesananModel extends Model
                     $outcome = 'needs_review';
                 } else {
                     $this->db->table('pesanan')->where('id', $pesananId)->update([
-                        'status'     => 'lunas',
-                        'updated_at' => $now,
+                        'status'      => 'lunas',
+                        'verified_at' => $now,
+                        'updated_at'  => $now,
                     ]);
                     $status  = 'lunas';
                     $outcome = 'paid';

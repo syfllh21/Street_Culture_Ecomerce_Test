@@ -1,83 +1,62 @@
-# Robustness Diagram MVC (Cara 1: Versi Ringkas — Core Flow Only)
+# Robustness Diagram MVC (Versi Ringkas — Berbasis Folder)
 ## Sistem E-Commerce Street Culture
 
-Dokumen ini menyajikan versi **sederhana dan ringkas** (*Core Flow Only*) dari arsitektur **Robustness Diagram bergaya MVC** pada proyek e-commerce **Street Culture**. Versi ini menyaring elemen pendukung/statis agar diagram hanya berfokus pada **alur bisnis inti** (Autentikasi, Katalog, Keranjang, Checkout & Midtrans, Upselling Pasca-Order, Riwayat/Ulasan, Operasional Inti Admin, dan Laporan Owner).
+Dokumen ini menyajikan versi **ringkas berbasis direktori/folder** (*Folder-Level Robustness Diagram*) dari arsitektur MVC pada proyek e-commerce **Street Culture**. Setiap elemen **Boundary (`V_`)**, **Control (`C_`)**, dan **Entity (`M_`)** merepresentasikan **folder aktual di dalam codebase** (bukan per file), sehingga keseluruhan arsitektur sistem terbaca dalam satu halaman tanpa tumpukan garis.
 
-> Untuk audit menyeluruh 1-on-1 terhadap seluruh file di codebase, lihat [robustness_diagram.md](robustness_diagram.md).
-
----
-
-## 1. Aturan Penyederhanaan yang Diterapkan
-
-1. **Eliminasi Halaman Statis & Pengaturan Minor:**
-   - Menghilangkan halaman statis tanpa model (`V_About`, `V_Contact`, `V_Design`) serta halaman utilitas sekunder (`V_Pengaturan_Website`, `V_Akun_Pelanggan`, `V_Kelola_Kategori`, `V_Kelola_Diskon`, `V_Kelola_Ulasan`, `V_Kelola_User`, `V_Laporan_Admin`, `V_Dashboard_Admin`).
-2. **Pengelompokan View & Entity dalam Satu Alur:**
-   - `V_Auth` mewakili `login.php` dan `register.php`.
-   - `V_Katalog` mewakili `index.php` (Beranda) dan `catalog.php` (Katalog & Kategori).
-   - `V_Detail_Produk` mewakili `product_detail.php` dan `bundle/detail.php`.
-   - `V_Checkout_Bayar` mewakili `checkout.php` dan `order_pay.php`.
-   - `V_Riwayat_Lacak` mewakili `riwayat_pesanan.php`, `lacak_pesanan.php`, dan `lihat_resi.php`.
-   - `V_Laporan_Owner` mewakili `owner/dashboard.php`, `owner/laporan.php`, dan `owner/laporan_print.php`.
-   - `M_Produk` mencakup data produk utama beserta relasi kategori, bundle, dan diskon (`ProdukModel`, `KategoriModel`, `BundleModel`, `DiskonModel`).
-   - `M_Pesanan` mencakup header pesanan beserta item detailnya (`PesananModel`, `PesananDetailModel`).
-   - `M_Upselling` menyatukan konfigurasi, data produk upsell, dan log respon (`PengaturanUpsellingModel`, `ProdukUpsellModel`, `UpsellLogModel`).
-3. **Standar Robustness Diagram Tetap Dipertahankan:**
-   - Tanpa Actor, 3 kolom berurutan (`V_` $\rightarrow$ `C_` $\rightarrow$ `M_`), `Boundary` tidak terhubung langsung ke `Entity`, konektor garis siku ortogonal (`--`) tanpa panah.
+> Untuk rincian lengkap 1-on-1 per file (34 View, 17 Controller, 15 Entity), lihat [robustness_diagram.md](robustness_diagram.md), [robustness_diagram_modular.md](robustness_diagram_modular.md), dan [robustness_diagram.drawio](robustness_diagram.drawio).
 
 ---
 
-## 2. Tabel Pemetaan MVC Ringkas (Core Traceability Matrix)
+## 1. Aturan Pemetaan Per Folder
 
-| Boundary (V_) | Lokasi File View (Representasi Kode) | Control (C_) | Lokasi File Controller | Entity (M_) | Lokasi Model/Tabel (Representasi Kode) |
+1. **Kolom 1 — Boundary (`V_`) dari folder bisnis di `app/Views/` (5 folder):**
+   - `V_Website` (`app/Views/website/`): seluruh tampilan publik, autentikasi (`login`, `register`, `forgot_password`, `reset_password`, `verify_2fa`), katalog, detail produk, keranjang, checkout, pembayaran, pesanan sukses/upselling, riwayat, lacak resi, dan akun pelanggan.
+   - `V_Bundle` (`app/Views/bundle/`): halaman detail paket bundle (`detail.php`).
+   - `V_Security` (`app/Views/security/`): halaman pengaturan autentikasi dua faktor 2FA TOTP untuk Admin & Owner (`totp_setup.php`).
+   - `V_Admin` (`app/Views/admin/`): dashboard admin beserta 9 subfolder operasional (`produk/`, `kategori/`, `diskon/`, `pesanan/`, `upselling/`, `ulasan/`, `user/`, `laporan/`, `settings/`).
+   - `V_Owner` (`app/Views/owner/`): dashboard eksekutif, filter laporan penjualan, dan halaman cetak laporan (`dashboard.php`, `laporan.php`, `laporan_print.php`).
+   - *Catatan:* Folder utilitas/template (`app/Views/errors/`, `*/layouts/`, `*/partials/`) adalah komponen pembungkus layout & error framework sehingga tidak dijadikan Boundary terpisah.
+
+2. **Kolom 2 — Control (`C_`) dari folder di `app/Controllers/` (4 folder):**
+   - `C_Root` (`app/Controllers/`): controller di direktori akar (`Home.php`, `AuthController.php`, `PaymentCallbackController.php`, `SecurityController.php`).
+   - `C_Website` (`app/Controllers/Website/`): controller area pelanggan terautentikasi (`DashboardController.php`).
+   - `C_Admin` (`app/Controllers/Admin/`): 10 controller operasional & master data admin (`Dashboard`, `Produk`, `Kategori`, `Diskon`, `Pesanan`, `Upselling`, `Ulasan`, `User`, `Laporan`, `Setting`).
+   - `C_Owner` (`app/Controllers/Owner/`): 2 controller monitoring & laporan owner (`DashboardController.php`, `LaporanController.php`).
+
+3. **Kolom 3 — Entity (`M_`) dari folder lapisan data (`app/Models/` & `app/Helpers/`):**
+   - Seluruh 13 file Model tersimpan di satu folder `app/Models/`, sedangkan pencatatan `audit_log` berada di `app/Helpers/audit_helper.php` (dan `password_resets` diakses via Query Builder pada `AuthController`).
+   - Dokumen ini menyediakan **2 pilihan diagram siap pakai**:
+     - **Opsi A (Murni 1 Folder = 1 Node — `5V / 4C / 2M`):** paling ringkas (hanya 12 garis total), memetakan folder `app/Models/` dan `app/Helpers/` secara literal.
+     - **Opsi B (Per Folder + Kelompok Domain Data — `5V / 4C / 5M`):** tetap berbasis folder untuk View & Controller, namun memecah `app/Models/` menjadi 4 kelompok domain data + `app/Helpers/` (`audit_log`) agar lebih informatif saat menjelaskan aliran data di bab perancangan skripsi.
+
+4. **Kepatuhan MVC:** Tanpa Actor, 3 kolom lurus (`V_` → `C_` → `M_`), dan **Boundary tidak pernah terhubung langsung ke Entity**.
+
+---
+
+## 2. Tabel Pemetaan Per Folder (Folder Traceability Matrix)
+
+| Boundary (`V_`) | Folder View | Control (`C_`) | Folder Controller | Entity (`M_`) yang Diakses | Folder & Cakupan Data |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `V_Auth` | `app/Views/website/login.php`, `register.php` | `C_Auth` | `app/Controllers/AuthController.php` | `M_User` | `app/Models/UserModel.php` (`users`) |
-| `V_Katalog` | `app/Views/website/index.php`, `catalog.php` | `C_Home` | `app/Controllers/Home.php` | `M_Produk` | `app/Models/ProdukModel.php`, `KategoriModel.php` (`produk`, `kategori`) |
-| `V_Detail_Produk` | `app/Views/website/product_detail.php`, `app/Views/bundle/detail.php` | `C_Home` | `app/Controllers/Home.php` | `M_Produk` | `app/Models/ProdukModel.php`, `BundleModel.php` (`produk`, `produk_bundle`) |
-| `V_Detail_Produk` | `app/Views/website/product_detail.php` | `C_Home` | `app/Controllers/Home.php` | `M_Ulasan` | `app/Models/UlasanModel.php` (`ulasan`) |
-| `V_Keranjang` | `app/Views/website/cart.php` | `C_Dashboard_Pelanggan` | `app/Controllers/website/DashboardController.php` | `M_Produk` | `app/Models/ProdukModel.php`, `BundleModel.php` (`produk`, `produk_bundle`) |
-| `V_Checkout_Bayar` | `app/Views/website/checkout.php`, `order_pay.php` | `C_Dashboard_Pelanggan` | `app/Controllers/website/DashboardController.php` | `M_User` | `app/Models/UserModel.php` (`users`) |
-| `V_Checkout_Bayar` | `app/Views/website/checkout.php`, `order_pay.php` | `C_Dashboard_Pelanggan` | `app/Controllers/website/DashboardController.php` | `M_Produk` | `app/Models/ProdukModel.php`, `BundleModel.php` (`produk`, `produk_bundle`) |
-| `V_Checkout_Bayar` | `app/Views/website/checkout.php`, `order_pay.php` | `C_Dashboard_Pelanggan` | `app/Controllers/website/DashboardController.php` | `M_Pesanan` | `app/Models/PesananModel.php`, `PesananDetailModel.php` (`pesanan`, `pesanan_detail`) |
-| `V_Checkout_Bayar` | `app/Views/website/checkout.php`, `order_pay.php` *(callback `payment/finish`)* | `C_Payment_Callback` | `app/Controllers/PaymentCallbackController.php` | `M_Pesanan` | `app/Models/PesananModel.php` (`pesanan`) |
-| `V_Checkout_Bayar` | `app/Views/website/checkout.php`, `order_pay.php` *(callback `payment/finish`)* | `C_Payment_Callback` | `app/Controllers/PaymentCallbackController.php` | `M_Produk` | `app/Models/ProdukModel.php` (`produk`) |
-| `V_Checkout_Bayar` | `app/Views/website/checkout.php`, `order_pay.php` *(callback `payment/finish`)* | `C_Payment_Callback` | `app/Controllers/PaymentCallbackController.php` | `M_Transaksi_Pembayaran` | `app/Models/TransaksiPembayaranModel.php` (`transaksi_pembayaran`) |
-| `V_Pesanan_Sukses` | `app/Views/website/order_success.php` | `C_Dashboard_Pelanggan` | `app/Controllers/website/DashboardController.php` | `M_Pesanan` | `app/Models/PesananModel.php`, `PesananDetailModel.php` (`pesanan`, `pesanan_detail`) |
-| `V_Pesanan_Sukses` | `app/Views/website/order_success.php` | `C_Dashboard_Pelanggan` | `app/Controllers/website/DashboardController.php` | `M_Produk` | `app/Models/ProdukModel.php` (`produk`) |
-| `V_Pesanan_Sukses` | `app/Views/website/order_success.php` | `C_Dashboard_Pelanggan` | `app/Controllers/website/DashboardController.php` | `M_Upselling` | `PengaturanUpsellingModel.php`, `ProdukUpsellModel.php`, `UpsellLogModel.php` |
-| `V_Riwayat_Lacak` | `app/Views/website/riwayat_pesanan.php`, `lacak_pesanan.php`, `lihat_resi.php` | `C_Dashboard_Pelanggan` | `app/Controllers/website/DashboardController.php` | `M_Pesanan` | `app/Models/PesananModel.php`, `PesananDetailModel.php` (`pesanan`, `pesanan_detail`) |
-| `V_Riwayat_Lacak` | `app/Views/website/riwayat_pesanan.php` | `C_Dashboard_Pelanggan` | `app/Controllers/website/DashboardController.php` | `M_Ulasan` | `app/Models/UlasanModel.php` (`ulasan`) |
-| `V_Kelola_Produk` | `app/Views/admin/produk/index.php` | `C_Admin_Produk` | `app/Controllers/admin/ProdukController.php` | `M_Produk` | `app/Models/ProdukModel.php`, `KategoriModel.php`, `BundleModel.php` |
-| `V_Kelola_Pesanan` | `app/Views/admin/pesanan/index.php` | `C_Admin_Pesanan` | `app/Controllers/admin/PesananController.php` | `M_Pesanan` | `app/Models/PesananModel.php`, `PesananDetailModel.php` (`pesanan`, `pesanan_detail`) |
-| `V_Kelola_Pesanan` | `app/Views/admin/pesanan/index.php` | `C_Admin_Pesanan` | `app/Controllers/admin/PesananController.php` | `M_Produk` | `app/Models/ProdukModel.php` (`produk`) |
-| `V_Kelola_Pesanan` | `app/Views/admin/pesanan/index.php` | `C_Admin_Pesanan` | `app/Controllers/admin/PesananController.php` | `M_Transaksi_Pembayaran` | `app/Models/TransaksiPembayaranModel.php` (`transaksi_pembayaran`) |
-| `V_Kelola_Upselling` | `app/Views/admin/upselling/index.php` | `C_Admin_Upselling` | `app/Controllers/admin/UpsellingController.php` | `M_Upselling` | `app/Models/PengaturanUpsellingModel.php` (`pengaturan_upselling`) |
-| `V_Laporan_Owner` | `app/Views/owner/dashboard.php`, `laporan.php`, `laporan_print.php` | `C_Owner_Laporan` | `app/Controllers/owner/LaporanController.php`, `DashboardController.php` | `M_Pesanan` | `app/Models/PesananModel.php` (`pesanan`) |
+| `V_Website` | `app/Views/website/` | `C_Root` | `app/Controllers/` *(Home, Auth, PaymentCallback)* | `M_User_Keamanan`, `M_Katalog_Produk`, `M_Transaksi_Pembayaran` | `app/Models/` (`UserModel`, `ProdukModel`, `KategoriModel`, `BundleModel`, `DiskonModel`, `UlasanModel`, `PesananModel`, `TransaksiPembayaranModel`) + `password_resets` |
+| `V_Bundle` | `app/Views/bundle/` | `C_Root` | `app/Controllers/` *(Home::bundle_detail)* | `M_Katalog_Produk` | `app/Models/` (`ProdukModel`, `KategoriModel`, `BundleModel`, `DiskonModel`) |
+| `V_Security` | `app/Views/security/` | `C_Root` | `app/Controllers/` *(SecurityController)* | `M_User_Keamanan`, `M_Audit_Log` | `app/Models/UserModel.php`, `app/Helpers/audit_helper.php` (`audit_log`) |
+| `V_Website` | `app/Views/website/` | `C_Website` | `app/Controllers/Website/` | `M_User_Keamanan`, `M_Katalog_Produk`, `M_Transaksi_Pembayaran`, `M_Upselling_Setting` | `app/Models/` (`UserModel`, `ProdukModel`, `BundleModel`, `DiskonModel`, `UlasanModel`, `PesananModel`, `PesananDetailModel`, `PengaturanUpsellingModel`, `ProdukUpsellModel`, `UpsellLogModel`) |
+| `V_Admin` | `app/Views/admin/` *(+ 9 subfolder fitur)* | `C_Admin` | `app/Controllers/Admin/` *(10 controller)* | `M_User_Keamanan`, `M_Katalog_Produk`, `M_Transaksi_Pembayaran`, `M_Upselling_Setting`, `M_Audit_Log` | Seluruh 13 model di `app/Models/` + `app/Helpers/audit_helper.php` (`audit_log`) |
+| `V_Owner` | `app/Views/owner/` | `C_Owner` | `app/Controllers/Owner/` *(2 controller)* | `M_User_Keamanan`, `M_Katalog_Produk`, `M_Transaksi_Pembayaran` | `app/Models/` (`UserModel`, `ProdukModel`, `PesananModel`) |
 
 ---
 
-## 3. Rincian Alur Inti Sistem
+## 3. Opsi A — PlantUML Murni Per Folder (`5V - 4C - 2M`)
 
-1. **Autentikasi (`V_Auth -- C_Auth -- M_User`):**
-   Menangani proses login, registrasi akun baru, dan validasi sesi pengguna.
-2. **Eksplorasi Katalog (`V_Katalog`, `V_Detail_Produk` `--` `C_Home` `--` `M_Produk`, `M_Ulasan`):**
-   Menampilkan daftar produk, pencarian/pengurutan harga, detail varian & bundle, serta ulasan pembeli.
-3. **Transaksi & Pembayaran (`V_Keranjang`, `V_Checkout_Bayar` `--` `C_Dashboard_Pelanggan` / `C_Payment_Callback` `--` `M_User`, `M_Produk`, `M_Pesanan`, `M_Transaksi_Pembayaran`):**
-   Mengelola keranjang belanja, pembuatan pesanan + token Snap Midtrans, sinkronisasi status `lunas` melalui `payment/finish` maupun webhook `api/payment/notification`, dan pengembalian stok otomatis saat kadaluarsa/batal.
-4. **Upselling & Pasca-Order (`V_Pesanan_Sukses`, `V_Riwayat_Lacak` `--` `C_Dashboard_Pelanggan` `--` `M_Pesanan`, `M_Produk`, `M_Upselling`, `M_Ulasan`):**
-   Menghitung rekomendasi upgrade produk sesuai batas persentase kenaikan maksimal di `order_success`, mencatat respon upselling, melacak resi pengiriman, dan mengirim ulasan produk.
-5. **Operasional Admin (`V_Kelola_Produk`, `V_Kelola_Pesanan`, `V_Kelola_Upselling` `--` `C_Admin_Produk`, `C_Admin_Pesanan`, `C_Admin_Upselling` `--` `M_Produk`, `M_Pesanan`, `M_Transaksi_Pembayaran`, `M_Upselling`):**
-   Mengelola data katalog/bundle, memproses status pesanan & input resi, serta mengatur parameter algoritma upselling.
-6. **Pelaporan Eksekutif Owner (`V_Laporan_Owner -- C_Owner_Laporan -- M_Pesanan`):**
-   Memantau ringkasan pendapatan sah (`lunas`, `proses`, `dikirim`, `selesai`) dan mencetak laporan penjualan.
-
----
-
-## 4. Kode PlantUML (Versi Ringkas 11V - 8C - 6M)
+Versi paling sederhana: setiap folder nyata di `app/Views/`, `app/Controllers/`, `app/Models/`, dan `app/Helpers/` direpresentasikan tepat oleh satu node.
 
 ```plantuml
-@startuml Robustness_Diagram_MVC_Ringkas
+@startuml Robustness_Diagram_MVC_Per_Folder_Murni
 left to right direction
-skinparam linetype ortho
+skinparam linetype polyline
+skinparam nodesep 36
+skinparam ranksep 140
+skinparam dpi 150
 skinparam packageStyle rectangle
 skinparam shadowing false
 skinparam roundcorner 4
@@ -103,95 +82,161 @@ skinparam entity {
 }
 
 ' ==============================================================================
-' KOLOM 1: BOUNDARY (V_) - 11 VIEW INTI
+' KOLOM 1: BOUNDARY (V_) — 5 FOLDER DI app/Views/
 ' ==============================================================================
-package "Kolom 1: Boundary (Views Inti)" as P_Boundary {
-    boundary "V_Auth\n(login / register)" as V_Auth
-    boundary "V_Katalog\n(index / catalog)" as V_Katalog
-    boundary "V_Detail_Produk\n(product_detail / bundle)" as V_Detail_Produk
-    boundary "V_Keranjang\n(website/cart)" as V_Keranjang
-    boundary "V_Checkout_Bayar\n(checkout / order_pay)" as V_Checkout_Bayar
-    boundary "V_Pesanan_Sukses\n(website/order_success)" as V_Pesanan_Sukses
-    boundary "V_Riwayat_Lacak\n(riwayat / lacak / resi)" as V_Riwayat_Lacak
-    boundary "V_Kelola_Produk\n(admin/produk)" as V_Kelola_Produk
-    boundary "V_Kelola_Pesanan\n(admin/pesanan)" as V_Kelola_Pesanan
-    boundary "V_Kelola_Upselling\n(admin/upselling)" as V_Kelola_Upselling
-    boundary "V_Laporan_Owner\n(owner/dashboard & laporan)" as V_Laporan_Owner
+package "Kolom 1: Boundary (Folder app/Views/)" as P_Boundary {
+    boundary "V_Website\n(app/Views/website/)" as V_Website
+    boundary "V_Bundle\n(app/Views/bundle/)" as V_Bundle
+    boundary "V_Security\n(app/Views/security/)" as V_Security
+    boundary "V_Admin\n(app/Views/admin/)" as V_Admin
+    boundary "V_Owner\n(app/Views/owner/)" as V_Owner
 }
 
 ' ==============================================================================
-' KOLOM 2: CONTROL (C_) - 8 CONTROLLER INTI
+' KOLOM 2: CONTROL (C_) — 4 FOLDER DI app/Controllers/
 ' ==============================================================================
-package "Kolom 2: Control (Controllers Inti)" as P_Control {
-    control "C_Auth\n(AuthController)" as C_Auth
-    control "C_Home\n(Home)" as C_Home
-    control "C_Dashboard_Pelanggan\n(website/DashboardController)" as C_Dashboard_Pelanggan
-    control "C_Payment_Callback\n(PaymentCallbackController)" as C_Payment_Callback
-    control "C_Admin_Produk\n(admin/ProdukController)" as C_Admin_Produk
-    control "C_Admin_Pesanan\n(admin/PesananController)" as C_Admin_Pesanan
-    control "C_Admin_Upselling\n(admin/UpsellingController)" as C_Admin_Upselling
-    control "C_Owner_Laporan\n(owner/Laporan & Dashboard)" as C_Owner_Laporan
+package "Kolom 2: Control (Folder app/Controllers/)" as P_Control {
+    control "C_Root\n(app/Controllers/)\nHome, Auth, PaymentCallback, Security" as C_Root
+    control "C_Website\n(app/Controllers/Website/)\nDashboardController" as C_Website
+    control "C_Admin\n(app/Controllers/Admin/)\n10 Controller Admin" as C_Admin
+    control "C_Owner\n(app/Controllers/Owner/)\nDashboard & Laporan" as C_Owner
 }
 
 ' ==============================================================================
-' KOLOM 3: ENTITY (M_) - 6 MODEL INTI
+' KOLOM 3: ENTITY (M_) — 2 FOLDER DATA (app/Models/ & app/Helpers/)
 ' ==============================================================================
-package "Kolom 3: Entity (Models & Tables Inti)" as P_Entity {
-    entity "M_User\n(users)" as M_User
-    entity "M_Produk\n(produk, kategori, bundle)" as M_Produk
-    entity "M_Pesanan\n(pesanan, pesanan_detail)" as M_Pesanan
-    entity "M_Transaksi_Pembayaran\n(transaksi_pembayaran)" as M_Transaksi_Pembayaran
-    entity "M_Upselling\n(pengaturan, produk_upsell, log)" as M_Upselling
-    entity "M_Ulasan\n(ulasan)" as M_Ulasan
+package "Kolom 3: Entity (Folder Data)" as P_Entity {
+    entity "M_Models\n(app/Models/)\n13 Model + password_resets" as M_Models
+    entity "M_Audit_Log\n(app/Helpers/audit_helper.php)\naudit_log" as M_Audit_Log
 }
 
 ' ==============================================================================
 ' RELASI BOUNDARY (V_) -- CONTROL (C_)
 ' ==============================================================================
-V_Auth -- C_Auth
-
-V_Katalog -- C_Home
-V_Detail_Produk -- C_Home
-
-V_Keranjang -- C_Dashboard_Pelanggan
-V_Checkout_Bayar -- C_Dashboard_Pelanggan
-V_Checkout_Bayar -- C_Payment_Callback
-V_Pesanan_Sukses -- C_Dashboard_Pelanggan
-V_Riwayat_Lacak -- C_Dashboard_Pelanggan
-
-V_Kelola_Produk -- C_Admin_Produk
-V_Kelola_Pesanan -- C_Admin_Pesanan
-V_Kelola_Upselling -- C_Admin_Upselling
-
-V_Laporan_Owner -- C_Owner_Laporan
+V_Website -- C_Root
+V_Bundle -- C_Root
+V_Security -- C_Root
+V_Website -- C_Website
+V_Admin -- C_Admin
+V_Owner -- C_Owner
 
 ' ==============================================================================
 ' RELASI CONTROL (C_) -- ENTITY (M_)
 ' ==============================================================================
-C_Auth -- M_User
+C_Root -- M_Models
+C_Root -- M_Audit_Log
 
-C_Home -- M_Produk
-C_Home -- M_Ulasan
+C_Website -- M_Models
 
-C_Dashboard_Pelanggan -- M_User
-C_Dashboard_Pelanggan -- M_Produk
-C_Dashboard_Pelanggan -- M_Pesanan
-C_Dashboard_Pelanggan -- M_Upselling
-C_Dashboard_Pelanggan -- M_Ulasan
+C_Admin -- M_Models
+C_Admin -- M_Audit_Log
 
-C_Payment_Callback -- M_Pesanan
-C_Payment_Callback -- M_Produk
-C_Payment_Callback -- M_Transaksi_Pembayaran
+C_Owner -- M_Models
 
-C_Admin_Produk -- M_Produk
+@enduml
+```
 
-C_Admin_Pesanan -- M_Pesanan
-C_Admin_Pesanan -- M_Produk
-C_Admin_Pesanan -- M_Transaksi_Pembayaran
+---
 
-C_Admin_Upselling -- M_Upselling
+## 4. Opsi B — PlantUML Per Folder dengan Domain Data (`5V - 4C - 5M`)
 
-C_Owner_Laporan -- M_Pesanan
+Direkomendasikan untuk laporan/skripsi: Boundary & Control tetap murni **per folder**, sementara `app/Models/` dikelompokkan ke 4 domain data inti (+ `M_Audit_Log` dari `app/Helpers/`) sehingga tetap ringkas namun jelas menunjukkan data apa yang diakses masing-masing folder Controller.
+
+```plantuml
+@startuml Robustness_Diagram_MVC_Per_Folder_Domain
+left to right direction
+skinparam linetype polyline
+skinparam nodesep 34
+skinparam ranksep 145
+skinparam dpi 150
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam roundcorner 4
+skinparam defaultFontName "Segoe UI", Arial, sans-serif
+skinparam defaultFontSize 12
+
+skinparam boundary {
+    BackgroundColor #FFFFFF
+    BorderColor #111111
+    FontColor #111111
+}
+
+skinparam control {
+    BackgroundColor #F8F9FA
+    BorderColor #222222
+    FontColor #111111
+}
+
+skinparam entity {
+    BackgroundColor #FFFFFF
+    BorderColor #333333
+    FontColor #111111
+}
+
+' ==============================================================================
+' KOLOM 1: BOUNDARY (V_) — 5 FOLDER DI app/Views/
+' ==============================================================================
+package "Kolom 1: Boundary (Folder app/Views/)" as P_Boundary {
+    boundary "V_Website\n(app/Views/website/)" as V_Website
+    boundary "V_Bundle\n(app/Views/bundle/)" as V_Bundle
+    boundary "V_Security\n(app/Views/security/)" as V_Security
+    boundary "V_Admin\n(app/Views/admin/)" as V_Admin
+    boundary "V_Owner\n(app/Views/owner/)" as V_Owner
+}
+
+' ==============================================================================
+' KOLOM 2: CONTROL (C_) — 4 FOLDER DI app/Controllers/
+' ==============================================================================
+package "Kolom 2: Control (Folder app/Controllers/)" as P_Control {
+    control "C_Root\n(app/Controllers/)\nHome, Auth, PaymentCallback, Security" as C_Root
+    control "C_Website\n(app/Controllers/Website/)\nDashboardController" as C_Website
+    control "C_Admin\n(app/Controllers/Admin/)\n10 Controller Admin" as C_Admin
+    control "C_Owner\n(app/Controllers/Owner/)\nDashboard & Laporan" as C_Owner
+}
+
+' ==============================================================================
+' KOLOM 3: ENTITY (M_) — app/Models/ (4 DOMAIN) & app/Helpers/ (AUDIT)
+' ==============================================================================
+package "Kolom 3: Entity (app/Models/ & app/Helpers/)" as P_Entity {
+    entity "M_User_Keamanan\n(app/Models/UserModel +\npassword_resets)" as M_User_Keamanan
+    entity "M_Katalog_Produk\n(app/Models/: Produk, Kategori,\nBundle, Diskon, Ulasan)" as M_Katalog_Produk
+    entity "M_Transaksi_Pembayaran\n(app/Models/: Pesanan,\nPesananDetail, TransaksiPembayaran)" as M_Transaksi_Pembayaran
+    entity "M_Upselling_Setting\n(app/Models/: PengaturanUpselling,\nProdukUpsell, UpsellLog, Setting)" as M_Upselling_Setting
+    entity "M_Audit_Log\n(app/Helpers/audit_helper.php /\naudit_log)" as M_Audit_Log
+}
+
+' ==============================================================================
+' RELASI BOUNDARY (V_) -- CONTROL (C_)
+' ==============================================================================
+V_Website -- C_Root
+V_Bundle -- C_Root
+V_Security -- C_Root
+V_Website -- C_Website
+V_Admin -- C_Admin
+V_Owner -- C_Owner
+
+' ==============================================================================
+' RELASI CONTROL (C_) -- ENTITY (M_)
+' ==============================================================================
+C_Root -- M_User_Keamanan
+C_Root -- M_Katalog_Produk
+C_Root -- M_Transaksi_Pembayaran
+C_Root -- M_Audit_Log
+
+C_Website -- M_User_Keamanan
+C_Website -- M_Katalog_Produk
+C_Website -- M_Transaksi_Pembayaran
+C_Website -- M_Upselling_Setting
+
+C_Admin -- M_User_Keamanan
+C_Admin -- M_Katalog_Produk
+C_Admin -- M_Transaksi_Pembayaran
+C_Admin -- M_Upselling_Setting
+C_Admin -- M_Audit_Log
+
+C_Owner -- M_User_Keamanan
+C_Owner -- M_Katalog_Produk
+C_Owner -- M_Transaksi_Pembayaran
 
 @enduml
 ```

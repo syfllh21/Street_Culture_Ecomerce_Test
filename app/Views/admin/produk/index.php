@@ -17,6 +17,35 @@
 
 <div class="card shadow-sm border-0 rounded-0">
     <div class="card-body">
+        <div class="sc-admin-filter-bar d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 mb-3 border-bottom">
+            <div class="d-flex flex-wrap align-items-center gap-2" role="group" aria-label="Filter kategori produk">
+                <span class="sc-filter-label me-1">Kategori:</span>
+                <button type="button" class="btn btn-sm btn-dark rounded-0 sc-filter-cat-btn active" data-kategori="">
+                    Semua
+                </button>
+                <?php foreach ($kategori as $k): ?>
+                    <button type="button"
+                        class="btn btn-sm btn-outline-dark rounded-0 sc-filter-cat-btn"
+                        data-kategori="<?= (int) $k['id'] ?>"
+                        data-kategori-nama="<?= esc($k['nama_kategori'], 'attr') ?>">
+                        <?= esc($k['nama_kategori']) ?>
+                    </button>
+                <?php endforeach ?>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <label for="sortHargaProduk" class="sc-filter-label mb-0">Urutkan:</label>
+                <select id="sortHargaProduk" class="form-select form-select-sm rounded-0 border-dark sc-sort-select" aria-label="Urutkan produk berdasarkan harga">
+                    <option value="newest">Terbaru</option>
+                    <option value="price_desc">Harga Termahal</option>
+                    <option value="price_asc">Harga Termurah</option>
+                </select>
+                <button type="button" id="btnResetFilterProduk" class="btn btn-sm btn-outline-secondary rounded-0 d-none">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                </button>
+            </div>
+        </div>
+
         <div class="table-responsive">
             <table id="tableProduk" class="table table-hover align-middle w-100">
                 <thead class="table-dark">
@@ -227,10 +256,26 @@
         const modalProduk = new bootstrap.Modal('#modalProduk');
         const modalBundle = new bootstrap.Modal('#modalBundle');
 
+        // --- Filter Kategori & Urutan Harga ---
+        let currentKategoriFilter = '';
+        let currentSortFilter = 'newest';
+
+        function updateResetFilterButton() {
+            const isFiltered = currentKategoriFilter !== '' || currentSortFilter !== 'newest';
+            $('#btnResetFilterProduk').toggleClass('d-none', !isFiltered);
+        }
+
         // --- Datatable Setup ---
         let table = $('#tableProduk').DataTable({
             processing: true,
-            ajax: "<?= base_url('admin/produk/getData') ?>",
+            ajax: {
+                url: "<?= base_url('admin/produk/getData') ?>",
+                data: function (d) {
+                    d.kategori = currentKategoriFilter;
+                    d.sort = currentSortFilter;
+                }
+            },
+            order: [[0, 'asc']],
             columns: [
                 { data: 'no' },
                 { data: 'foto', orderable: false },
@@ -238,29 +283,54 @@
                 { data: 'kategori' },
                 { data: 'tingkatan' },
                 { data: 'bahan' },
-                { data: 'harga' },
+                {
+                    data: 'harga',
+                    render: function (data, type, row) {
+                        if (type === 'sort' || type === 'type') {
+                            return Number(row.raw_harga || 0);
+                        }
+                        return data;
+                    }
+                },
                 { data: 'stok', className: 'text-center' },
                 { data: 'aksi', className: 'text-center', orderable: false }
-            ]
+            ],
+            language: {
+                emptyTable: 'Produk tidak ditemukan',
+                zeroRecords: 'Produk tidak ditemukan'
+            }
         });
 
-                // --- Filter Tingkatan Produk ---
-        let currentFilterProduk = '';
-        $.fn.dataTable.ext.search.push(function (settings, data, dataIndex, rowData) {
-            if (settings.nTable.id !== 'tableProduk') return true;
-            if (!currentFilterProduk) return true;
-            let raw = (rowData.raw_tingkatan || '').toLowerCase();
-            let colText = (data[4] || '').toLowerCase();
-            return raw === currentFilterProduk || colText.indexOf(currentFilterProduk) !== -1;
+        // Perbarui nomor urut 1..N agar selalu rapi saat filter/sort/cari dijalankan
+        table.on('draw.dt', function () {
+            let pageInfo = table.page.info();
+            table.column(0, { page: 'current' }).nodes().each(function (cell, i) {
+                cell.textContent = pageInfo.start + i + 1;
+            });
         });
 
-        $('.filter-prod-btn').click(function () {
-            $('.filter-prod-btn').removeClass('active btn-dark').addClass('btn-outline-dark');
+        $('.sc-filter-cat-btn').on('click', function () {
+            $('.sc-filter-cat-btn').removeClass('active btn-dark').addClass('btn-outline-dark');
             $(this).addClass('active btn-dark').removeClass('btn-outline-dark');
-            currentFilterProduk = $(this).data('filter');
-            table.draw();
-            let label = currentFilterProduk ? 'Filter: ' + currentFilterProduk.toUpperCase() : 'Semua Produk';
-            $('#filterCountProduk').text(label);
+            currentKategoriFilter = String($(this).data('kategori') ?? '');
+            updateResetFilterButton();
+            table.order([[0, 'asc']]).ajax.reload();
+        });
+
+        $('#sortHargaProduk').on('change', function () {
+            currentSortFilter = String($(this).val() || 'newest');
+            updateResetFilterButton();
+            table.order([[0, 'asc']]).ajax.reload();
+        });
+
+        $('#btnResetFilterProduk').on('click', function () {
+            currentKategoriFilter = '';
+            currentSortFilter = 'newest';
+            $('.sc-filter-cat-btn').removeClass('active btn-dark').addClass('btn-outline-dark');
+            $('.sc-filter-cat-btn[data-kategori=""]').addClass('active btn-dark').removeClass('btn-outline-dark');
+            $('#sortHargaProduk').val('newest');
+            updateResetFilterButton();
+            table.search('').order([[0, 'asc']]).ajax.reload();
         });
 
         // --- CRUD Logic ---
@@ -651,6 +721,37 @@
         font-size: 9px;
         letter-spacing: 0.6px;
         font-weight: 700;
+    }
+
+    /* Filter bar Kategori & Urutan Harga */
+    .sc-filter-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        color: #4b5563;
+    }
+    .sc-filter-cat-btn {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        padding: 0.42rem 0.85rem;
+        min-height: 36px;
+    }
+    .sc-sort-select {
+        width: auto;
+        min-width: 175px;
+        min-height: 36px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    #btnResetFilterProduk {
+        min-height: 36px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
     }
 
     /* Warna pembeda badge Kategori */

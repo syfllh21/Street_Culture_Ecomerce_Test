@@ -811,10 +811,20 @@ class DashboardController extends BaseController
 
         $pendingCount = $this->db->table('pesanan')
             ->where('user_id', $userId)
-            ->where('status', 'pending')
+            ->whereIn('status', ['pending', 'ditolak'])
             ->countAllResults();
         if ($pendingCount >= self::MAX_PENDING_PER_USER) {
             return $errorResponse('Anda masih memiliki ' . $pendingCount . ' pesanan yang belum dibayar. Selesaikan atau tunggu hingga kedaluwarsa sebelum membuat pesanan baru.', 400);
+        }
+
+        // 0. Validasi Metode Pembayaran (QRIS DANA atau Midtrans)
+        $rawMetode = $this->request->getPost('metode_pembayaran');
+        $metodePembayaran = ($rawMetode === null)
+            ? PesananModel::METHOD_MIDTRANS
+            : strtolower(trim((string) $rawMetode));
+
+        if (!in_array($metodePembayaran, PesananModel::PAYMENT_METHODS, true)) {
+            return $errorResponse('Metode pembayaran tidak valid. Pilih QRIS (QRIS DANA) atau Payment Gateway Midtrans.', 422);
         }
 
         // 1. Validasi Kelengkapan Alur Pengiriman
@@ -1058,6 +1068,7 @@ class DashboardController extends BaseController
                 'user_id'            => session()->get('user_id'),
                 'tanggal'            => date('Y-m-d'),
                 'total'              => $finalTotal,
+                'metode_pembayaran'  => $metodePembayaran,
                 'status'             => 'pending',
                 'stock_restored'     => 0,
                 'nama_pelanggan'     => $namaPenerima,
@@ -1113,7 +1124,25 @@ class DashboardController extends BaseController
         session()->remove('checkout_items');
         session()->remove('total_harga');
 
-        // 6. Inisialisasi Midtrans Snap Token (di luar transaksi DB agar lock tidak tertahan saat HTTP call)
+        // 6A. Jika memilih QRIS (QRIS DANA): JANGAN panggil API Midtrans, langsung arahkan ke halaman bayar QRIS
+        if ($metodePembayaran === PesananModel::METHOD_QRIS_DANA) {
+            $qrisPayUrl = base_url('dashboard/bayar/' . $pesananId);
+            if ($isAjax) {
+                return $this->response->setJSON([
+                    'status'            => 'success',
+                    'metode_pembayaran' => PesananModel::METHOD_QRIS_DANA,
+                    'message'           => 'Pesanan berhasil dibuat. Silakan pindai QRIS DANA dan unggah bukti pembayaran Anda.',
+                    'pesanan_id'        => $pesananId,
+                    'midtrans_order_id' => null,
+                    'snap_token'        => null,
+                    'redirect_url'      => $qrisPayUrl,
+                ]);
+            }
+
+            return redirect()->to($qrisPayUrl);
+        }
+
+        // 6B. Jika memilih Midtrans: Inisialisasi Midtrans Snap Token (di luar transaksi DB agar lock tidak tertahan saat HTTP call)
         $midtransService = new MidtransService();
         $midtransOrderId = 'SC-' . $pesananId . '-' . time();
 
@@ -1169,6 +1198,7 @@ class DashboardController extends BaseController
         if ($isAjax) {
             return $this->response->setJSON([
                 'status'            => 'success',
+                'metode_pembayaran' => PesananModel::METHOD_MIDTRANS,
                 'message'           => 'Pesanan berhasil dibuat.',
                 'pesanan_id'        => $pesananId,
                 'midtrans_order_id' => $midtransOrderId,
@@ -2070,8 +2100,9 @@ class DashboardController extends BaseController
     }
 
     /**
-     * GET dashboard/bayar/{id} — HANYA menampilkan halaman pembayaran (tidak menulis data).
-     * Pembuatan Snap Token baru dilakukan lewat POST (buatTokenBayar).
+     * GET dashboard/bayar/{id} — menampilkan halaman pembayaran sesuai metode pesanan:
+     * - qris_dana: kode QRIS DANA toko + form unggah bukti pembayaran (tidak memanggil Midtrans).
+     * - midtrans : halaman Snap Midtrans (tidak menulis data; pembuatan token baru lewat POST).
      */
     public function bayarUlang($id)
     {
@@ -2085,13 +2116,30 @@ class DashboardController extends BaseController
         }
 
         $status = strtolower((string) ($pesanan['status'] ?? ''));
-        if (in_array($status, ['lunas', 'proses', 'dikirim', 'selesai'], true)) {
+        if (in_array($status, PesananModel::PAID_STATUSES, true)) {
             return redirect()->to(base_url('order/success/' . $id));
         }
 
         if ($status === 'dibatalkan') {
             return redirect()->to(base_url('dashboard/riwayat'))
                 ->with('error', 'Pesanan ini sudah dibatalkan dan stoknya dikembalikan. Silakan buat pesanan baru.');
+        }
+
+        $metode = PesananModel::normalizePaymentMethod($pesanan['metode_pembayaran'] ?? null);
+        if ($metode === PesananModel::METHOD_QRIS_DANA) {
+            helper('setting');
+            $items    = $this->detailModel->where('pesanan_id', (int) $pesanan['id'])->findAll();
+            $buktiFile = basename(trim((string) ($pesanan['bukti_pembayaran'] ?? '')));
+            $hasBukti  = $buktiFile !== '' && $this->resolveBuktiPath($buktiFile) !== null;
+
+            return view('website/order_pay_qris', [
+                'title'        => 'Pembayaran QRIS DANA #' . str_pad((string) $id, 4, '0', STR_PAD_LEFT),
+                'pesanan'      => $pesanan,
+                'items'        => $items,
+                'qrisImageUrl' => get_qris_image_url(),
+                'hasBukti'     => $hasBukti,
+                'buktiUrl'     => $hasBukti ? base_url('dashboard/bukti-pembayaran/' . (int) $pesanan['id']) : '',
+            ]);
         }
 
         $midtransService = new MidtransService();
@@ -2105,6 +2153,190 @@ class DashboardController extends BaseController
             'midtransClientKey' => $midtransService->getClientKey(),
             'snapUrl'           => $midtransService->getSnapUrl(),
         ]);
+    }
+
+    /**
+     * POST dashboard/bayar/{id}/upload-bukti (+CSRF) — unggah atau unggah ulang bukti transfer QRIS DANA.
+     * Dilindungi autentikasi & kepemilikan pesanan (anti-IDOR), validasi MIME + ekstensi + maks 2 MB,
+     * serta tidak mengubah stok produk (stok sudah dikurangi sekali saat checkout).
+     */
+    public function uploadBuktiQris($id)
+    {
+        if ($redirect = $this->checkLogin()) {
+            return $redirect;
+        }
+
+        $userId    = (int) session()->get('user_id');
+        $pesananId = (int) $id;
+
+        if (\Config\Services::throttler()->check('upload_bukti_' . $userId, 10, 600) === false) {
+            return redirect()->to(base_url('dashboard/bayar/' . $pesananId))
+                ->with('error', 'Terlalu banyak percobaan unggah bukti pembayaran. Coba lagi beberapa menit lagi.');
+        }
+
+        $pesanan = $this->pesananModel->find($pesananId);
+        if (!$pesanan || (int) ($pesanan['user_id'] ?? 0) !== $userId) {
+            return redirect()->to(base_url('dashboard/riwayat'))
+                ->with('error', 'Pesanan tidak ditemukan.');
+        }
+
+        if (PesananModel::normalizePaymentMethod($pesanan['metode_pembayaran'] ?? null) !== PesananModel::METHOD_QRIS_DANA) {
+            return redirect()->to(base_url('dashboard/bayar/' . $pesananId))
+                ->with('error', 'Unggah bukti hanya berlaku untuk pesanan dengan metode pembayaran QRIS DANA.');
+        }
+
+        $currentStatus = strtolower((string) ($pesanan['status'] ?? 'pending'));
+        if (!in_array($currentStatus, ['pending', 'ditolak'], true)) {
+            if ($currentStatus === 'menunggu_verifikasi') {
+                return redirect()->to(base_url('dashboard/bayar/' . $pesananId))
+                    ->with('error', 'Bukti pembayaran Anda sudah diterima dan sedang menunggu verifikasi Admin.');
+            }
+            if (in_array($currentStatus, PesananModel::PAID_STATUSES, true)) {
+                return redirect()->to(base_url('order/success/' . $pesananId));
+            }
+            return redirect()->to(base_url('dashboard/riwayat'))
+                ->with('error', 'Pesanan ini sudah tidak dapat menerima unggahan bukti pembayaran.');
+        }
+
+        $rules = [
+            'bukti_pembayaran' => [
+                'rules'  => 'uploaded[bukti_pembayaran]|is_image[bukti_pembayaran]|mime_in[bukti_pembayaran,image/jpg,image/jpeg,image/png,image/webp]|ext_in[bukti_pembayaran,jpg,jpeg,png,webp]|max_size[bukti_pembayaran,2048]',
+                'errors' => [
+                    'uploaded' => 'File bukti pembayaran wajib dipilih.',
+                    'is_image' => 'File bukti pembayaran harus berupa gambar yang valid.',
+                    'mime_in'  => 'Format bukti pembayaran hanya boleh JPG, JPEG, PNG, atau WEBP.',
+                    'ext_in'   => 'Ekstensi file bukti pembayaran harus jpg, jpeg, png, atau webp.',
+                    'max_size' => 'Ukuran file bukti pembayaran maksimal 2 MB.',
+                ],
+            ],
+        ];
+
+        if (!$this->validate($rules)) {
+            $errors = $this->validator->getErrors();
+            return redirect()->to(base_url('dashboard/bayar/' . $pesananId))
+                ->with('error', reset($errors));
+        }
+
+        $file = $this->request->getFile('bukti_pembayaran');
+        if (!is_valid_uploaded_file($file)) {
+            return redirect()->to(base_url('dashboard/bayar/' . $pesananId))
+                ->with('error', 'File bukti pembayaran tidak valid. Silakan coba unggah kembali.');
+        }
+
+        $uploadDir = FCPATH . 'uploads/bukti_pembayaran/';
+        try {
+            $newName = secure_store_image($file, $uploadDir);
+        } catch (\RuntimeException $e) {
+            log_message('warning', 'Upload bukti pembayaran QRIS ditolak: ' . $e->getMessage());
+            return redirect()->to(base_url('dashboard/bayar/' . $pesananId))
+                ->with('error', 'File gambar bukti pembayaran tidak valid atau rusak. Gunakan gambar JPG, PNG, atau WEBP asli.');
+        }
+
+        $oldBukti = '';
+        $now      = date('Y-m-d H:i:s');
+        $this->db->transBegin();
+        try {
+            $locked = $this->db->query(
+                'SELECT id, user_id, status, metode_pembayaran, bukti_pembayaran FROM pesanan WHERE id = ? FOR UPDATE',
+                [$pesananId]
+            )->getRowArray();
+
+            if (
+                !$locked
+                || (int) ($locked['user_id'] ?? 0) !== $userId
+                || PesananModel::normalizePaymentMethod($locked['metode_pembayaran'] ?? null) !== PesananModel::METHOD_QRIS_DANA
+                || !in_array(strtolower((string) ($locked['status'] ?? '')), ['pending', 'ditolak'], true)
+            ) {
+                $this->db->transRollback();
+                safe_delete_upload($uploadDir, $newName);
+                return redirect()->to(base_url('dashboard/bayar/' . $pesananId))
+                    ->with('error', 'Status pesanan berubah. Muat ulang halaman sebelum mengunggah bukti.');
+            }
+
+            $oldBukti = trim((string) ($locked['bukti_pembayaran'] ?? ''));
+
+            $this->db->table('pesanan')->where('id', $pesananId)->update([
+                'bukti_pembayaran'   => $newName,
+                'status'             => 'menunggu_verifikasi',
+                'catatan_verifikasi' => null,
+                'updated_at'         => $now,
+            ]);
+
+            if ($this->db->transStatus() === false) {
+                $this->db->transRollback();
+                safe_delete_upload($uploadDir, $newName);
+                return redirect()->to(base_url('dashboard/bayar/' . $pesananId))
+                    ->with('error', 'Gagal menyimpan bukti pembayaran. Silakan coba lagi.');
+            }
+
+            $this->db->transCommit();
+        } catch (\Throwable $e) {
+            $this->db->transRollback();
+            safe_delete_upload($uploadDir, $newName);
+            log_message('error', "Gagal upload bukti QRIS pesanan #{$pesananId}: " . $e->getMessage());
+            return redirect()->to(base_url('dashboard/bayar/' . $pesananId))
+                ->with('error', 'Terjadi kesalahan saat menyimpan bukti pembayaran.');
+        }
+
+        // Hapus bukti lama (jika upload ulang) setelah commit berhasil
+        if ($oldBukti !== '' && basename($oldBukti) !== basename($newName)) {
+            safe_delete_upload($uploadDir, $oldBukti);
+            safe_delete_upload(FCPATH . 'uploads/bukti/', $oldBukti);
+        }
+
+        return redirect()->to(base_url('dashboard/bayar/' . $pesananId))
+            ->with('success', 'Bukti pembayaran berhasil diunggah dan sedang menunggu verifikasi oleh Admin.');
+    }
+
+    /**
+     * GET dashboard/bukti-pembayaran/{id} — menyajikan gambar bukti pembayaran secara aman (hanya pemilik pesanan).
+     */
+    public function lihatBuktiPembayaran($id)
+    {
+        if (!session()->has('user_id')) {
+            return $this->response->setStatusCode(401)->setBody('Unauthorized');
+        }
+
+        $userId  = (int) session()->get('user_id');
+        $pesanan = $this->pesananModel->find((int) $id);
+        if (!$pesanan || (int) ($pesanan['user_id'] ?? 0) !== $userId) {
+            return $this->response->setStatusCode(404)->setBody('Not Found');
+        }
+
+        $fileName = basename(trim((string) ($pesanan['bukti_pembayaran'] ?? '')));
+        $fullPath = $fileName !== '' ? $this->resolveBuktiPath($fileName) : null;
+        if ($fullPath === null) {
+            return $this->response->setStatusCode(404)->setBody('Bukti pembayaran tidak ditemukan.');
+        }
+
+        $info = @getimagesize($fullPath);
+        $mime = is_array($info) && !empty($info['mime']) ? (string) $info['mime'] : 'application/octet-stream';
+
+        return $this->response
+            ->setHeader('Content-Type', $mime)
+            ->setHeader('Cache-Control', 'private, no-store, max-age=0')
+            ->setHeader('X-Content-Type-Options', 'nosniff')
+            ->setBody((string) file_get_contents($fullPath));
+    }
+
+    /**
+     * Cari path fisik file bukti pembayaran (folder utama uploads/bukti_pembayaran/, fallback uploads/bukti/).
+     */
+    private function resolveBuktiPath(string $fileName): ?string
+    {
+        $clean = basename(trim($fileName));
+        if ($clean === '') {
+            return null;
+        }
+
+        foreach ([FCPATH . 'uploads/bukti_pembayaran/', FCPATH . 'uploads/bukti/'] as $dir) {
+            $candidate = $dir . $clean;
+            if (is_file($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -2129,6 +2361,11 @@ class DashboardController extends BaseController
         $pesanan = $this->pesananModel->find($id);
         if (!$pesanan || (int) $pesanan['user_id'] !== $userId) {
             return redirect()->to(base_url('dashboard/riwayat'))->with('error', 'Pesanan tidak ditemukan.');
+        }
+
+        if (PesananModel::normalizePaymentMethod($pesanan['metode_pembayaran'] ?? null) === PesananModel::METHOD_QRIS_DANA) {
+            return redirect()->to(base_url('dashboard/bayar/' . (int) $id))
+                ->with('error', 'Pesanan ini menggunakan metode QRIS DANA. Silakan unggah bukti pembayaran.');
         }
 
         if (strtolower((string) ($pesanan['status'] ?? '')) !== 'pending') {

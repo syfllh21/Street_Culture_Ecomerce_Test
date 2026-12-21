@@ -257,6 +257,25 @@ abstract class StreetCultureTestCase extends CIUnitTestCase
                 KEY `idx_reset_email` (`email`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci"
         );
+
+        // Mirror migration AddQrisDanaPaymentSupport untuk DB testing (idempoten)
+        if ($this->db->tableExists('pesanan')) {
+            $pCols = array_map('strtolower', $this->db->getFieldNames('pesanan'));
+            if (!in_array('metode_pembayaran', $pCols, true)) {
+                $this->db->query("ALTER TABLE `pesanan` ADD COLUMN `metode_pembayaran` VARCHAR(30) NOT NULL DEFAULT 'midtrans' AFTER `total`");
+            }
+            if (!in_array('catatan_verifikasi', $pCols, true)) {
+                $this->db->query("ALTER TABLE `pesanan` ADD COLUMN `catatan_verifikasi` TEXT DEFAULT NULL AFTER `bukti_pembayaran`");
+            }
+            if (!in_array('verified_at', $pCols, true)) {
+                $this->db->query("ALTER TABLE `pesanan` ADD COLUMN `verified_at` DATETIME DEFAULT NULL AFTER `catatan_verifikasi`");
+            }
+            $this->db->query(
+                "ALTER TABLE `pesanan` MODIFY `status` "
+                . "ENUM('pending','menunggu_verifikasi','ditolak','lunas','proses','dikirim','selesai','dibatalkan') "
+                . "NOT NULL DEFAULT 'pending'"
+            );
+        }
     }
 
     protected function resetTables(): void

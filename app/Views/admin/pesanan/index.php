@@ -4,7 +4,7 @@
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
     <div>
         <h5 class="fw-bold mb-1 text-dark">Manajemen Pesanan & Pengiriman</h5>
-        <p class="text-secondary small mb-0">Kelola status pemenuhan order, sinkronisasi gateway pembayaran, dan nomor resi pengiriman J&T Express.</p>
+        <p class="text-secondary small mb-0">Kelola status pemenuhan order, verifikasi pembayaran QRIS DANA, sinkronisasi Midtrans, dan nomor resi J&amp;T Express.</p>
     </div>
 </div>
 
@@ -13,9 +13,11 @@
     <div class="card-body p-3 bg-white d-flex align-items-center justify-content-between flex-wrap gap-2">
         <div class="d-flex align-items-center flex-wrap gap-2">
             <span class="small fw-bold text-uppercase text-secondary me-1"><i class="bi bi-funnel me-1"></i>Filter Status:</span>
-            <div class="btn-group btn-group-sm" role="group" id="btnGroupFilterStatus">
+            <div class="btn-group btn-group-sm flex-wrap" role="group" id="btnGroupFilterStatus">
                 <button type="button" class="btn btn-dark filter-status-btn active" data-status="">Semua</button>
                 <button type="button" class="btn btn-outline-dark filter-status-btn" data-status="pending">Pending</button>
+                <button type="button" class="btn btn-outline-warning text-dark filter-status-btn" data-status="menunggu_verifikasi">Menunggu Verifikasi</button>
+                <button type="button" class="btn btn-outline-danger filter-status-btn" data-status="ditolak">Bukti Ditolak</button>
                 <button type="button" class="btn btn-outline-dark filter-status-btn" data-status="lunas">Lunas</button>
                 <button type="button" class="btn btn-outline-dark filter-status-btn" data-status="proses">Diproses</button>
                 <button type="button" class="btn btn-outline-dark filter-status-btn" data-status="dikirim">Dikirim</button>
@@ -34,12 +36,13 @@
             <thead class="table-dark">
                 <tr>
                     <th width="40" class="text-center">No</th>
-                    <th width="120">ID Pemesanan</th>
+                    <th width="110">ID Pemesanan</th>
                     <th>Nama Pelanggan</th>
-                    <th width="110">Tanggal</th>
+                    <th width="120" class="text-center">Metode</th>
+                    <th width="105">Tanggal</th>
                     <th width="130">Total</th>
-                    <th width="130">Status</th>
-                    <th width="120" class="text-center">Aksi</th>
+                    <th width="150">Status</th>
+                    <th width="130" class="text-center">Aksi</th>
                 </tr>
             </thead>
         </table>
@@ -86,18 +89,33 @@
                                         <td>: <span id="txt_total_view" class="fw-bold font-monospace text-dark"></span></td>
                                     </tr>
                                     <tr>
-                                        <td colspan="2"><div id="txt_payment_flag" class="alert alert-danger py-1 px-2 small mb-1 d-none"></div></td>
+                                        <td class="text-secondary">Metode</td>
+                                        <td>: <span id="txt_metode_badge"></span></td>
                                     </tr>
                                     <tr>
+                                        <td colspan="2"><div id="txt_payment_flag" class="alert alert-danger py-1 px-2 small mb-1 d-none"></div></td>
+                                    </tr>
+                                    <tr id="rowMidtransId">
                                         <td class="text-secondary">Midtrans ID</td>
                                         <td>: <span id="txt_midtrans_order_id" class="font-monospace small text-secondary">-</span></td>
                                     </tr>
-                                    <tr>
+                                    <tr id="rowGatewaySync">
                                         <td class="text-secondary">Gateway Sync</td>
                                         <td>: 
                                             <button type="button" class="btn btn-outline-dark btn-sm py-0 px-2" id="btnSyncGateway" style="font-size: 11px;">
-                                                <i class="bi bi-arrow-repeat"></i> Sync Gateway
+                                                <i class="bi bi-arrow-repeat"></i> Sync Midtrans
                                             </button>
+                                        </td>
+                                    </tr>
+                                    <tr id="rowQrisVerifyAction" class="d-none">
+                                        <td class="text-secondary">Verifikasi QRIS</td>
+                                        <td>:
+                                            <button type="button" class="btn btn-warning btn-sm py-0 px-2 text-dark fw-semibold" id="btnOpenQrisFromDetail" style="font-size: 11px;">
+                                                <i class="bi bi-file-earmark-check"></i> Lihat Bukti &amp; Verifikasi
+                                            </button>
+                                            <div id="txt_verified_at_wrap" class="text-success small mt-1 d-none">
+                                                <i class="bi bi-patch-check-fill"></i> Terverifikasi: <span id="txt_verified_at"></span>
+                                            </div>
                                         </td>
                                     </tr>
                                 </table>
@@ -157,29 +175,31 @@
                         </label>
                         <select name="status" id="status" class="form-select border text-dark fw-bold" required>
                             <option value="pending">PENDING (Menunggu Pembayaran Pelanggan)</option>
+                            <option value="menunggu_verifikasi">MENUNGGU VERIFIKASI (Bukti QRIS Diunggah &mdash; Verifikasi di Modal Bukti)</option>
+                            <option value="ditolak">BUKTI DITOLAK (Menunggu Pelanggan Unggah Ulang)</option>
                             <option value="lunas">LUNAS (Pembayaran Diterima / Terverifikasi)</option>
                             <option value="proses">PROSES (Pesanan Sedang Dikemas Toko)</option>
-                            <option value="dikirim">DIKIRIM (Paket Diserahkan ke Kurir J&T Express)</option>
+                            <option value="dikirim">DIKIRIM (Paket Diserahkan ke Kurir J&amp;T Express)</option>
                             <option value="selesai">SELESAI (Paket Telah Diterima Oleh Pembeli)</option>
                             <option value="dibatalkan">DIBATALKAN (Pesanan Dibatalkan)</option>
                         </select>
                         <div class="form-text small text-secondary">
-                            <i class="bi bi-info-circle me-1"></i>Urutan status: Pending &rarr; Lunas &rarr; Proses &rarr; Dikirim &rarr; Selesai.
+                            <i class="bi bi-info-circle me-1"></i>Status Diproses / Dikirim / Selesai dan input Resi J&amp;T hanya aktif setelah pembayaran berstatus <strong>LUNAS</strong>.
                         </div>
                     </div>
 
                     <!-- Input Nomor Resi J&T Express -->
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-uppercase text-dark">
-                            Nomor Resi Pengiriman (J&T Express)
+                            Nomor Resi Pengiriman (J&amp;T Express)
                         </label>
                         <div class="input-group">
-                            <span class="input-group-text bg-light border text-dark small fw-bold">J&T</span>
+                            <span class="input-group-text bg-light border text-dark small fw-bold">J&amp;T</span>
                             <input type="text" name="nomor_resi" id="nomor_resi"
                                 class="form-control border text-dark font-monospace" placeholder="Contoh: JD0192837492">
                         </div>
-                        <div class="form-text small text-secondary">
-                            Memasukkan nomor resi (minimal 6 karakter) otomatis mengubah status pesanan menjadi <strong>DIKIRIM</strong>.
+                        <div class="form-text small text-secondary" id="resiHelpText">
+                            Memasukkan nomor resi (minimal 6 karakter) pada pesanan Lunas/Proses otomatis mengubah status pesanan menjadi <strong>DIKIRIM</strong>.
                         </div>
                     </div>
 
@@ -195,21 +215,106 @@
     </div>
 </div>
 
+<!-- Modal Verifikasi Bukti Pembayaran QRIS DANA -->
+<div class="modal fade" id="modalVerifikasiQris" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-white text-dark shadow border-0 rounded-0">
+            <div class="modal-header bg-dark text-white rounded-0">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-qr-code-scan me-2"></i>Verifikasi Bukti Pembayaran QRIS DANA
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <input type="hidden" id="vq_pesanan_id">
+
+                <div class="row g-3 mb-3 p-3 bg-light border">
+                    <div class="col-md-4">
+                        <div class="small text-secondary text-uppercase">No. Pesanan</div>
+                        <div class="fw-bold font-monospace" id="vq_order_id">-</div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="small text-secondary text-uppercase">Pelanggan</div>
+                        <div class="fw-bold" id="vq_customer_name">-</div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="small text-secondary text-uppercase">Nominal Harus Dibayar</div>
+                        <div class="fw-bold font-monospace fs-5 text-dark" id="vq_total">-</div>
+                    </div>
+                    <div class="col-12 d-flex align-items-center justify-content-between flex-wrap gap-2 pt-2 border-top">
+                        <div>
+                            <span class="small text-secondary me-1">Status Saat Ini:</span>
+                            <span id="vq_status_badge" class="badge bg-secondary">-</span>
+                        </div>
+                        <div id="vq_verified_info" class="small text-success fw-semibold d-none">
+                            <i class="bi bi-patch-check-fill me-1"></i>Terverifikasi pada: <span id="vq_verified_at">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="vq_prev_note_box" class="alert alert-danger py-2 px-3 small d-none">
+                    <strong>Catatan Penolakan Sebelumnya:</strong> <span id="vq_prev_note"></span>
+                </div>
+
+                <!-- Preview Bukti Pembayaran -->
+                <div class="mb-3 text-center border p-3 bg-light">
+                    <div id="vq_bukti_loaded" class="d-none">
+                        <img id="vq_bukti_img" src="" alt="Bukti Pembayaran QRIS DANA" class="img-fluid border bg-white mb-2" style="max-height: 420px; object-fit: contain;">
+                        <div>
+                            <a id="vq_bukti_full_link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark btn-sm">
+                                <i class="bi bi-box-arrow-up-right me-1"></i>Buka Gambar Ukuran Penuh
+                            </a>
+                        </div>
+                    </div>
+                    <div id="vq_bukti_empty" class="py-4 text-muted small">
+                        <i class="bi bi-image fs-2 d-block mb-2"></i>
+                        Pelanggan belum mengunggah bukti pembayaran QRIS DANA untuk pesanan ini.
+                    </div>
+                </div>
+
+                <!-- Form Keputusan Verifikasi -->
+                <div id="vq_action_area" class="d-none">
+                    <div class="mb-3">
+                        <label for="vq_catatan_verifikasi" class="form-label small fw-bold text-uppercase">
+                            Catatan Verifikasi / Alasan Penolakan <span class="text-danger">(Wajib jika menolak)</span>
+                        </label>
+                        <textarea id="vq_catatan_verifikasi" class="form-control" rows="2" maxlength="500"
+                            placeholder="Contoh: Nominal transfer tidak sesuai total pesanan / gambar bukti buram tidak terbaca."></textarea>
+                    </div>
+                </div>
+
+                <div id="vq_already_paid_info" class="alert alert-success py-2 px-3 small d-none mb-2">
+                    <i class="bi bi-check-circle-fill me-1"></i>Pembayaran QRIS DANA untuk pesanan ini sudah disetujui (<strong>Lunas</strong>). Anda kini dapat memproses pesanan &amp; menginput nomor resi J&amp;T Express.
+                </div>
+
+                <div id="vq_error_box" class="alert alert-danger py-2 px-3 small d-none mb-0"></div>
+            </div>
+            <div class="modal-footer bg-light border-top d-flex justify-content-between flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Tutup</button>
+                <div id="vq_buttons_wrap" class="d-flex gap-2 d-none">
+                    <button type="button" id="btnTolakQris" class="btn btn-danger btn-sm fw-bold px-3">
+                        <i class="bi bi-x-circle me-1"></i>Tolak Pembayaran
+                    </button>
+                    <button type="button" id="btnSetujuiQris" class="btn btn-success btn-sm fw-bold px-3">
+                        <i class="bi bi-check-circle me-1"></i>Setujui Pembayaran (Lunas)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     $(function () {
         const modalElement = document.getElementById('modalPesanan');
         const modalPesanan = new bootstrap.Modal(modalElement);
+        const modalQrisEl = document.getElementById('modalVerifikasiQris');
+        const modalVerifikasiQris = new bootstrap.Modal(modalQrisEl);
 
         let currentFilterStatus = '';
+        let currentOrderStatusRaw = 'pending';
 
-        function escapeHtml(value) {
-            return String(value ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
+        const PAID_STATUSES = ['lunas', 'proses', 'dikirim', 'selesai'];
 
         const table = $('#tablePesanan').DataTable({
             processing: true,
@@ -219,6 +324,7 @@
                 { data: 'no', className: 'text-center' },
                 { data: 'id_pemesanan', className: 'font-monospace fw-bold' },
                 { data: 'nama_pelanggan' },
+                { data: 'metode_pembayaran', className: 'text-center' },
                 { data: 'tanggal' },
                 { data: 'total_pembayaran', className: 'font-monospace fw-bold' },
                 { data: 'status' },
@@ -234,16 +340,181 @@
             return raw === currentFilterStatus;
         });
 
+        const FILTER_LABELS = {
+            '': 'Menampilkan Semua Pesanan',
+            'pending': 'Menampilkan Status: PENDING',
+            'menunggu_verifikasi': 'Menampilkan Status: MENUNGGU VERIFIKASI',
+            'ditolak': 'Menampilkan Status: BUKTI DITOLAK',
+            'lunas': 'Menampilkan Status: LUNAS',
+            'proses': 'Menampilkan Status: DIPROSES',
+            'dikirim': 'Menampilkan Status: DIKIRIM',
+            'selesai': 'Menampilkan Status: SELESAI',
+            'dibatalkan': 'Menampilkan Status: DIBATALKAN'
+        };
+
         $('.filter-status-btn').click(function () {
-            $('.filter-status-btn').removeClass('active btn-dark').addClass('btn-outline-dark');
-            $(this).addClass('active btn-dark').removeClass('btn-outline-dark');
+            $('.filter-status-btn').each(function () {
+                const st = $(this).data('status');
+                $(this).removeClass('active btn-dark btn-warning btn-danger text-white');
+                if (st === 'menunggu_verifikasi') {
+                    $(this).addClass('btn-outline-warning text-dark');
+                } else if (st === 'ditolak') {
+                    $(this).addClass('btn-outline-danger');
+                } else {
+                    $(this).addClass('btn-outline-dark');
+                }
+            });
+
             currentFilterStatus = $(this).data('status');
+            if (currentFilterStatus === 'menunggu_verifikasi') {
+                $(this).removeClass('btn-outline-warning').addClass('active btn-warning text-dark');
+            } else if (currentFilterStatus === 'ditolak') {
+                $(this).removeClass('btn-outline-danger').addClass('active btn-danger text-white');
+            } else {
+                $(this).removeClass('btn-outline-dark').addClass('active btn-dark');
+            }
+
             table.draw();
-            let label = currentFilterStatus 
-                ? 'Menampilkan Status: ' + currentFilterStatus.toUpperCase() 
-                : 'Menampilkan Semua Pesanan';
-            $('#filterStatusLabel').text(label);
+            $('#filterStatusLabel').text(FILTER_LABELS[currentFilterStatus] || ('Menampilkan Status: ' + String(currentFilterStatus).toUpperCase()));
         });
+
+        function renderMethodBadgeHtml(metode) {
+            if (metode === 'qris_dana') {
+                return '<span class="badge" style="background-color:#fef3c7;color:#92400e;border:1px solid #fcd34d;"><i class="bi bi-qr-code-scan me-1"></i>QRIS DANA</span>';
+            }
+            return '<span class="badge" style="background-color:#e0f2fe;color:#075985;border:1px solid #7dd3fc;"><i class="bi bi-credit-card-2-front me-1"></i>Midtrans</span>';
+        }
+
+        function formatStatusBadge(statusRaw) {
+            const map = {
+                pending: ['bg-warning text-dark', 'Pending'],
+                menunggu_verifikasi: ['bg-warning text-dark', 'Menunggu Verifikasi'],
+                ditolak: ['bg-danger text-white', 'Bukti Ditolak'],
+                lunas: ['bg-info text-dark', 'Lunas'],
+                proses: ['bg-primary text-white', 'Diproses'],
+                dikirim: ['bg-dark text-white', 'Dikirim'],
+                selesai: ['bg-success text-white', 'Selesai'],
+                dibatalkan: ['bg-danger text-white', 'Dibatalkan']
+            };
+            return map[statusRaw] || ['bg-secondary text-white', statusRaw];
+        }
+
+        function openQrisVerifyModal(id) {
+            $('#vq_error_box').addClass('d-none').text('');
+            $('#vq_catatan_verifikasi').val('');
+            $('#vq_bukti_loaded').addClass('d-none');
+            $('#vq_bukti_empty').removeClass('d-none');
+            $('#vq_action_area, #vq_buttons_wrap, #vq_already_paid_info, #vq_prev_note_box, #vq_verified_info').addClass('d-none');
+
+            $.get("<?= base_url('admin/pesanan/detail') ?>/" + id, function (res) {
+                $('#vq_pesanan_id').val(res.id);
+                $('#vq_order_id').text('#' + res.id_pemesanan);
+                $('#vq_customer_name').text(res.nama_pelanggan || '-');
+                $('#vq_total').text(res.total_pembayaran || '-');
+
+                const stRaw = (res.status_raw || 'pending').toLowerCase();
+                const [stCls, stLbl] = formatStatusBadge(stRaw);
+                $('#vq_status_badge').attr('class', 'badge ' + stCls).text(stLbl);
+
+                if (res.verified_at) {
+                    $('#vq_verified_at').text(res.verified_at);
+                    $('#vq_verified_info').removeClass('d-none');
+                }
+
+                if (res.catatan_verifikasi) {
+                    $('#vq_prev_note').text(res.catatan_verifikasi);
+                    $('#vq_prev_note_box').removeClass('d-none');
+                }
+
+                if (res.has_bukti && res.bukti_url) {
+                    const cacheBustUrl = res.bukti_url + '?t=' + Date.now();
+                    $('#vq_bukti_img').attr('src', cacheBustUrl);
+                    $('#vq_bukti_full_link').attr('href', res.bukti_url);
+                    $('#vq_bukti_empty').addClass('d-none');
+                    $('#vq_bukti_loaded').removeClass('d-none');
+                } else {
+                    $('#vq_bukti_img').attr('src', '');
+                    $('#vq_bukti_empty').removeClass('d-none');
+                    $('#vq_bukti_loaded').addClass('d-none');
+                }
+
+                const isPaid = PAID_STATUSES.indexOf(stRaw) !== -1;
+                if (isPaid) {
+                    $('#vq_already_paid_info').removeClass('d-none');
+                } else if (stRaw === 'menunggu_verifikasi' && res.has_bukti) {
+                    $('#vq_action_area, #vq_buttons_wrap').removeClass('d-none');
+                }
+
+                modalVerifikasiQris.show();
+            }, 'json').fail(function () {
+                alert('Gagal memuat detail bukti pembayaran pesanan.');
+            });
+        }
+
+        // BUKA MODAL VERIFIKASI QRIS DARI TABEL
+        $('#tablePesanan').on('click', '.btnVerifikasiQris', function () {
+            const id = $(this).data('id');
+            if (id) openQrisVerifyModal(id);
+        });
+
+        // BUKA MODAL VERIFIKASI QRIS DARI MODAL DETAIL
+        $('#btnOpenQrisFromDetail').on('click', function () {
+            const id = $('#idPesanan').val();
+            if (!id) return;
+            modalPesanan.hide();
+            openQrisVerifyModal(id);
+        });
+
+        // PROSES VERIFIKASI QRIS (SETUJUI / TOLAK)
+        function submitQrisDecision(aksi) {
+            const id = $('#vq_pesanan_id').val();
+            if (!id) return;
+
+            const catatan = $('#vq_catatan_verifikasi').val().trim();
+            $('#vq_error_box').addClass('d-none').text('');
+
+            if (aksi === 'tolak' && catatan.length < 3) {
+                $('#vq_error_box').removeClass('d-none').text('Catatan alasan penolakan wajib diisi minimal 3 karakter sebelum menolak bukti pembayaran.');
+                $('#vq_catatan_verifikasi').focus();
+                return;
+            }
+
+            const confirmMsg = aksi === 'setujui'
+                ? 'Setujui pembayaran QRIS DANA ini dan ubah status pesanan menjadi LUNAS?'
+                : 'Tolak bukti pembayaran ini dan minta pelanggan mengunggah ulang dengan catatan tersebut?';
+
+            if (!confirm(confirmMsg)) return;
+
+            $('#btnSetujuiQris, #btnTolakQris').prop('disabled', true);
+
+            $.ajax({
+                url: "<?= base_url('admin/pesanan/verifikasi-qris') ?>/" + id,
+                type: "POST",
+                data: {
+                    aksi: aksi,
+                    catatan_verifikasi: catatan
+                },
+                dataType: "json",
+                success: function (res) {
+                    $('#btnSetujuiQris, #btnTolakQris').prop('disabled', false);
+                    if (res.status === 'ok') {
+                        alert(res.msg);
+                        modalVerifikasiQris.hide();
+                        table.ajax.reload(null, false);
+                    } else {
+                        $('#vq_error_box').removeClass('d-none').text(res.msg || 'Verifikasi gagal.');
+                    }
+                },
+                error: function (xhr) {
+                    $('#btnSetujuiQris, #btnTolakQris').prop('disabled', false);
+                    const errMsg = (xhr.responseJSON && xhr.responseJSON.msg) ? xhr.responseJSON.msg : 'Terjadi kesalahan saat memproses verifikasi.';
+                    $('#vq_error_box').removeClass('d-none').text(errMsg);
+                }
+            });
+        }
+
+        $('#btnSetujuiQris').on('click', function () { submitQrisDecision('setujui'); });
+        $('#btnTolakQris').on('click', function () { submitQrisDecision('tolak'); });
 
         // DETAIL & UPDATE RESI
         $('#tablePesanan').on('click', '.btnDetail', function () {
@@ -258,8 +529,24 @@
                 $('#txt_nama_pelanggan').text(res.nama_pelanggan || '-');
                 $('#txt_tanggal_view').text(res.tanggal);
                 $('#txt_total_view').text(res.total_pembayaran);
+                $('#txt_metode_badge').html(renderMethodBadgeHtml(res.metode_pembayaran));
                 $('#txt_midtrans_order_id').text(res.midtrans_order_id || '-');
                 $('#txt_payment_flag').text(res.payment_flag || '').toggleClass('d-none', !res.payment_flag);
+
+                // Tampilkan kontrol sesuai metode pembayaran (QRIS DANA vs Midtrans)
+                if (res.metode_pembayaran === 'qris_dana') {
+                    $('#rowMidtransId, #rowGatewaySync').addClass('d-none');
+                    $('#rowQrisVerifyAction').removeClass('d-none');
+                    if (res.verified_at) {
+                        $('#txt_verified_at').text(res.verified_at);
+                        $('#txt_verified_at_wrap').removeClass('d-none');
+                    } else {
+                        $('#txt_verified_at_wrap').addClass('d-none');
+                    }
+                } else {
+                    $('#rowMidtransId, #rowGatewaySync').removeClass('d-none');
+                    $('#rowQrisVerifyAction').addClass('d-none');
+                }
 
                 // Render Kontak & Alamat Pengiriman
                 $('#txt_nomor_telepon').text(res.nomor_telepon || '-');
@@ -275,8 +562,18 @@
                     $('#link_wa_pelanggan').hide();
                 }
 
-                $('#status').val(res.status_raw || 'pending');
+                currentOrderStatusRaw = (res.status_raw || 'pending').toLowerCase();
+                $('#status').val(currentOrderStatusRaw);
                 $('#nomor_resi').val(res.nomor_resi !== '-' ? res.nomor_resi : '');
+
+                // Nonaktifkan input resi & status pemenuhan selama pembayaran belum Lunas
+                const isPaid = PAID_STATUSES.indexOf(currentOrderStatusRaw) !== -1;
+                $('#nomor_resi').prop('disabled', !isPaid);
+                if (!isPaid) {
+                    $('#resiHelpText').html('<span class="text-danger">Nomor resi J&amp;T Express hanya dapat diisi setelah pembayaran berstatus <strong>LUNAS</strong>.</span>');
+                } else {
+                    $('#resiHelpText').html('Memasukkan nomor resi (minimal 6 karakter) pada pesanan Lunas/Proses otomatis mengubah status pesanan menjadi <strong>DIKIRIM</strong>.');
+                }
 
                 // Render Rincian Item Pesanan
                 let itemsHtml = '';
@@ -311,11 +608,11 @@
             }, 'json');
         });
 
-        // AC-03: Auto pilih status 'dikirim' ketika nomor resi diinput (minimal 6 karakter)
+        // AC-03: Auto pilih status 'dikirim' ketika nomor resi diinput (hanya bila status sudah Lunas/Proses)
         $('#nomor_resi').on('input', function () {
             let resi = $(this).val().trim();
             let curStatus = $('#status').val();
-            if (resi.length >= 6 && in_array_js(curStatus, ['pending', 'lunas', 'proses'])) {
+            if (resi.length >= 6 && in_array_js(curStatus, ['lunas', 'proses'])) {
                 $('#status').val('dikirim');
             }
         });

@@ -177,10 +177,15 @@
                     <?php foreach ($activeShipments as $ship): ?>
                         <div class="border border-neutral-200 bg-white p-5 md:p-6 transition-all hover:border-neutral-900">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-neutral-100 gap-3">
-                                <div class="flex items-center gap-3">
+                                <div class="flex items-center gap-3 flex-wrap">
                                     <span class="text-xs font-mono font-semibold text-neutral-900">#SC-<?= str_pad((string)$ship['id'], 5, '0', STR_PAD_LEFT) ?></span>
                                     <span class="text-xs text-neutral-400">·</span>
                                     <span class="text-xs text-neutral-500"><?= date('d M Y', strtotime($ship['tanggal'])) ?></span>
+                                    <span class="text-xs text-neutral-400">·</span>
+                                    <?php $shipMetode = \App\Models\PesananModel::normalizePaymentMethod($ship['metode_pembayaran'] ?? null); ?>
+                                    <span class="inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 border <?= $shipMetode === 'qris_dana' ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-sky-50 text-sky-800 border-sky-300' ?>">
+                                        <?= esc(\App\Models\PesananModel::paymentMethodLabel($shipMetode)) ?>
+                                    </span>
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <?php 
@@ -330,38 +335,63 @@
                     <?php foreach ($dataRiwayat as $row): ?>
                         <div class="border border-neutral-200 bg-white p-5 md:p-6 transition-all hover:border-neutral-900">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-neutral-100 gap-3">
-                                <div class="flex items-center gap-3">
+                                <div class="flex items-center gap-3 flex-wrap">
                                     <span class="text-xs font-mono font-semibold text-neutral-900">#SC-<?= str_pad((string)$row['id'], 5, '0', STR_PAD_LEFT) ?></span>
                                     <span class="text-xs text-neutral-400">·</span>
                                     <span class="text-xs text-neutral-500"><?= date('d M Y', strtotime($row['tanggal'])) ?></span>
+                                    <span class="text-xs text-neutral-400">·</span>
+                                    <?php
+                                        $rowMetode      = \App\Models\PesananModel::normalizePaymentMethod($row['metode_pembayaran'] ?? null);
+                                        $rowMetodeLabel = \App\Models\PesananModel::paymentMethodLabel($rowMetode);
+                                        $rowMetodeBadge = ($rowMetode === \App\Models\PesananModel::METHOD_QRIS_DANA)
+                                            ? 'bg-amber-50 text-amber-800 border-amber-300'
+                                            : 'bg-sky-50 text-sky-800 border-sky-300';
+                                    ?>
+                                    <span class="inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 border <?= $rowMetodeBadge ?>">
+                                        <?= esc($rowMetodeLabel) ?>
+                                    </span>
                                 </div>
                                 <div>
                                     <?php 
                                         $st = strtolower($row['status'] ?? 'pending');
                                         switch ($st) {
                                             case 'selesai':
-                                                $badgeClass = 'bg-emerald-50 text-emerald-800 border-emerald-300';
+                                                $badgeClass  = 'bg-emerald-50 text-emerald-800 border-emerald-300';
+                                                $statusLabel = 'SELESAI';
                                                 break;
                                             case 'dikirim':
-                                                $badgeClass = 'bg-neutral-900 text-white border-neutral-900';
+                                                $badgeClass  = 'bg-neutral-900 text-white border-neutral-900';
+                                                $statusLabel = 'DIKIRIM';
                                                 break;
                                             case 'proses':
-                                                $badgeClass = 'bg-indigo-50 text-indigo-800 border-indigo-300';
+                                                $badgeClass  = 'bg-indigo-50 text-indigo-800 border-indigo-300';
+                                                $statusLabel = 'DIPROSES';
                                                 break;
                                             case 'lunas':
-                                                $badgeClass = 'bg-blue-50 text-blue-800 border-blue-300';
+                                                $badgeClass  = 'bg-blue-50 text-blue-800 border-blue-300';
+                                                $statusLabel = 'LUNAS';
+                                                break;
+                                            case 'menunggu_verifikasi':
+                                                $badgeClass  = 'bg-amber-50 text-amber-900 border-amber-400';
+                                                $statusLabel = 'MENUNGGU VERIFIKASI';
+                                                break;
+                                            case 'ditolak':
+                                                $badgeClass  = 'bg-red-50 text-red-800 border-red-400';
+                                                $statusLabel = 'BUKTI DITOLAK';
                                                 break;
                                             case 'dibatalkan':
-                                                $badgeClass = 'bg-red-50 text-red-800 border-red-300';
+                                                $badgeClass  = 'bg-red-50 text-red-800 border-red-300';
+                                                $statusLabel = 'DIBATALKAN';
                                                 break;
                                             case 'pending':
                                             default:
-                                                $badgeClass = 'bg-amber-50 text-amber-800 border-amber-300';
+                                                $badgeClass  = 'bg-amber-50 text-amber-800 border-amber-300';
+                                                $statusLabel = 'PENDING';
                                                 break;
                                         }
                                     ?>
                                     <span class="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 border <?= $badgeClass ?>">
-                                        <?= esc(strtoupper($row['status'] ?: 'PENDING')) ?>
+                                        <?= esc($statusLabel) ?>
                                     </span>
                                 </div>
                             </div>
@@ -384,13 +414,34 @@
                                         <?php endif; ?>
                                         <p class="text-xs text-neutral-500 mt-1 m-0">Penerima: <?= esc($row['nama_pelanggan']) ?></p>
                                         <div class="text-sm font-bold text-neutral-900 font-mono mt-1">Rp <?= number_format($row['total'], 0, ',', '.') ?></div>
+                                        <?php if ($st === 'ditolak' && !empty($row['catatan_verifikasi'])): ?>
+                                            <p class="text-xs text-red-700 mt-1.5 mb-0 bg-red-50 border border-red-200 px-2.5 py-1">
+                                                <strong>Catatan Admin:</strong> <?= esc($row['catatan_verifikasi']) ?>
+                                            </p>
+                                        <?php elseif ($st === 'menunggu_verifikasi'): ?>
+                                            <p class="text-xs text-amber-800 mt-1 mb-0">
+                                                Bukti QRIS DANA telah diunggah &mdash; menunggu pengecekan Admin.
+                                            </p>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
 
                                 <div class="w-full md:w-auto text-left md:text-right shrink-0 flex flex-wrap items-center gap-2">
-                                    <?php if ($st === 'pending'): ?>
-                                        <a href="<?= base_url('dashboard/bayar/' . $row['id']) ?>" class="inline-block border border-black bg-black text-white text-xs font-semibold px-6 py-2.5 hover:bg-neutral-800 transition-colors duration-200 text-decoration-none">
-                                            BAYAR SEKARANG
+                                    <?php if ($rowMetode === \App\Models\PesananModel::METHOD_QRIS_DANA && $st === 'pending'): ?>
+                                        <a href="<?= base_url('dashboard/bayar/' . $row['id']) ?>" class="inline-block border border-black bg-black text-white text-xs font-semibold px-5 py-2.5 hover:bg-neutral-800 transition-colors duration-200 text-decoration-none uppercase tracking-wider">
+                                            Unggah Bukti Pembayaran
+                                        </a>
+                                    <?php elseif ($rowMetode === \App\Models\PesananModel::METHOD_QRIS_DANA && $st === 'ditolak'): ?>
+                                        <a href="<?= base_url('dashboard/bayar/' . $row['id']) ?>" class="inline-block border border-red-700 bg-red-700 text-white text-xs font-semibold px-5 py-2.5 hover:bg-red-800 transition-colors duration-200 text-decoration-none uppercase tracking-wider">
+                                            Unggah Ulang Bukti
+                                        </a>
+                                    <?php elseif ($rowMetode === \App\Models\PesananModel::METHOD_QRIS_DANA && $st === 'menunggu_verifikasi'): ?>
+                                        <a href="<?= base_url('dashboard/bayar/' . $row['id']) ?>" class="inline-block border border-black bg-transparent text-black text-xs font-semibold px-5 py-2.5 hover:bg-black hover:text-white transition-colors duration-200 text-decoration-none uppercase tracking-wider">
+                                            Lihat Status Verifikasi
+                                        </a>
+                                    <?php elseif ($st === 'pending'): ?>
+                                        <a href="<?= base_url('dashboard/bayar/' . $row['id']) ?>" class="inline-block border border-black bg-black text-white text-xs font-semibold px-5 py-2.5 hover:bg-neutral-800 transition-colors duration-200 text-decoration-none uppercase tracking-wider">
+                                            Lanjutkan Pembayaran
                                         </a>
                                     <?php elseif ($st === 'dikirim'): ?>
                                         <a href="<?= base_url('dashboard/lihat_resi/' . $row['id']) ?>" class="inline-block border border-black bg-transparent text-black text-xs font-semibold px-5 py-2.5 hover:bg-black hover:text-white transition-colors duration-200 text-decoration-none">
